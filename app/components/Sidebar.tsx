@@ -19,6 +19,7 @@ const CATEGORIES: Category[] = ["Music", "Guitar", "Trading", "Tools", "Educatio
 export const LINKS: { href: string; text: string; category: Category; auth?: boolean; abbr?: string }[] = [
   // Music
   { href: "/songwriter", text: "Songwriter", category: "Music", abbr: "SW" },
+  { href: "/recorder", text: "Recorder", category: "Music", abbr: "RC" },
   // Guitar
   { href: "/guitar/settings", text: "Settings", category: "Guitar", abbr: "GS" },
   { href: "/guitar/circle-of-fifths", text: "Circle of Fifths", category: "Guitar", abbr: "C5" },

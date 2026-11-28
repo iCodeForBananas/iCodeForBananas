@@ -1,0 +1,698 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Callout, Select, Switch, Text, TextField } from "@radix-ui/themes";
+import { Download, Mic, Trash2 } from "lucide-react";
+import BentoPageLayout from "@/app/components/BentoPageLayout";
+import { Bento } from "@/app/components/ui/bento";
+import { Button } from "@/app/components/ui/button";
+import { ToggleButton } from "@/app/components/ui/toggle-button";
+import { cn } from "@/app/lib/utils";
+import { BIT_DEPTHS, type BitDepth, concatChunks, encodeWav, formatDuration, meterPosition, safeFileName } from "./wav";
+import { deleteTake, listTakes, saveTake, type Take, type TakeFile } from "./takesStore";
+
+/**
+ * A two-input recorder for a USB interface like the Scarlett 2i2: pick the
+ * device, watch the meters, press record, get WAV files.
+ *
+ * Audio comes in through getUserMedia with every voice-call treatment
+ * (echo cancellation, noise suppression, auto gain) turned off — left on, the
+ * browser mixes the interface down to one processed channel. An AudioWorklet
+ * hands back the raw float samples, so the WAV is exactly what the converter
+ * produced, at the device's own sample rate.
+ *
+ * Inputs are not played back here. The interface's Direct Monitor does that
+ * with no latency and no risk of feedback.
+ */
+
+const SETTINGS_KEY = "recorder-settings";
+const BLOCK = 2048;
+const FLOOR_DB = -60;
+const TICKS = [-48, -36, -24, -12, -6, -3, 0];
+
+interface Settings {
+  deviceId?: string;
+  bitDepth: BitDepth;
+  split: boolean;
+  armed: [boolean, boolean];
+}
+
+const DEFAULT_SETTINGS: Settings = { bitDepth: 24, split: false, armed: [true, true] };
+
+function loadSettings(): Settings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+  } catch {
+    // Bad JSON or no storage: defaults.
+  }
+  return DEFAULT_SETTINGS;
+}
+
+/**
+ * Runs on the audio thread. Gathers BLOCK frames, then posts the block's peaks
+ * (always, for the meters) and its samples (only while recording). On stop it
+ * posts whatever is left of the last block, marked final, so the take ends
+ * where the button was pressed.
+ */
+const WORKLET = `
+class Capture extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.recording = false;
+    this.reset();
+    this.port.onmessage = (e) => {
+      if (e.data === "start") {
+        this.reset();
+        this.recording = true;
+      } else if (e.data === "stop") {
+        this.post(true);
+        this.recording = false;
+        this.reset();
+      }
+    };
+  }
+  reset() {
+    this.buf = [new Float32Array(${BLOCK}), new Float32Array(${BLOCK})];
+    this.n = 0;
+    this.peaks = [0, 0];
+    this.channels = 0;
+  }
+  post(final) {
+    const msg = { peaks: this.peaks, channels: this.channels, final };
+    if (this.recording) {
+      msg.data = [this.buf[0].slice(0, this.n), this.buf[1].slice(0, this.n)];
+      this.port.postMessage(msg, [msg.data[0].buffer, msg.data[1].buffer]);
+    } else {
+      this.port.postMessage(msg);
+    }
+  }
+  process(inputs) {
+    const input = inputs[0];
+    if (!input || input.length === 0) return true;
+    const l = input[0];
+    const r = input.length > 1 ? input[1] : input[0];
+    this.channels = input.length;
+    for (let i = 0; i < l.length; i++) {
+      const a = l[i], b = r[i];
+      this.buf[0][this.n] = a;
+      this.buf[1][this.n] = b;
+      const pa = a < 0 ? -a : a, pb = b < 0 ? -b : b;
+      if (pa > this.peaks[0]) this.peaks[0] = pa;
+      if (pb > this.peaks[1]) this.peaks[1] = pb;
+      this.n++;
+      if (this.n === ${BLOCK}) {
+        this.post(false);
+        this.buf = [new Float32Array(${BLOCK}), new Float32Array(${BLOCK})];
+        this.n = 0;
+        this.peaks = [0, 0];
+      }
+    }
+    return true;
+  }
+}
+registerProcessor("capture", Capture);
+`;
+
+interface Graph {
+  ctx: AudioContext;
+  stream: MediaStream;
+  node: AudioWorkletNode;
+}
+
+type Status = "idle" | "opening" | "ready" | "recording" | "error";
+
+export default function RecorderContent() {
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
+  const [status, setStatus] = useState<Status>("idle");
+  const [error, setError] = useState<string | null>(null);
+  const [channels, setChannels] = useState(0);
+  const [sampleRate, setSampleRate] = useState(0);
+  const [suspended, setSuspended] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [clipped, setClipped] = useState<[boolean, boolean]>([false, false]);
+  const [takes, setTakes] = useState<Take[]>([]);
+
+  const graph = useRef<Graph | null>(null);
+  const chunks = useRef<[Float32Array[], Float32Array[]]>([[], []]);
+  const recordStart = useRef(0);
+  const finishTake = useRef<(() => void) | null>(null);
+  // Meter state lives outside React: it changes every frame.
+  const levels = useRef<[number, number]>([0, 0]);
+  const holds = useRef<[{ v: number; t: number }, { v: number; t: number }]>([
+    { v: 0, t: 0 },
+    { v: 0, t: 0 },
+  ]);
+  const meterEls = useRef<[HTMLDivElement | null, HTMLDivElement | null]>([null, null]);
+  const holdEls = useRef<[HTMLDivElement | null, HTMLDivElement | null]>([null, null]);
+  const settingsLoaded = useRef(false);
+  const takeCount = useRef(0);
+
+  const isRecording = status === "recording";
+
+  // Settings and saved takes, once on mount.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage isn't there during the server render
+    setSettings(loadSettings());
+    settingsLoaded.current = true;
+    listTakes().then(setTakes, () => {});
+  }, []);
+
+  useEffect(() => {
+    if (!settingsLoaded.current) return;
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  }, [settings]);
+
+  useEffect(() => {
+    takeCount.current = takes.length;
+  }, [takes]);
+
+  const update = useCallback((patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch })), []);
+
+  const closeGraph = useCallback(() => {
+    const g = graph.current;
+    graph.current = null;
+    if (!g) return;
+    g.node.port.onmessage = null;
+    g.node.disconnect();
+    g.stream.getTracks().forEach((t) => t.stop());
+    void g.ctx.close();
+  }, []);
+
+  const refreshDevices = useCallback(async () => {
+    const all = await navigator.mediaDevices.enumerateDevices();
+    const inputs = all.filter((d) => d.kind === "audioinput" && d.deviceId !== "communications");
+    setDevices(inputs);
+    return inputs;
+  }, []);
+
+  /** Open a device and start the meters. With no id, picks the saved one, then a Focusrite, then the default. */
+  const open = useCallback(
+    async (wantedId?: string) => {
+      closeGraph();
+      setStatus("opening");
+      setError(null);
+      try {
+        // Labels (and so the Scarlett) only show once permission is granted.
+        let inputs = await refreshDevices();
+        let id = wantedId;
+        if (!id || !inputs.some((d) => d.deviceId === id)) {
+          const saved = loadSettings().deviceId;
+          const focusrite = inputs.find((d) => /scarlett|focusrite/i.test(d.label));
+          id = inputs.find((d) => d.deviceId === saved)?.deviceId ?? focusrite?.deviceId ?? undefined;
+        }
+
+        const capture = (deviceId?: string) =>
+          navigator.mediaDevices.getUserMedia({
+            audio: {
+              deviceId: deviceId && deviceId !== "default" ? { exact: deviceId } : undefined,
+              channelCount: { ideal: 2 },
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false,
+            },
+          });
+        let stream = await capture(id);
+
+        // First grant: now the labels are there, so look for the Scarlett again.
+        if (!id) {
+          inputs = await refreshDevices();
+          const focusrite = inputs.find((d) => /scarlett|focusrite/i.test(d.label));
+          if (focusrite && focusrite.deviceId !== stream.getAudioTracks()[0]?.getSettings().deviceId) {
+            stream.getTracks().forEach((t) => t.stop());
+            id = focusrite.deviceId;
+            stream = await capture(id);
+          }
+        }
+
+        const track = stream.getAudioTracks()[0];
+        const trackSettings = track.getSettings();
+        const ctx = new AudioContext(trackSettings.sampleRate ? { sampleRate: trackSettings.sampleRate } : undefined);
+        const url = URL.createObjectURL(new Blob([WORKLET], { type: "application/javascript" }));
+        await ctx.audioWorklet.addModule(url);
+        URL.revokeObjectURL(url);
+
+        const source = ctx.createMediaStreamSource(stream);
+        const node = new AudioWorkletNode(ctx, "capture", {
+          numberOfInputs: 1,
+          numberOfOutputs: 1,
+          outputChannelCount: [1],
+          channelCountMode: "max",
+          channelInterpretation: "discrete",
+        });
+        // A silent path to the speakers keeps the node pulled by the graph. Nothing is heard.
+        const mute = ctx.createGain();
+        mute.gain.value = 0;
+        source.connect(node).connect(mute).connect(ctx.destination);
+
+        node.port.onmessage = (e: MessageEvent<{ peaks: [number, number]; channels: number; data?: [Float32Array, Float32Array]; final: boolean }>) => {
+          const { peaks, data, final } = e.data;
+          for (const ch of [0, 1] as const) {
+            levels.current[ch] = Math.max(levels.current[ch], peaks[ch]);
+            if (peaks[ch] >= 0.999) {
+              setClipped((c) => (c[ch] ? c : ch === 0 ? [true, c[1]] : [c[0], true]));
+            }
+          }
+          if (e.data.channels) setChannels(e.data.channels);
+          if (data) {
+            chunks.current[0].push(data[0]);
+            chunks.current[1].push(data[1]);
+          }
+          if (final) finishTake.current?.();
+        };
+
+        graph.current = { ctx, stream, node };
+        setSampleRate(ctx.sampleRate);
+        setChannels(trackSettings.channelCount ?? 0);
+        setSuspended(ctx.state === "suspended");
+        ctx.onstatechange = () => setSuspended(ctx.state === "suspended");
+        const usedId = id || trackSettings.deviceId;
+        if (usedId) update({ deviceId: usedId });
+        track.onended = () => {
+          setStatus("error");
+          setError("The audio interface was disconnected. Plug it back in and pick it again.");
+        };
+        setStatus("ready");
+      } catch (err) {
+        closeGraph();
+        setStatus("error");
+        const name = err instanceof DOMException ? err.name : "";
+        setError(
+          name === "NotAllowedError"
+            ? "The browser wasn't allowed to use audio inputs. Allow the microphone for this site (the icon in the address bar), then try again."
+            : name === "NotFoundError" || name === "OverconstrainedError"
+              ? "That input isn't available. Check the Scarlett is plugged in, then pick it from the list."
+              : `Couldn't open the input: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    },
+    [closeGraph, refreshDevices, update],
+  );
+
+  // If the microphone was allowed on an earlier visit, connect straight away.
+  useEffect(() => {
+    let cancelled = false;
+    navigator.permissions
+      ?.query({ name: "microphone" as PermissionName })
+      .then((p) => {
+        if (!cancelled && p.state === "granted") void open();
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      closeGraph();
+    };
+  }, [open, closeGraph]);
+
+  // Re-list devices when something is plugged in or out.
+  useEffect(() => {
+    const onChange = () => void refreshDevices();
+    navigator.mediaDevices?.addEventListener("devicechange", onChange);
+    return () => navigator.mediaDevices?.removeEventListener("devicechange", onChange);
+  }, [refreshDevices]);
+
+  // An AudioContext made without a click can start suspended; the next click starts it.
+  useEffect(() => {
+    if (!suspended) return;
+    const resume = () => void graph.current?.ctx.resume();
+    window.addEventListener("pointerdown", resume);
+    window.addEventListener("keydown", resume);
+    return () => {
+      window.removeEventListener("pointerdown", resume);
+      window.removeEventListener("keydown", resume);
+    };
+  }, [suspended]);
+
+  // Meters: peak with a fall-off, and a peak-hold line that sits for a second and a half.
+  useEffect(() => {
+    let raf = 0;
+    let last = performance.now();
+    const shown: [number, number] = [0, 0];
+    const tick = (now: number) => {
+      const dt = (now - last) / 1000;
+      last = now;
+      for (const ch of [0, 1] as const) {
+        const incoming = levels.current[ch];
+        levels.current[ch] = 0;
+        // Fall about 24 dB a second.
+        shown[ch] = Math.max(incoming, shown[ch] * Math.pow(10, (-24 * dt) / 20));
+        const hold = holds.current[ch];
+        if (incoming >= hold.v || now - hold.t > 1500) {
+          hold.v = incoming >= hold.v ? incoming : shown[ch];
+          hold.t = now;
+        }
+        const fill = meterEls.current[ch];
+        if (fill) fill.style.transform = `scaleX(${1 - meterPosition(shown[ch], FLOOR_DB)})`;
+        const holdEl = holdEls.current[ch];
+        if (holdEl) {
+          const pos = meterPosition(hold.v, FLOOR_DB);
+          holdEl.style.left = `${pos * 100}%`;
+          holdEl.style.opacity = pos > 0.01 ? "1" : "0";
+        }
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  // Recording clock.
+  useEffect(() => {
+    if (!isRecording) return;
+    const id = window.setInterval(() => {
+      const g = graph.current;
+      if (g) setElapsed(g.ctx.currentTime - recordStart.current);
+    }, 200);
+    return () => window.clearInterval(id);
+  }, [isRecording]);
+
+  // Don't let a stray tab close throw away a take in progress.
+  useEffect(() => {
+    if (!isRecording) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [isRecording]);
+
+  const start = useCallback(async () => {
+    const g = graph.current;
+    if (!g || !settings.armed.some(Boolean)) return;
+    await g.ctx.resume();
+    chunks.current = [[], []];
+    recordStart.current = g.ctx.currentTime;
+    setElapsed(0);
+    setClipped([false, false]);
+    g.node.port.postMessage("start");
+    setStatus("recording");
+  }, [settings.armed]);
+
+  const stop = useCallback(() => {
+    const g = graph.current;
+    if (!g) return;
+    const { armed, bitDepth, split } = settings;
+    const rate = g.ctx.sampleRate;
+    finishTake.current = () => {
+      finishTake.current = null;
+      const [l, r] = [concatChunks(chunks.current[0]), concatChunks(chunks.current[1])];
+      chunks.current = [[], []];
+      const wav = (chs: Float32Array[]) => new Blob([encodeWav(chs, rate, bitDepth)], { type: "audio/wav" });
+      const files: TakeFile[] = [];
+      if (armed[0] && armed[1] && !split) files.push({ label: "Stereo", blob: wav([l, r]) });
+      else {
+        if (armed[0]) files.push({ label: "Input 1", blob: wav([l]) });
+        if (armed[1]) files.push({ label: "Input 2", blob: wav([r]) });
+      }
+      const now = new Date();
+      const take: Take = {
+        id: crypto.randomUUID(),
+        name: `Take ${takeCount.current + 1} ${now.toLocaleDateString(undefined, { month: "short", day: "numeric" })} ${now.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`,
+        createdAt: now.getTime(),
+        durationSec: l.length / rate,
+        sampleRate: rate,
+        bitDepth,
+        files,
+      };
+      void saveTake(take);
+      setTakes((prev) => [take, ...prev]);
+      setStatus("ready");
+    };
+    g.node.port.postMessage("stop");
+  }, [settings]);
+
+  // Space bar starts and stops, unless you're typing.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || e.repeat) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName) || t.closest("[role=listbox],[role=combobox],audio"))) return;
+      e.preventDefault();
+      // A focused button would also click on keyup.
+      (document.activeElement as HTMLElement | null)?.blur();
+      if (status === "recording") stop();
+      else if (status === "ready") void start();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [status, start, stop]);
+
+  const renameTake = (id: string, name: string) => {
+    const take = takes.find((t) => t.id === id);
+    if (!take || take.name === name) return;
+    const next = { ...take, name };
+    void saveTake(next);
+    setTakes((prev) => prev.map((t) => (t.id === id ? next : t)));
+  };
+
+  const removeTake = (take: Take) => {
+    if (!window.confirm(`Delete "${take.name}"? This can't be undone.`)) return;
+    void deleteTake(take.id);
+    setTakes((prev) => prev.filter((t) => t.id !== take.id));
+  };
+
+  const connected = status === "ready" || status === "recording";
+  const noneArmed = !settings.armed.some(Boolean);
+
+  return (
+    <BentoPageLayout title='Recorder' maxWidth='max-w-4xl w-full'>
+      <div className='flex flex-col gap-4 px-4 pb-8 sm:px-6'>
+        <Bento title='Input'>
+          {!connected && status !== "opening" ? (
+            <div className='flex flex-col items-start gap-3'>
+              <Text size='2' className='text-ink-muted'>
+                Plug in the Scarlett, then connect. The browser will ask to use your microphone; that&apos;s how it reaches audio interfaces too.
+              </Text>
+              <Button variant='primary' size='lg' onClick={() => void open()}>
+                <Mic size={16} /> Connect audio interface
+              </Button>
+            </div>
+          ) : (
+            <div className='flex flex-col gap-3 sm:flex-row sm:items-center'>
+              <Select.Root
+                size='3'
+                value={settings.deviceId && devices.some((d) => d.deviceId === settings.deviceId) ? settings.deviceId : undefined}
+                onValueChange={(id) => {
+                  update({ deviceId: id });
+                  void open(id);
+                }}
+                disabled={isRecording || status === "opening"}
+              >
+                <Select.Trigger aria-label='Audio input' placeholder='Choose an input' className='w-full sm:flex-1 min-w-0' />
+                <Select.Content position='popper'>
+                  {devices.map((d, i) => (
+                    <Select.Item key={d.deviceId} value={d.deviceId}>
+                      {d.label || `Input ${i + 1}`}
+                    </Select.Item>
+                  ))}
+                </Select.Content>
+              </Select.Root>
+              <Text size='2' className='text-ink-muted tabular-nums shrink-0'>
+                {status === "opening" ? "Connecting…" : `${sampleRate ? `${(sampleRate / 1000).toLocaleString()} kHz` : ""}${channels ? ` · ${channels === 1 ? "mono" : `${channels} channels`}` : ""}`}
+              </Text>
+            </div>
+          )}
+          {error && (
+            <Callout.Root color='red' className='mt-3'>
+              <Callout.Text>{error}</Callout.Text>
+            </Callout.Root>
+          )}
+          {connected && channels === 1 && (
+            <Callout.Root color='amber' className='mt-3'>
+              <Callout.Text>This input is giving one channel, so Input 2 will be a copy of Input 1. If this is the Scarlett, pick its stereo entry (often “Analogue 1 + 2”) from the list.</Callout.Text>
+            </Callout.Root>
+          )}
+          {connected && suspended && (
+            <Text as='p' size='2' className='mt-3 text-ink-muted'>
+              Click anywhere to start the meters.
+            </Text>
+          )}
+        </Bento>
+
+        <Bento title='Levels'>
+          <div className='flex flex-col gap-4'>
+            {([0, 1] as const).map((ch) => (
+              <div key={ch} className='flex items-center gap-3'>
+                <ToggleButton
+                  pressed={settings.armed[ch]}
+                  onClick={() => update({ armed: ch === 0 ? [!settings.armed[0], settings.armed[1]] : [settings.armed[0], !settings.armed[1]] })}
+                  disabled={isRecording}
+                  size='lg'
+                  className='w-24 shrink-0'
+                  title={settings.armed[ch] ? "Will record. Click to leave this input out." : "Won't record. Click to include this input."}
+                >
+                  Input {ch + 1}
+                </ToggleButton>
+                <div className={cn("relative flex-1 h-6 rounded-sm overflow-hidden bg-surface-sunken", !settings.armed[ch] && "opacity-40")}>
+                  <div
+                    className='absolute inset-0'
+                    style={{
+                      background:
+                        "linear-gradient(to right, var(--color-success) 0%, var(--color-success) 80%, color-mix(in oklch, var(--color-success), var(--color-danger)) 90%, var(--color-danger) 100%)",
+                    }}
+                  />
+                  <div
+                    ref={(el) => {
+                      meterEls.current[ch] = el;
+                    }}
+                    className='absolute inset-0 bg-surface-sunken origin-right'
+                    style={{ transform: "scaleX(1)" }}
+                  />
+                  <div
+                    ref={(el) => {
+                      holdEls.current[ch] = el;
+                    }}
+                    className='absolute top-0 bottom-0 w-0.5 -ml-px bg-ink-primary opacity-0'
+                  />
+                  {TICKS.slice(0, -1).map((db) => (
+                    <div key={db} className='absolute top-0 bottom-0 w-px bg-surface-base/60' style={{ left: `${(1 - db / FLOOR_DB) * 100}%` }} />
+                  ))}
+                </div>
+                <button
+                  type='button'
+                  onClick={() => setClipped((c) => (ch === 0 ? [false, c[1]] : [c[0], false]))}
+                  className={cn(
+                    "w-14 h-8 shrink-0 rounded-sm text-xs font-bold tracking-wide transition-colors",
+                    clipped[ch] ? "bg-danger text-ink-on-primary" : "bg-surface-sunken text-ink-muted",
+                  )}
+                  title={clipped[ch] ? "This input hit 0 dB. Turn its gain down. Click to reset." : "Lights if the input hits 0 dB"}
+                >
+                  CLIP
+                </button>
+              </div>
+            ))}
+            <div className='relative h-4 ml-[6.75rem] mr-[4.25rem] text-[11px] text-ink-muted tabular-nums'>
+              {TICKS.map((db) => (
+                <span key={db} className='absolute -translate-x-1/2' style={{ left: `${(1 - db / FLOOR_DB) * 100}%` }}>
+                  {db}
+                </span>
+              ))}
+            </div>
+            <Text size='2' className='text-ink-muted'>
+              Set levels with the gain knobs on the Scarlett: aim for peaks around −12 and never let CLIP light. To hear yourself, use the interface&apos;s Direct Monitor; this page doesn&apos;t play the inputs back.
+            </Text>
+          </div>
+        </Bento>
+
+        <Bento title='Record'>
+          <div className='flex flex-col items-center gap-4 py-2'>
+            <button
+              type='button'
+              onClick={() => (isRecording ? stop() : void start())}
+              disabled={!connected || (noneArmed && !isRecording)}
+              aria-label={isRecording ? "Stop recording" : "Start recording"}
+              className={cn(
+                "flex items-center justify-center w-24 h-24 rounded-full border-4 transition-colors",
+                "border-danger disabled:opacity-40 disabled:cursor-not-allowed",
+                isRecording ? "bg-danger" : "bg-transparent hover:bg-danger/10",
+              )}
+            >
+              {isRecording ? <span className='w-8 h-8 rounded-sm bg-ink-on-primary' /> : <span className='w-12 h-12 rounded-full bg-danger' />}
+            </button>
+            <div className={cn("font-mono text-4xl tabular-nums", isRecording ? "text-danger" : "text-ink-muted")}>{formatDuration(elapsed)}</div>
+            <Text size='2' className='text-ink-muted text-center'>
+              {noneArmed
+                ? "Turn on Input 1 or Input 2 to record."
+                : isRecording
+                  ? "Recording. Space or the button stops."
+                  : `Space or the button starts. ${settings.armed[0] && settings.armed[1] ? (settings.split ? "Each input gets its own mono file." : "Input 1 goes left, Input 2 right, in one stereo file.") : `Input ${settings.armed[0] ? 1 : 2} records to a mono file.`}`}
+            </Text>
+          </div>
+          <div className='flex flex-col gap-3 pt-4 mt-2 border-t border-line-subtle sm:flex-row sm:items-center sm:justify-between'>
+            <Text as='label' size='2' className='flex items-center gap-2'>
+              <Switch checked={settings.split} onCheckedChange={(split) => update({ split })} disabled={isRecording || !(settings.armed[0] && settings.armed[1])} />
+              Separate file for each input
+            </Text>
+            <div className='flex items-center gap-2'>
+              <Text size='2' className='text-ink-muted'>
+                Format
+              </Text>
+              <Select.Root value={String(settings.bitDepth)} onValueChange={(v) => update({ bitDepth: Number(v) as BitDepth })} disabled={isRecording}>
+                <Select.Trigger aria-label='Bit depth' />
+                <Select.Content position='popper'>
+                  {BIT_DEPTHS.map((b) => (
+                    <Select.Item key={b.value} value={String(b.value)}>
+                      WAV {b.label}
+                    </Select.Item>
+                  ))}
+                </Select.Content>
+              </Select.Root>
+            </div>
+          </div>
+        </Bento>
+
+        <Bento title={`Takes${takes.length ? ` (${takes.length})` : ""}`}>
+          {takes.length === 0 ? (
+            <Text size='2' className='text-ink-muted'>
+              Nothing recorded yet. Takes stay here, in this browser, until you delete them.
+            </Text>
+          ) : (
+            <ul className='flex flex-col divide-y divide-line-subtle'>
+              {takes.map((take) => (
+                <TakeRow key={take.id} take={take} onRename={(name) => renameTake(take.id, name)} onDelete={() => removeTake(take)} />
+              ))}
+            </ul>
+          )}
+        </Bento>
+      </div>
+    </BentoPageLayout>
+  );
+}
+
+function TakeRow({ take, onRename, onDelete }: { take: Take; onRename: (name: string) => void; onDelete: () => void }) {
+  const [name, setName] = useState(take.name);
+  const [urls, setUrls] = useState<string[]>([]);
+
+  useEffect(() => {
+    const made = take.files.map((f) => URL.createObjectURL(f.blob));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- object URLs are made here so they can be revoked on unmount
+    setUrls(made);
+    return () => made.forEach((u) => URL.revokeObjectURL(u));
+  }, [take.files]);
+
+  const commit = () => {
+    const trimmed = name.trim();
+    if (trimmed) onRename(trimmed);
+    else setName(take.name);
+  };
+
+  const fileName = (f: TakeFile) => `${safeFileName(take.name)}${take.files.length > 1 ? ` - ${f.label}` : ""}.wav`;
+
+  return (
+    <li className='flex flex-col gap-2 py-3 first:pt-0 last:pb-0'>
+      <div className='flex items-center gap-2'>
+        <TextField.Root
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.currentTarget.blur();
+          }}
+          aria-label='Take name'
+          className='flex-1 min-w-0'
+        />
+        <Button size='icon' variant='danger' onClick={onDelete} aria-label={`Delete ${take.name}`}>
+          <Trash2 size={16} />
+        </Button>
+      </div>
+      <Text size='1' className='text-ink-muted tabular-nums'>
+        {formatDuration(take.durationSec)} · {take.bitDepth === 32 ? "32-bit float" : `${take.bitDepth}-bit`} · {(take.sampleRate / 1000).toLocaleString()} kHz ·{" "}
+        {new Date(take.createdAt).toLocaleString()}
+      </Text>
+      {take.files.map((f, i) => (
+        <div key={f.label} className='flex flex-col gap-2 sm:flex-row sm:items-center'>
+          {take.files.length > 1 && (
+            <Text size='2' className='w-16 shrink-0'>
+              {f.label}
+            </Text>
+          )}
+          <audio controls preload='metadata' src={urls[i]} className='w-full sm:flex-1 h-9' />
+          <Button asChild variant='secondary'>
+            <a href={urls[i]} download={fileName(f)}>
+              <Download size={16} /> {take.files.length > 1 ? f.label : "WAV"}
+            </a>
+          </Button>
+        </div>
+      ))}
+    </li>
+  );
+}
