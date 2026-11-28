@@ -10,6 +10,7 @@ import { Bento } from "@/app/components/ui/bento";
 import { Flex, Select, Text, TextField } from "@radix-ui/themes";
 import { Button } from "@/app/components/ui/button";
 import { X } from "lucide-react";
+import Link from "next/link";
 import { PERCENTILE_LIFTS, latestWeights, percentileBand, populationPercentile } from "./percentile";
 import { liftCoverage } from "./coverage";
 
@@ -51,7 +52,7 @@ const COLORS = [
 
 export default function WorkoutTrackerContent() {
   const [logs, setLogs] = useState<LogEntry[]>([]);
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const supabaseRef = useRef<ReturnType<typeof createClient> | null>(null);
   const getSupabase = () => {
     if (!supabaseRef.current) supabaseRef.current = createClient();
@@ -68,14 +69,15 @@ export default function WorkoutTrackerContent() {
   const [typedWeight, setTypedWeight] = useState<string | null>(null);
   const [page, setPage] = useState(0);
   const PAGE_SIZE = 10;
-  // Reads are public: anyone can see the log. Writes stay behind auth, both
-  // here and in the workout_logs RLS policies.
+  // Each account sees and changes only its own log: filtered here, and
+  // enforced by the workout_logs RLS policies.
+  const userId = user?.id ?? null;
   const reload = useCallback(async () => {
     const sb = getSupabase();
-    if (!sb) return;
-    const { data } = await sb.from("workout_logs").select("id, user_id, exercise, date, weight");
+    if (!sb || !userId) return;
+    const { data } = await sb.from("workout_logs").select("id, user_id, exercise, date, weight").eq("user_id", userId);
     setLogs((data as LogEntry[]) ?? []);
-  }, []);
+  }, [userId]);
   useEffect(() => {
     reload();
   }, [reload]);
@@ -455,6 +457,25 @@ export default function WorkoutTrackerContent() {
       </>
     );
   })();
+
+  if (!authLoading && !user) {
+    return (
+      <BentoPageLayout title="Workout Tracker">
+        <Bento className='max-w-md mx-auto text-center'>
+          <p className='text-15 font-semibold text-ink-primary'>Sign in to track your workouts</p>
+          <p className='mt-2 text-13 text-ink-muted'>Your log is private to your account.</p>
+          <div className='mt-4 flex justify-center gap-2'>
+            <Button asChild variant='primary'>
+              <Link href='/login?returnTo=/workout-tracker'>Sign in</Link>
+            </Button>
+            <Button asChild variant='secondary'>
+              <Link href='/register?returnTo=/workout-tracker'>Create account</Link>
+            </Button>
+          </div>
+        </Bento>
+      </BentoPageLayout>
+    );
+  }
 
   return (
     <BentoPageLayout title="Workout Tracker">

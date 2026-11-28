@@ -152,12 +152,8 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
   }
 
   if (name === "get_workouts") {
-    // Unlike lead_sheets above, this is deliberately not filtered to
-    // OWNER_USER_ID: workout_logs' own "Public read" RLS policy is
-    // `USING (true)` (flagged separately — anyone with the anon key can
-    // already read all of it, not just this server), and 28 of its rows
-    // have a null user_id, which an owner filter would silently start
-    // excluding. Not changing what this tool returns as part of the RLS fix.
+    // The owner's log only. workout_logs is per user (RLS), but the service
+    // role bypasses RLS, so the filter has to be explicit here.
     const rawLimit = args.limit;
     const limit =
       rawLimit === undefined
@@ -167,6 +163,7 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
     let query = supabase
       .from("workout_logs")
       .select("id, exercise, date, weight, created_at")
+      .eq("user_id", OWNER_USER_ID)
       // date is the day it was performed; created_at breaks ties within a day
       .order("date", { ascending: false })
       .order("created_at", { ascending: false })
@@ -184,9 +181,10 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
   }
 
   if (name === "get_trading_stats") {
-    // The same public, read-only RPC /trading-leaderboard reads: one row per
-    // deployment that reported in the last 7 days, with its equity curve.
-    const { data, error } = await supabase.rpc("trading_equity_curves");
+    // The same RPC /trading-leaderboard reads: one row per deployment that
+    // reported in the last 7 days, with its equity curve. Signed-in callers
+    // get their own; the service role has no session, so it names the owner.
+    const { data, error } = await supabase.rpc("trading_equity_curves", { p_user_id: OWNER_USER_ID });
     if (error) throw error;
     const deployment = typeof args.deployment === "string" ? args.deployment : undefined;
     const rows = filterDeployments((data ?? []) as EquityCurveRow[], deployment);

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Skeleton } from "@radix-ui/themes";
+import Link from "next/link";
 import { ArrowDown, ArrowUp, Check, LineChart as LineChartIcon, MessageSquareText, RotateCw } from "lucide-react";
 import ClientOnly from "@/app/lib/ClientOnly";
 import BentoPageLayout from "@/app/components/BentoPageLayout";
@@ -736,8 +737,8 @@ function AnalyzeInClaude({ buildPrompt, disabled }: { buildPrompt: () => { promp
   );
 }
 
-export default function TradingLeaderboardContent({ deploymentConfigs = [] }: { deploymentConfigs?: DeploymentConfig[] }) {
-  // The server's list (revalidated every few minutes), with this visit's own
+export default function TradingLeaderboardContent({ deploymentConfigs = [], signedIn }: { deploymentConfigs?: DeploymentConfig[]; signedIn: boolean }) {
+  // The server's list, with this visit's own
   // disables, enables and deletes applied on top so they show at once.
   const [overrides, setOverrides] = useState<Map<string, DeploymentConfig | null>>(new Map());
   const configs = useMemo(() => {
@@ -761,6 +762,8 @@ export default function TradingLeaderboardContent({ deploymentConfigs = [] }: { 
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    // Every row is its owner's alone (RLS): signed out there is nothing to read.
+    if (!signedIn) return;
     let cancelled = false;
     async function load() {
       let loaded: EquityCurveRow[];
@@ -788,7 +791,7 @@ export default function TradingLeaderboardContent({ deploymentConfigs = [] }: { 
       cancelled = true;
       clearInterval(timer);
     };
-  }, [attempt]);
+  }, [attempt, signedIn]);
 
   // Backtests for deployments not yet done, whenever the set of deployments changes.
   const rowIds = rows?.map((r) => r.deployment_id).join(",") ?? "";
@@ -841,6 +844,23 @@ export default function TradingLeaderboardContent({ deploymentConfigs = [] }: { 
       backtestsPending: deployments.some((d) => d.backtest === undefined),
     };
   }, [rows, pnl, backtests, goLive]);
+
+  if (!signedIn) {
+    return (
+      <BentoPageLayout title="Trading Leaderboard">
+        <PageMessage
+          title="Sign in to see your leaderboard"
+          action={
+            <Button asChild variant="secondary">
+              <Link href="/login?returnTo=/trading-leaderboard">Sign in</Link>
+            </Button>
+          }
+        >
+          The leaderboard ranks the strategies you&apos;ve deployed. Each account sees only its own.
+        </PageMessage>
+      </BentoPageLayout>
+    );
+  }
 
   return (
     <BentoPageLayout title="Trading Leaderboard" headerActions={<AnalyzeInClaude buildPrompt={buildPrompt} disabled={!rows || rows.length === 0} />}>

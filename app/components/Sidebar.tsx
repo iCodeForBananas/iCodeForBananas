@@ -29,9 +29,9 @@ export const LINKS: { href: string; text: string; category: Category; auth?: boo
   { href: "/fretboard-quiz", text: "Fretboard Quiz", category: "Guitar" },
   // Trading
   { href: "/algo-backtest", text: "Algo Backtest", category: "Trading", abbr: "AB" },
-  { href: "/trading-leaderboard", text: "Trading Leaderboard", category: "Trading", abbr: "TL" },
+  { href: "/trading-leaderboard", text: "Trading Leaderboard", category: "Trading", abbr: "TL", auth: true },
   // Tools
-  { href: "/workout-tracker", text: "Workout Tracker", category: "Tools" },
+  { href: "/workout-tracker", text: "Workout Tracker", category: "Tools", auth: true },
   // Experiments
 ];
 
