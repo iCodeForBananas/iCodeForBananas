@@ -16,9 +16,9 @@ const eslintConfig = defineConfig([
     "desktop/*/node_modules/**",
     "desktop/*/dist/**",
   ]),
-  // Electron's main process and preload are CommonJS.
+  // The Electron app's main-process files and preload are CommonJS.
   {
-    files: ["desktop/*/main.js", "desktop/*/preload.js"],
+    files: ["desktop/*/*.js"],
     rules: { "@typescript-eslint/no-require-imports": "off" },
   },
 ]);
