@@ -13,7 +13,14 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "trading/cdk.out/**",
+    "desktop/*/node_modules/**",
+    "desktop/*/dist/**",
   ]),
+  // Electron's main process and preload are CommonJS.
+  {
+    files: ["desktop/*/main.js", "desktop/*/preload.js"],
+    rules: { "@typescript-eslint/no-require-imports": "off" },
+  },
 ]);
 
 export default eslintConfig;
