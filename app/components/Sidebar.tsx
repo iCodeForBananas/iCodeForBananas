@@ -30,7 +30,7 @@ export const LINKS: { href: string; text: string; category: Category; auth?: boo
   { href: "/algo-backtest", text: "Backtester", category: "Trading" },
   { href: "/trading-leaderboard", text: "Leaderboard", category: "Trading", auth: true },
   // Tools
-  { href: "/workout-tracker", text: "Workout Tracker", category: "Tools", auth: true },
+  { href: "/workout-tracker", text: "Workout", category: "Tools", auth: true },
   // Experiments
 ];
 
