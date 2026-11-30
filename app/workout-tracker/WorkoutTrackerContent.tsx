@@ -153,7 +153,6 @@ export default function WorkoutTrackerContent() {
     return ticks;
   }, [chartData]);
 
-  const [hovered, setHovered] = useState<{ date: string; exercises: string[]; x: number; y: number } | null>(null);
   const [focusedExercise, setFocusedExercise] = useState<string | null>(null);
 
   // The most recent entry per exercise, which is what the population
@@ -194,55 +193,6 @@ export default function WorkoutTrackerContent() {
     chartObserverRef.current = ro;
   }, []);
   const narrowChart = chartWidth > 0 && chartWidth < 480;
-
-  // Responsive activity graph: measure the container and compute how many weeks
-  // fit at ~18px per cell so the grid is always 100% wide with no scrollbar.
-  const graphRef = useRef<HTMLDivElement>(null);
-  const [numWeeks, setNumWeeks] = useState(52);
-  useEffect(() => {
-    const el = graphRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([entry]) => {
-      const w = entry.contentRect.width;
-      const cellTarget = 18; // target cell size in px
-      const gapPx = 2;
-      const computed = Math.floor((w + gapPx) / (cellTarget + gapPx));
-      setNumWeeks(Math.min(52, Math.max(8, computed)));
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  const contributionData = useMemo(() => {
-    const map = new Map<string, string[]>();
-    for (const l of logs) {
-      const arr = map.get(l.date) ?? [];
-      arr.push(l.exercise + (l.weight ? ` @ ${l.weight} lbs` : ""));
-      map.set(l.date, arr);
-    }
-
-    const end = new Date();
-    const start = new Date(end);
-    start.setDate(start.getDate() - 364); // 52 weeks
-    // align to Sunday
-    start.setDate(start.getDate() - start.getDay());
-
-    const weeks: { date: string; count: number; exercises: string[] }[][] = [];
-    let week: { date: string; count: number; exercises: string[] }[] = [];
-    const cur = new Date(start);
-    while (cur <= end) {
-      const key = localDateStr(cur);
-      const exercises = map.get(key) ?? [];
-      week.push({ date: key, count: exercises.length, exercises });
-      if (week.length === 7) {
-        weeks.push(week);
-        week = [];
-      }
-      cur.setDate(cur.getDate() + 1);
-    }
-    if (week.length) weeks.push(week);
-    return weeks;
-  }, [logs]);
 
   // Each 5x5 lift over the last 14 days against the program
   const coverage = useMemo(() => liftCoverage(logs, today()), [logs]);
@@ -306,61 +256,6 @@ export default function WorkoutTrackerContent() {
             </div>
           );
       })}
-    </div>
-  );
-
-  const activityContent = (
-    <div ref={graphRef} className='relative flex gap-[2px] w-full'>
-      {contributionData.slice(-numWeeks).map((week, wi) => (
-        <div key={wi} className='flex flex-col gap-[2px] flex-1'>
-          {week.map((day) => (
-            <div
-              key={day.date}
-              className='w-full aspect-square rounded-md cursor-default'
-              style={{
-                backgroundColor:
-                  day.count === 0
-                    ? "var(--ds-color-surface-overlay)"
-                    : day.count <= 1
-                      ? "color-mix(in oklab, var(--ds-color-primary-solid) 30%, var(--ds-color-surface-overlay))"
-                      : day.count <= 3
-                        ? "color-mix(in oklab, var(--ds-color-primary-solid) 65%, var(--ds-color-surface-overlay))"
-                        : "var(--ds-color-primary-solid)",
-              }}
-              onMouseEnter={(e) => {
-                const rect = e.currentTarget.getBoundingClientRect();
-                const parent = e.currentTarget.closest(".relative")!.getBoundingClientRect();
-                setHovered({
-                  date: day.date,
-                  exercises: day.exercises,
-                  x: rect.left - parent.left + rect.width / 2,
-                  y: rect.top - parent.top - 8,
-                });
-              }}
-              onMouseLeave={() => setHovered(null)}
-            />
-          ))}
-        </div>
-      ))}
-      {hovered && (
-        <div
-          className='absolute z-10 rounded-lg border border-line-subtle bg-surface-overlay px-3 py-2 text-10 text-ink-primary shadow-overlay pointer-events-none'
-          style={{ left: hovered.x, top: hovered.y, transform: "translate(-50%, -100%)" }}
-        >
-          <div className='font-semibold mb-1'>
-            {new Date(hovered.date + "T12:00:00").toLocaleDateString("en-US", {
-              weekday: "short",
-              month: "short",
-              day: "numeric",
-            })}
-          </div>
-          {hovered.exercises.length === 0 ? (
-            <div className='text-ink-muted'>No workouts</div>
-          ) : (
-            hovered.exercises.map((e, i) => <div key={i}>{e}</div>)
-          )}
-        </div>
-      )}
     </div>
   );
 
@@ -589,14 +484,6 @@ export default function WorkoutTrackerContent() {
           and doesn't cover women or account for age. */}
       <Bento title='Strength Percentile (Male, Est.)' className='mb-4'>
         {progressContent}
-      </Bento>
-
-      <Bento
-        title='Activity'
-        tooltip='Your workout frequency over the past year: darker means more lifts logged that day.'
-        className='mb-4'
-      >
-        {activityContent}
       </Bento>
 
       <Bento
