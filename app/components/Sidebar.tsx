@@ -10,26 +10,25 @@ import { cn } from "@/app/lib/utils";
 
 const MOBILE_BREAKPOINT = 1024;
 const isMobileDevice = () => window.innerWidth < MOBILE_BREAKPOINT;
-const SIDEBAR_OPEN_KEY = "sidebar-open";
 
 export type Category = "Music" | "Guitar" | "Trading" | "Tools" | "Education" | "Experiments";
 
 const CATEGORIES: Category[] = ["Music", "Guitar", "Trading", "Tools", "Education", "Experiments"];
 
-export const LINKS: { href: string; text: string; category: Category; auth?: boolean; abbr?: string }[] = [
+export const LINKS: { href: string; text: string; category: Category; auth?: boolean }[] = [
   // Music
-  { href: "/songwriter", text: "Songwriter", category: "Music", abbr: "SW" },
-  { href: "/recorder", text: "Recorder", category: "Music", abbr: "RC" },
+  { href: "/songwriter", text: "Songwriter", category: "Music" },
+  { href: "/recorder", text: "Recorder", category: "Music" },
   // Guitar
-  { href: "/guitar/settings", text: "Settings", category: "Guitar", abbr: "GS" },
-  { href: "/guitar/circle-of-fifths", text: "Circle of Fifths", category: "Guitar", abbr: "C5" },
-  { href: "/guitar/scale-tool", text: "Scale Tool", category: "Guitar", abbr: "ST" },
-  { href: "/guitar/chord-finder", text: "Chord Finder", category: "Guitar", abbr: "CF" },
-  { href: "/guitar/progressions", text: "Chord Progressions", category: "Guitar", abbr: "CP" },
+  { href: "/guitar/settings", text: "Settings", category: "Guitar" },
+  { href: "/guitar/circle-of-fifths", text: "Circle of Fifths", category: "Guitar" },
+  { href: "/guitar/scale-tool", text: "Scale Tool", category: "Guitar" },
+  { href: "/guitar/chord-finder", text: "Chord Finder", category: "Guitar" },
+  { href: "/guitar/progressions", text: "Chord Progressions", category: "Guitar" },
   { href: "/fretboard-quiz", text: "Fretboard Quiz", category: "Guitar" },
   // Trading
-  { href: "/algo-backtest", text: "Algo Backtest", category: "Trading", abbr: "AB" },
-  { href: "/trading-leaderboard", text: "Trading Leaderboard", category: "Trading", abbr: "TL", auth: true },
+  { href: "/algo-backtest", text: "Algo Backtest", category: "Trading" },
+  { href: "/trading-leaderboard", text: "Trading Leaderboard", category: "Trading", auth: true },
   // Tools
   { href: "/workout-tracker", text: "Workout Tracker", category: "Tools", auth: true },
   // Experiments
@@ -41,44 +40,20 @@ export default function Sidebar() {
   const [isMobile, setIsMobile] = useState(false);
   const { user, signOut } = useAuth();
 
-  useEffect(() => {
-    const mobile = isMobileDevice();
-    setIsMobile(mobile);
-    // Mobile always starts closed regardless of stored preference (avoids
-    // the sidebar covering content on a phone). Desktop restores from
-    // localStorage, defaulting to open on first visit.
-    if (mobile) {
-      setIsOpen(false);
-    } else {
-      const stored = localStorage.getItem(SIDEBAR_OPEN_KEY);
-      setIsOpen(stored === null ? true : stored === "true");
-    }
-  }, []);
-
+  // Desktop always shows the full sidebar; only mobile toggles it, as an
+  // overlay that starts closed so it never covers the page on load.
   useEffect(() => {
     const checkScreenSize = () => {
       const mobile = isMobileDevice();
       setIsMobile(mobile);
-      if (mobile) setIsOpen((prev) => (prev ? false : prev));
+      setIsOpen(!mobile);
     };
+    checkScreenSize();
     window.addEventListener("resize", checkScreenSize);
     return () => window.removeEventListener("resize", checkScreenSize);
   }, []);
 
-  const toggle = () => {
-    setIsOpen((prev) => {
-      const next = !prev;
-      if (!isMobileDevice()) {
-        try {
-          localStorage.setItem(SIDEBAR_OPEN_KEY, String(next));
-        } catch {
-          // localStorage may be disabled (private mode); fall back to in-memory state.
-        }
-      }
-      window.dispatchEvent(new CustomEvent("sidebar-toggle", { detail: { isOpen: next } }));
-      return next;
-    });
-  };
+  const toggle = () => setIsOpen((prev) => !prev);
 
   const handleLinkClick = () => {
     if (isMobile) setIsOpen(false);
@@ -112,23 +87,7 @@ export default function Sidebar() {
     </Link>
   );
 
-  const renderRailLink = (href: string, text: string, abbr?: string) => (
-    <Link
-      key={href}
-      href={href}
-      onClick={handleLinkClick}
-      title={text}
-      aria-label={text}
-      className={cn(
-        "h-10 w-full flex items-center justify-center text-12 font-semibold",
-        navLinkClass(href)
-      )}
-    >
-      {abbr ?? text[0].toUpperCase()}
-    </Link>
-  );
-
-  const widthClass = isOpen ? "w-64 translate-x-0" : isMobile ? "w-0 -translate-x-full overflow-hidden" : "w-12 translate-x-0";
+  const widthClass = isOpen ? "w-64 translate-x-0" : "w-0 -translate-x-full overflow-hidden";
 
   return (
     <>
@@ -162,30 +121,12 @@ export default function Sidebar() {
           widthClass
         )}
       >
-        <div className='h-[42px] w-full flex items-center justify-center shrink-0 border-b border-line-subtle'>
-          <Button
-            onClick={toggle}
-            variant='ghost'
-            size='icon'
-            aria-label={isOpen ? "Close sidebar" : "Open sidebar"}
-          >
-            <Menu className='h-5 w-5' />
-          </Button>
-        </div>
-
-        {!isOpen && !isMobile && (
-          <nav className='flex-1 overflow-y-auto flex flex-col'>
-            {CATEGORIES.map((category, idx) => {
-              const items = LINKS.filter((link) => link.category === category && (!link.auth || !!user));
-              if (items.length === 0) return null;
-              return (
-                <div key={category} className='flex flex-col'>
-                  {idx !== 0 && <div className='border-t border-line-subtle' />}
-                  {items.map(({ href, text, abbr }) => renderRailLink(href, text, abbr))}
-                </div>
-              );
-            })}
-          </nav>
+        {isMobile && (
+          <div className='h-[42px] w-full flex items-center justify-center shrink-0 border-b border-line-subtle'>
+            <Button onClick={toggle} variant='ghost' size='icon' aria-label='Close sidebar'>
+              <Menu className='h-5 w-5' />
+            </Button>
+          </div>
         )}
 
         {isOpen && (
