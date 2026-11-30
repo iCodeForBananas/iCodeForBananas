@@ -27,8 +27,8 @@ export const LINKS: { href: string; text: string; category: Category; auth?: boo
   { href: "/guitar/progressions", text: "Chord Progressions", category: "Guitar" },
   { href: "/fretboard-quiz", text: "Fretboard Quiz", category: "Guitar" },
   // Trading
-  { href: "/algo-backtest", text: "Algo Backtest", category: "Trading" },
-  { href: "/trading-leaderboard", text: "Trading Leaderboard", category: "Trading", auth: true },
+  { href: "/algo-backtest", text: "Backtester", category: "Trading" },
+  { href: "/trading-leaderboard", text: "Leaderboard", category: "Trading", auth: true },
   // Tools
   { href: "/workout-tracker", text: "Workout Tracker", category: "Tools", auth: true },
   // Experiments
@@ -130,6 +130,7 @@ export default function Sidebar() {
         )}
 
         {isOpen && (
+          <div className='flex-1 min-h-0 flex flex-col'>
           <div className='flex-1 p-6 overflow-y-auto'>
           <Link
             href='/'
@@ -141,20 +142,6 @@ export default function Sidebar() {
           >
             iCodeForBananas
           </Link>
-
-          <div className='flex gap-2 mt-1 mb-1'>
-            {user ? (
-              <Button size="icon" variant='secondary' onClick={signOut} aria-label='Sign out'>
-                <LogOut className='h-4 w-4' />
-              </Button>
-            ) : (
-              <Button size="icon" asChild variant='secondary'>
-                <Link href='/login' aria-label='Sign in'>
-                  <LogIn className='h-4 w-4' />
-                </Link>
-              </Button>
-            )}
-          </div>
 
           <nav className='flex flex-col gap-4 mt-6'>
             {CATEGORIES.map((category) => {
@@ -172,6 +159,23 @@ export default function Sidebar() {
               );
             })}
           </nav>
+          </div>
+
+          <div className='shrink-0 p-4 border-t border-line-subtle'>
+            {user ? (
+              <Button variant='secondary' onClick={signOut} className='w-full'>
+                <LogOut className='h-4 w-4' />
+                Sign out
+              </Button>
+            ) : (
+              <Button asChild variant='secondary' className='w-full'>
+                <Link href='/login'>
+                  <LogIn className='h-4 w-4' />
+                  Sign in
+                </Link>
+              </Button>
+            )}
+          </div>
           </div>
         )}
       </aside>
