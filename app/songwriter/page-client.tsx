@@ -22,7 +22,6 @@ import {
 } from "lucide-react";
 import type { LeadSheet } from "./shared";
 import { getPlainText, OfflineBadge } from "./shared";
-import TopBar from "./TopBar";
 import { useLeadSheetLibrary } from "./useLibrary";
 import { goTo } from "./offlineNav";
 import { useCommands } from "@/app/components/ui/command-palette";
@@ -118,7 +117,6 @@ export default function LeadSheetList() {
   if (authLoading) {
     return (
       <div className='flex flex-col flex-1 min-h-0'>
-        <TopBar title='Songwriter' />
         <div className='flex-1 flex items-center justify-center text-ink-muted'>Loading...</div>
       </div>
     );
@@ -127,7 +125,6 @@ export default function LeadSheetList() {
   if (!user) {
     return (
       <div className='flex flex-col flex-1 min-h-0'>
-        <TopBar title='Songwriter' />
         <div className='flex-1 flex flex-col items-center justify-center text-center'>
           <p className='text-ink-muted mb-6'>Sign in to create and manage your lead sheets.</p>
           <Link
@@ -145,9 +142,6 @@ export default function LeadSheetList() {
 
   return (
     <div className='flex flex-col flex-1 min-h-0'>
-      {/* The library's not a drawer over a song here — it's its own full
-          page — so the toggle just points at itself. */}
-      <TopBar title='Songwriter' />
       <div className='flex-1 overflow-auto'>
         {/* Laid out for a tablet held either way: two columns of cards in
             portrait, three in landscape, every control at least 44px tall,
@@ -313,6 +307,11 @@ function SongCard({
     <div className='flex flex-wrap items-center gap-1.5 text-12 text-ink-muted'>
       {sheet.key && <span className='rounded-sm bg-surface-overlay px-1.5 py-0.5 font-medium text-ink-primary'>{sheet.key}</span>}
       {sheet.tempo && <span className='rounded-sm bg-surface-overlay px-1.5 py-0.5'>{sheet.tempo} BPM</span>}
+      {!!sheet.capo && sheet.capo > 0 && (
+        <span className='rounded-sm bg-surface-overlay px-1.5 py-0.5' data-testid='song-capo'>
+          Capo {sheet.capo}
+        </span>
+      )}
       <span className='inline-flex items-center gap-1 rounded-sm bg-surface-overlay px-1.5 py-0.5' title={`Visibility: ${visLabel}`}>
         <VisIcon className='h-3 w-3' />
         {visLabel}
