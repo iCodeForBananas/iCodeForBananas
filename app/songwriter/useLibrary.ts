@@ -37,6 +37,8 @@ let memoryList: { userId: string; sheets: LeadSheet[] } | null = null;
 export function useLeadSheetLibrary() {
   const { user, loading: authLoading } = useAuth();
   const [sheets, setSheets] = useState<LeadSheet[]>([]);
+  /** A list is in hand: remembered, cached, or from the server. */
+  const [listReady, setListReady] = useState(false);
   const [offline, setOffline] = useState(false);
   const [cachedIds, setCachedIds] = useState<Set<string>>(new Set());
   const [favoriteError, setFavoriteError] = useState<string | null>(null);
@@ -66,9 +68,13 @@ export function useLeadSheetLibrary() {
     // that the device's offline copy. The fetch below then replaces it.
     if (memoryList?.userId === user.id) {
       setSheets(memoryList.sheets);
+      setListReady(true);
     } else {
       const cached = await getCachedSheetList().catch(() => null);
-      if (cached?.length) setSheets((current) => (current.length ? current : cached));
+      if (cached?.length) {
+        setSheets((current) => (current.length ? current : cached));
+        setListReady(true);
+      }
     }
     try {
       const { data, error } = await getSb()
@@ -78,6 +84,7 @@ export function useLeadSheetLibrary() {
         .order("updated_at", { ascending: false });
       if (error) throw error;
       setSheets(data ?? []);
+      setListReady(true);
       loaded.current = true;
       setOffline(false);
       await cacheSheetList(data ?? []);
@@ -85,6 +92,7 @@ export function useLeadSheetLibrary() {
     } catch {
       const cached = await getCachedSheetList();
       setSheets(cached ?? []);
+      setListReady(true);
       setOffline(true);
       setCachedIds(await getCachedSheetIds());
     }
@@ -116,6 +124,20 @@ export function useLeadSheetLibrary() {
     setSheets((current) => current.map((s) => (s.id === sheet.id ? { ...s, visibility } : s)));
   }
 
+  /** Move a song to Finished on the pipeline, or back out of it. */
+  async function setFinished(sheet: LeadSheet, finished: boolean) {
+    const metadata = { ...(sheet.metadata ?? {}), finished };
+    setSheets((prev) => prev.map((s) => (s.id === sheet.id ? { ...s, metadata } : s)));
+    try {
+      const { error } = await getSb().from("lead_sheets").update({ metadata }).eq("id", sheet.id);
+      if (error) throw error;
+      await cacheSheet({ ...sheet, metadata });
+    } catch {
+      setSheets((prev) => prev.map((s) => (s.id === sheet.id ? sheet : s)));
+      setFavoriteError("Couldn't move that song: check your connection and try again.");
+    }
+  }
+
   async function toggleFavorite(sheet: LeadSheet) {
     const next = !sheet.metadata?.favorite;
     const metadata = { ...(sheet.metadata ?? {}), favorite: next };
@@ -142,6 +164,7 @@ export function useLeadSheetLibrary() {
   return {
     user,
     authLoading,
+    listReady,
     sheets,
     sortedSheets,
     visibleSheets,
@@ -158,6 +181,7 @@ export function useLeadSheetLibrary() {
     createSheet,
     setVisibility,
     toggleFavorite,
+    setFinished,
     deleteSheet,
   };
 }

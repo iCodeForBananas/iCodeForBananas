@@ -36,6 +36,8 @@ export interface Section {
 export interface LeadSheetMetadata {
   /** Pinned to the top of the song list. */
   favorite?: boolean;
+  /** Marked done on the home page's pipeline: written, recorded, out. */
+  finished?: boolean;
   /** Drum machine state; see normalizeDrumSettings in DrumMachine.tsx. */
   drums?: {
     pattern?: string;

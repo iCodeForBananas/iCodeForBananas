@@ -3,8 +3,7 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { ArrowRight, Compass, ListMusic, Mic, PenLine, Search, Waves } from "lucide-react";
-import { Button } from "@/app/components/ui/button";
-import RecentWork from "./components/RecentWork";
+import HomeHero from "./components/songPath/HomeHero";
 import { track } from "@/app/lib/analytics";
 import { cn } from "@/app/lib/utils";
 
@@ -64,103 +63,17 @@ function trackTool(href: string) {
   track("select_content", { content_type: "tool", item_id: href });
 }
 
-/**
- * A G major chord on six strings and four frets: the hero's one picture. It
- * is drawn in currentColor and the primary token so it follows the theme.
- */
-function FretboardMotif() {
-  const strings = 6;
-  const frets = 4;
-  const w = 220;
-  const h = 260;
-  const x0 = 30;
-  const y0 = 40;
-  const sx = (w - x0 * 2) / (strings - 1);
-  const fy = (h - y0 - 20) / frets;
-  // [string index from low E, fret]
-  const dots: [number, number][] = [
-    [0, 3],
-    [1, 2],
-    [5, 3],
-  ];
-  return (
-    <svg viewBox={`0 0 ${w} ${h}`} className='h-full w-full' aria-hidden='true'>
-      <line x1={x0} x2={w - x0} y1={y0} y2={y0} className='stroke-ink-primary' strokeWidth={5} strokeLinecap='round' />
-      {Array.from({ length: frets }).map((_, i) => (
-        <line
-          key={`f${i}`}
-          x1={x0}
-          x2={w - x0}
-          y1={y0 + fy * (i + 1)}
-          y2={y0 + fy * (i + 1)}
-          className='stroke-line-strong'
-          strokeWidth={2}
-        />
-      ))}
-      {Array.from({ length: strings }).map((_, i) => (
-        <line
-          key={`s${i}`}
-          x1={x0 + sx * i}
-          x2={x0 + sx * i}
-          y1={y0}
-          y2={h - 20}
-          className='stroke-ink-muted'
-          strokeWidth={1 + (strings - i) * 0.35}
-        />
-      ))}
-      {[2, 3, 4].map((s) => (
-        <circle key={`o${s}`} cx={x0 + sx * s} cy={y0 - 16} r={7} fill='none' className='stroke-ink-muted' strokeWidth={2} />
-      ))}
-      {dots.map(([s, f]) => (
-        <circle key={`d${s}`} cx={x0 + sx * s} cy={y0 + fy * (f - 0.5)} r={12} className='fill-primary-solid' />
-      ))}
-    </svg>
-  );
-}
-
 export default function Home() {
   return (
     <main className='flex-1 bg-surface-base'>
-      {/* Hero */}
+      {/* The songwriting path for a first visit, the pipeline for a returning one. */}
       <section className='border-b border-line-subtle bg-surface-sunken'>
-        <div className='mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 md:grid-cols-[1fr_auto] lg:py-20'>
-          <div className='flex flex-col gap-5'>
-            <p className='font-display text-12 font-semibold uppercase tracking-[0.18em] text-primary-text'>
-              Music tools for the browser
-            </p>
-            <h1 className='font-display text-32 font-semibold leading-tight tracking-tight sm:text-48'>
-              Write it, record it,
-              <br />
-              <span className='text-primary-text'>learn the neck.</span>
-            </h1>
-            <p className='max-w-xl text-16 text-ink-muted sm:text-17'>
-              A songwriting notebook, a two-track recorder, and a set of guitar theory tools. Free, fast, and nothing to
-              install.
-            </p>
-            <div className='flex flex-wrap gap-3 pt-1'>
-              <Button asChild variant='primary' size='lg'>
-                <Link href='/songwriter' onClick={() => trackTool("/songwriter")}>
-                  Start a song
-                  <ArrowRight className='h-4 w-4' />
-                </Link>
-              </Button>
-              <Button asChild variant='secondary' size='lg'>
-                <Link href='/recorder' onClick={() => trackTool("/recorder")}>
-                  <Mic className='h-4 w-4' />
-                  Open the recorder
-                </Link>
-              </Button>
-            </div>
-          </div>
-          <div className='hidden h-64 w-52 text-ink-primary md:block lg:h-72 lg:w-60'>
-            <FretboardMotif />
-          </div>
+        <div className='mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12'>
+          <HomeHero />
         </div>
       </section>
 
       <div className='mx-auto flex max-w-6xl flex-col gap-14 px-4 py-12 sm:px-6 sm:py-16'>
-        <RecentWork />
-
         {/* Featured */}
         <section aria-labelledby='make-heading' className='flex flex-col gap-5'>
           <SectionHeading id='make-heading' eyebrow='Make music' title='Write and record' />
