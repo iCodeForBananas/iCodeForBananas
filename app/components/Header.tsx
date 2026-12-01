@@ -13,10 +13,17 @@ export type Category = "Music" | "Guitar" | "Trading" | "Tools" | "Education" | 
 
 const CATEGORIES: Category[] = ["Music", "Guitar", "Trading", "Tools", "Education", "Experiments"];
 
-export const LINKS: { href: string; text: string; category: Category; auth?: boolean }[] = [
+export const LINKS: {
+  href: string;
+  text: string;
+  category: Category;
+  auth?: boolean;
+  /** Its own link in the header bar rather than an item in its category's menu. */
+  topLevel?: boolean;
+}[] = [
   // Music
-  { href: "/songwriter", text: "Songwriter", category: "Music" },
-  { href: "/recorder", text: "Recorder", category: "Music" },
+  { href: "/songwriter", text: "Songwriter", category: "Music", topLevel: true },
+  { href: "/recorder", text: "Recorder", category: "Music", topLevel: true },
   // Guitar
   { href: "/guitar/circle-of-fifths", text: "Circle of Fifths", category: "Guitar" },
   { href: "/guitar/scale-tool", text: "Scale Tool", category: "Guitar" },
@@ -57,10 +64,16 @@ export default function Header() {
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
 
+  const visible = LINKS.filter((link) => !link.auth || !!user);
+  const topLinks = visible.filter((link) => link.topLevel);
   const groups = CATEGORIES.map((category) => ({
     category,
-    items: LINKS.filter((link) => link.category === category && (!link.auth || !!user)),
+    items: visible.filter((link) => link.category === category && !link.topLevel),
   })).filter((g) => g.items.length > 0);
+
+  // A top-level tool stays lit on its sub-pages too (a song open in the
+  // songwriter is still the songwriter).
+  const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   const authButton =
     user ? (
@@ -91,6 +104,23 @@ export default function Header() {
         </Link>
 
         <nav className='hidden lg:flex items-center gap-1' aria-label='Main'>
+          {topLinks.map(({ href, text }) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={isCurrent(href) ? "page" : undefined}
+              className={cn(
+                "flex h-8 items-center rounded-md px-3 text-13 font-medium",
+                "transition-colors duration-120 ease-ui motion-reduce:transition-none",
+                focusRing,
+                isCurrent(href)
+                  ? "bg-surface-overlay text-ink-primary"
+                  : "text-ink-muted hover:bg-surface-overlay hover:text-ink-primary"
+              )}
+            >
+              {text}
+            </Link>
+          ))}
           {groups.map(({ category, items }) => {
             const active = items.some((i) => i.href === pathname);
             return (
@@ -157,6 +187,27 @@ export default function Header() {
             aria-label='Main'
             className='absolute inset-x-0 top-full max-h-[calc(100dvh-3rem)] overflow-y-auto border-b border-line-subtle bg-surface-sunken p-4 shadow-overlay lg:hidden'
           >
+            {topLinks.length > 0 && (
+              <div className='mb-5 grid grid-cols-2 gap-x-4'>
+                {topLinks.map(({ href, text }) => (
+                  <Link
+                    key={href}
+                    href={href}
+                    onClick={() => setMenuOpen(false)}
+                    aria-current={isCurrent(href) ? "page" : undefined}
+                    className={cn(
+                      "rounded-md px-3 py-2 text-14 font-semibold",
+                      focusRing,
+                      isCurrent(href)
+                        ? "bg-primary-solid text-ink-on-primary"
+                        : "text-ink-primary hover:bg-surface-overlay"
+                    )}
+                  >
+                    {text}
+                  </Link>
+                ))}
+              </div>
+            )}
             <div className='grid grid-cols-2 gap-x-4 gap-y-5'>
               {groups.map(({ category, items }) => (
                 <div key={category} className='flex flex-col'>
