@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { parseChordPro } from "./chordPro";
-import { chordMidi, chordsInKey, keyLabel, pickProgressions, pipeline, placeChords, stageOf, verseText } from "./songPath";
+import {
+  chordMidi,
+  chordsInKey,
+  defaultPlacement,
+  keyLabel,
+  moveChord,
+  pickProgressions,
+  pipeline,
+  placeChords,
+  stageOf,
+  validPlacement,
+  verseText,
+} from "./songPath";
 import { PROGRESSIONS } from "./progressionCatalog";
 
 describe("chordsInKey", () => {
@@ -77,5 +89,42 @@ describe("pipeline", () => {
     expect(p.writing.map((s) => s.id)).toEqual(["b", "a"]);
     expect(p.recorded.map((s) => s.id)).toEqual(["c"]);
     expect(p.finished.map((s) => s.id)).toEqual(["d"]);
+  });
+});
+
+describe("moving a chord", () => {
+  it("starts from the even spread", () => {
+    expect(defaultPlacement(8, 4)).toEqual([0, 2, 4, 6]);
+    expect(defaultPlacement(2, 4)).toEqual([0, 1, 2, 2]);
+  });
+
+  it("puts a chord on the chosen word and writes it into the line", () => {
+    const p = moveChord(defaultPlacement(8, 4), 1, 3);
+    expect(p).toEqual([0, 3, 4, 6]);
+    expect(placeChords("lanterns on the water drifting out to sea", ["G", "D", "Em", "C"], p)).toBe(
+      "[G]lanterns on the [D]water [Em]drifting out [C]to sea"
+    );
+  });
+
+  it("keeps the chords in playing order by taking neighbours along", () => {
+    expect(moveChord([0, 2, 4, 6], 1, 5)).toEqual([0, 5, 5, 6]);
+    expect(moveChord([0, 2, 4, 6], 3, 1)).toEqual([0, 1, 1, 1]);
+    expect(placeChords("a b c d e f g h", ["G", "D", "Em", "C"], [0, 5, 5, 6])).toBe("[G]a b c d e [D][Em]f [C]g h");
+  });
+
+  it("can park a chord after the last word", () => {
+    expect(placeChords("hold on tight", ["G", "D"], moveChord([0, 1], 1, 3))).toBe("[G]hold on tight [D]");
+  });
+
+  it("ignores a placement that no longer fits", () => {
+    expect(validPlacement([0, 9], 3, 2)).toBeNull();
+    expect(validPlacement([0, 1, 2], 3, 2)).toBeNull();
+    expect(validPlacement([2, 1], 3, 2)).toBeNull();
+    expect(placeChords("one two three", ["C", "G"], [0, 9])).toBe("[C]one [G]two three");
+  });
+
+  it("keeps a moved chord with its line by the line's text", () => {
+    const text = verseText("first line here\nsecond line here", ["C", "G"], { "second line here": [1, 2] });
+    expect(text).toBe("[C]first [G]line here\nsecond [C]line [G]here");
   });
 });

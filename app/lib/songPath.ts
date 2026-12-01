@@ -55,32 +55,63 @@ export function pickProgressions(
   return [...pool].sort((a, b) => rank(a.name) - rank(b.name)).slice(0, count);
 }
 
+const wordsOf = (line: string): string[] => line.trim().split(/\s+/).filter(Boolean);
+
 /**
- * One lyric line with the progression spread across it as ChordPro: the
- * first chord on the first word, the rest at evenly spaced words after it.
- * A line with fewer words than chords puts the leftovers at the end, so no
- * chord is ever dropped.
+ * Where each chord sits on a line by default: the word index for each chord,
+ * the first on the first word and the rest at evenly spaced words after it.
+ * An index equal to the word count means "after the last word", which is
+ * where the leftovers go on a line with fewer words than chords.
  */
-export function placeChords(line: string, chords: string[]): string {
-  const words = line.trim().split(/\s+/).filter(Boolean);
+export function defaultPlacement(wordCount: number, chordCount: number): number[] {
+  const fit = Math.min(chordCount, wordCount);
+  return Array.from({ length: chordCount }, (_, i) => (i < fit ? Math.floor((i * wordCount) / fit) : wordCount));
+}
+
+/**
+ * Put one chord on another word. Chords are played in order, so the ones
+ * before it never sit later than it and the ones after never sit earlier:
+ * moving a chord past its neighbour takes the neighbour along.
+ */
+export function moveChord(placement: number[], chord: number, word: number): number[] {
+  return placement.map((w, i) => (i === chord ? word : i < chord ? Math.min(w, word) : Math.max(w, word)));
+}
+
+/** A stored placement, if it still fits this line and these chords. */
+export function validPlacement(placement: number[] | undefined, wordCount: number, chordCount: number): number[] | null {
+  if (!placement || placement.length !== chordCount) return null;
+  if (placement.some((w, i) => w < 0 || w > wordCount || (i > 0 && w < placement[i - 1]))) return null;
+  return placement;
+}
+
+/**
+ * One lyric line as ChordPro with its chords on the words the placement
+ * names (the default spread when none is given). No chord is ever dropped.
+ */
+export function placeChords(line: string, chords: string[], placement?: number[]): string {
+  const words = wordsOf(line);
   if (chords.length === 0) return words.join(" ");
   if (words.length === 0) return chords.map((c) => `[${c}]`).join(" ");
-  const at = new Map<number, string[]>();
-  const fit = Math.min(chords.length, words.length);
-  for (let i = 0; i < fit; i++) {
-    const w = Math.floor((i * words.length) / fit);
-    at.set(w, [...(at.get(w) ?? []), chords[i]]);
-  }
-  const out = words.map((w, i) => `${(at.get(i) ?? []).map((c) => `[${c}]`).join("")}${w}`).join(" ");
-  const rest = chords.slice(fit).map((c) => `[${c}]`).join(" ");
+  const at = validPlacement(placement, words.length, chords.length) ?? defaultPlacement(words.length, chords.length);
+  const on = (w: number) => chords.filter((_, i) => at[i] === w).map((c) => `[${c}]`);
+  const out = words.map((w, i) => `${on(i).join("")}${w}`).join(" ");
+  const rest = on(words.length).join(" ");
   return rest ? `${out} ${rest}` : out;
 }
 
-/** Every written line carries one pass of the progression. */
-export function verseText(lyrics: string, chords: string[]): string {
-  const lines = lyrics.split("\n").map((l) => l.trim()).filter(Boolean);
+/** The written lines, trimmed, blank ones dropped. */
+export const lyricLines = (lyrics: string): string[] =>
+  lyrics.split("\n").map((l) => l.trim()).filter(Boolean);
+
+/**
+ * Every written line carries one pass of the progression. Placements are
+ * kept by the line's own text, so they follow a line that is moved and reset
+ * when its words change.
+ */
+export function verseText(lyrics: string, chords: string[], placements: Record<string, number[]> = {}): string {
+  const lines = lyricLines(lyrics);
   if (lines.length === 0) return chords.map((c) => `[${c}]`).join(" ");
-  return lines.map((l) => placeChords(l, chords)).join("\n");
+  return lines.map((l) => placeChords(l, chords, placements[l])).join("\n");
 }
 
 const PITCH: Record<string, number> = {

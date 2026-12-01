@@ -501,7 +501,7 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
   }, [clicking]);
 
   return (
-    <BentoPageLayout title='Recorder' maxWidth={songId ? "max-w-7xl w-full" : "max-w-4xl w-full"}>
+    <BentoPageLayout title='Recorder' maxWidth={songId ? "w-full" : "max-w-4xl w-full"}>
       {songId && songState && (
         <div className='shrink-0 px-4 pb-4 sm:px-6'>
           <SongBar songId={songId} state={songState} />

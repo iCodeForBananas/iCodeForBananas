@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Minus, Pencil, Plus } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 import { Button } from "@/app/components/ui/button";
-import { ChordProSong } from "@/app/songwriter/ChordProSong";
+import type { Song } from "@/app/lib/chordPro";
 import { sheetToSong } from "@/app/songwriter/song";
 import { getCachedSheet } from "@/app/songwriter/offlineCache";
 import type { LeadSheet } from "@/app/songwriter/shared";
@@ -168,11 +168,53 @@ export function LyricsPanel({ state, songId, recording }: { state: SongState; so
           {state.status === "missing" && (
             <p className='text-ink-muted'>This song could not be loaded. Sign in, or check the link.</p>
           )}
-          {song && <ChordProSong song={song} />}
+          {song && <InlineSong song={song} />}
           {/* Room for the last line to scroll up to eye level. */}
           {song && <div className='h-[30vh]' aria-hidden />}
         </div>
       </div>
     </section>
+  );
+}
+
+/**
+ * The song with every chord inline, in brackets, exactly where it was written:
+ * mid-word, at the end of a line, on a line of its own. A chords-above layout
+ * has to guess a column for those; this reads the way the writer typed it.
+ */
+function InlineSong({ song }: { song: Song }) {
+  return (
+    <div className='flex flex-col gap-6 font-mono text-17 leading-relaxed' data-testid='inline-song'>
+      {song.sections.map((section, si) => (
+        <section key={si} className='flex flex-col gap-1'>
+          {(section.label || section.kind !== "other") && (
+            <h3 className='mb-1 font-sans text-12 font-semibold uppercase tracking-[0.14em] text-ink-muted'>
+              {section.label || section.kind}
+            </h3>
+          )}
+          {section.lines.map((line, li) => {
+            if (line.kind === "blank") return <div key={li} className='h-3' aria-hidden />;
+            if (line.kind === "comment") {
+              return (
+                <p key={li} className='font-sans text-13 italic text-ink-muted'>
+                  {line.text}
+                </p>
+              );
+            }
+            if (line.kind !== "lyric") return null;
+            return (
+              <p key={li} className='whitespace-pre-wrap break-words'>
+                {line.segments.map((seg, i) => (
+                  <span key={i}>
+                    {seg.chord && <span className='font-semibold text-primary-text'>[{seg.chord}]</span>}
+                    {seg.text}
+                  </span>
+                ))}
+              </p>
+            );
+          })}
+        </section>
+      ))}
+    </div>
   );
 }

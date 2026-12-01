@@ -8,17 +8,16 @@ import { Button } from "@/app/components/ui/button";
 import { cn } from "@/app/lib/utils";
 import { useAuth } from "@/app/hooks/useAuth";
 import { track } from "@/app/lib/analytics";
-import { parseChordPro } from "@/app/lib/chordPro";
 import { FEELINGS, PROGRESSIONS, type FeelingProgression } from "@/app/lib/progressionCatalog";
 import { chordsInKey, keyLabel, pickProgressions, verseText } from "@/app/lib/songPath";
 import { updateGuitarSettings, useGuitarSettings } from "@/app/lib/guitarSettings";
-import { ChordProSong } from "@/app/songwriter/ChordProSong";
 import { insertSheet } from "@/app/songwriter/useLibrary";
 import { makeSection } from "@/app/songwriter/shared";
 import { saveTake } from "@/app/recorder/takesStore";
 import { formatDuration } from "@/app/recorder/wav";
 import { playChords } from "./playChords";
 import { useSketchRecorder } from "./useSketchRecorder";
+import PathPreview from "./PathPreview";
 
 const ROOTS = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
 const DRAFT_KEY = "song-path-draft";
@@ -29,9 +28,11 @@ interface Draft {
   progression: string | null;
   title: string;
   lyrics: string;
+  /** Chords moved by hand, by the line's text; see verseText. */
+  placements: Record<string, number[]>;
 }
 
-const EMPTY: Draft = { feeling: null, seed: 1, progression: null, title: "", lyrics: "" };
+const EMPTY: Draft = { feeling: null, seed: 1, progression: null, title: "", lyrics: "", placements: {} };
 
 function loadDraft(): Draft {
   try {
@@ -81,11 +82,7 @@ export default function SongPath({ onDone }: { onDone?: () => void } = {}) {
     [progression, rootNote, useFlats]
   );
   const symbols = chords.map((c) => c.symbol);
-  const text = progression ? verseText(draft.lyrics, symbols) : "";
-  const song = useMemo(
-    () => (progression ? parseChordPro(`{start_of_verse}\n${text}\n{end_of_verse}`) : null),
-    [progression, text]
-  );
+  const text = progression ? verseText(draft.lyrics, symbols, draft.placements) : "";
 
   // Hear it
   const [playingIdx, setPlayingIdx] = useState<number | null>(null);
@@ -286,10 +283,15 @@ export default function SongPath({ onDone }: { onDone?: () => void } = {}) {
                 className='rounded-md border border-line-subtle bg-surface-raised px-3 py-2 text-16 leading-relaxed text-ink-primary placeholder:text-ink-muted'
                 data-testid='path-lyrics'
               />
-              <p className='text-12 text-ink-muted'>Each line gets the whole progression, spread across its words.</p>
+              <p className='text-12 text-ink-muted'>Each line gets the whole progression, spread across its words. Move any chord in the preview.</p>
             </div>
-            <div className='min-w-0 rounded-md bg-surface-sunken p-3' aria-label='Preview' data-testid='path-preview'>
-              {song && <ChordProSong song={song} />}
+            <div className='min-w-0 rounded-md bg-surface-sunken p-3' aria-label='Preview'>
+              <PathPreview
+                lyrics={draft.lyrics}
+                chords={symbols}
+                placements={draft.placements}
+                onChange={(placements) => update({ placements })}
+              />
             </div>
           </div>
         )}
