@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { ArrowRight, Compass, ListMusic, Mic, PenLine, Search, Waves } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
+import RecentWork from "./components/RecentWork";
 import { track } from "@/app/lib/analytics";
 import { cn } from "@/app/lib/utils";
 
@@ -158,6 +159,8 @@ export default function Home() {
       </section>
 
       <div className='mx-auto flex max-w-6xl flex-col gap-14 px-4 py-12 sm:px-6 sm:py-16'>
+        <RecentWork />
+
         {/* Featured */}
         <section aria-labelledby='make-heading' className='flex flex-col gap-5'>
           <SectionHeading id='make-heading' eyebrow='Make music' title='Write and record' />

@@ -21,18 +21,18 @@ export const LINKS: {
   /** Its own link in the header bar rather than an item in its category's menu. */
   topLevel?: boolean;
 }[] = [
-  // Music
+  // The top-level links read left to right as the path a song takes: pick a
+  // progression, place it in a key, voice the chords, find the melody's
+  // scale, write it down, record it.
+  { href: "/guitar/progressions", text: "Progressions", category: "Guitar", topLevel: true },
+  { href: "/guitar/circle-of-fifths", text: "Circle of Fifths", category: "Guitar", topLevel: true },
+  { href: "/guitar/chord-finder", text: "Chord Finder", category: "Guitar", topLevel: true },
+  { href: "/guitar/scale-tool", text: "Scale Tool", category: "Guitar", topLevel: true },
   { href: "/songwriter", text: "Songwriter", category: "Music", topLevel: true },
   { href: "/recorder", text: "Recorder", category: "Music", topLevel: true },
-  // Guitar
-  { href: "/guitar/circle-of-fifths", text: "Circle of Fifths", category: "Guitar", topLevel: true },
-  { href: "/guitar/scale-tool", text: "Scale Tool", category: "Guitar", topLevel: true },
-  { href: "/guitar/chord-finder", text: "Chord Finder", category: "Guitar", topLevel: true },
-  { href: "/guitar/progressions", text: "Progressions", category: "Guitar", topLevel: true },
-  // Trading
-  { href: "/algo-backtest", text: "Backtester", category: "Trading" },
-  { href: "/trading-leaderboard", text: "Leaderboard", category: "Trading" },
   // Tools
+  { href: "/algo-backtest", text: "Backtester", category: "Tools" },
+  { href: "/trading-leaderboard", text: "Leaderboard", category: "Tools" },
   { href: "/workout-tracker", text: "Workout", category: "Tools", auth: true },
   // Experiments
 ];
