@@ -6,7 +6,7 @@ import FavoriteChordsBar from "./FavoriteChordsBar";
 const MUSIC_ROUTES = [
   "/chord-progressions", "/chord-diagrams",
   "/chord-voicings", "/chord-inversions", "/guitar/",
-  "/fretboard-explorer", "/fretboard-quiz", "/blues-practice", "/inversion-picker",
+  "/fretboard-explorer", "/blues-practice", "/inversion-picker",
 ];
 
 export default function MusicFavoritesBar() {

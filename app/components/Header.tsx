@@ -22,7 +22,6 @@ export const LINKS: { href: string; text: string; category: Category; auth?: boo
   { href: "/guitar/scale-tool", text: "Scale Tool", category: "Guitar" },
   { href: "/guitar/chord-finder", text: "Chord Finder", category: "Guitar" },
   { href: "/guitar/progressions", text: "Progressions", category: "Guitar" },
-  { href: "/fretboard-quiz", text: "Fretboard Quiz", category: "Guitar" },
   // Trading
   { href: "/algo-backtest", text: "Backtester", category: "Trading" },
   { href: "/trading-leaderboard", text: "Leaderboard", category: "Trading" },

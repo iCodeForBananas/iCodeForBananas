@@ -5,6 +5,8 @@ import { Breadcrumbs, type BreadcrumbItem } from "./Breadcrumbs";
 
 interface BentoPageLayoutProps {
   title: string;
+  /** Keep the title for screen readers only, and drop the header row it sits in. */
+  hideTitle?: boolean;
   maxWidth?: string;
   boxClassName?: string;
   titleClassName?: string;
@@ -19,6 +21,7 @@ interface BentoPageLayoutProps {
 
 export default function BentoPageLayout({
   title,
+  hideTitle = false,
   maxWidth,
   boxClassName,
   titleClassName,
@@ -33,6 +36,9 @@ export default function BentoPageLayout({
         <div
           className={`flex flex-col flex-1 min-h-0 rounded-none border-none bg-surface-base overflow-hidden${maxWidth ? ` ${maxWidth} mx-auto` : ""}${boxClassName ? ` ${boxClassName}` : ""}`}
         >
+          {hideTitle ? (
+            <h1 className='sr-only'>{title}</h1>
+          ) : (
           <div className='shrink-0'>
             <div
               className={
@@ -53,6 +59,7 @@ export default function BentoPageLayout({
               {headerActions && <div className='flex items-center gap-2'>{headerActions}</div>}
             </div>
           </div>
+          )}
           <div className='flex-1 overflow-auto p-4 sm:p-6 flex flex-col'>{children}</div>
         </div>
       </main>

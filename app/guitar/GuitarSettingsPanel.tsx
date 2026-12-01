@@ -27,12 +27,8 @@ export function ordinal(n: number): string {
 
 const POSITIONS: (number | null)[] = [null, ...Array.from({ length: MAX_POSITION }, (_, i) => i + 1)];
 
-/**
- * The saved tuning, on its own: the whole panel for tools that only read the
- * tuning (the Fretboard Quiz picks its own key and scale). `onChange` runs
- * after the tuning is saved.
- */
-export function TuningRow({ onChange }: { onChange?: () => void }) {
+/** The saved tuning's row of the panel. */
+function TuningRow() {
   const { tuning } = useGuitarSettings();
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -47,10 +43,7 @@ export function TuningRow({ onChange }: { onChange?: () => void }) {
           <PickButton
             key={t.id}
             on={tuning.id === t.id}
-            onClick={() => {
-              updateGuitarSettings({ tuningId: t.id });
-              onChange?.();
-            }}
+            onClick={() => updateGuitarSettings({ tuningId: t.id })}
             title={t.description}
           >
             {t.name}

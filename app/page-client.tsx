@@ -38,7 +38,7 @@ export default function Home() {
 
   return (
     <div className='flex flex-col flex-1 min-h-0 bg-surface-base'>
-      <BentoPageLayout title='iCodeForBananas' titleClassName='text-primary-text'>
+      <BentoPageLayout title='iCodeForBananas' hideTitle>
         <div className='grid grid-cols-3 sm:grid-cols-5 auto-rows-fr flex-1 min-h-0 w-full gap-2'>
           {tools.map(({ href, text }, index) => (
             <Fragment key={href}>

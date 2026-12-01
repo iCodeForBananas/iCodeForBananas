@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   // The project itself, not a parent folder: in a git worktree (.claude/worktrees/*)
   // Next otherwise picks the main checkout's lockfile as the workspace root and
   // builds files from there.
-  turbopack: { root: process.cwd() },
+  turbopack: { root: __dirname },
   // The Amplify backend's URL and publishable key, for browser code
   // (utils/backend/client.ts). Amplify sets both on each deployment of an app
   // with a backend, and `aws amplifygen3 local run` sets them for the dev
@@ -26,6 +26,8 @@ const nextConfig: NextConfig = {
       { source: "/chord-explorer", destination: "/guitar/chord-finder", permanent: true },
       // Guitar settings now sit at the top of every Guitar tool.
       { source: "/guitar/settings", destination: "/guitar/chord-finder", permanent: true },
+      // The Fretboard Quiz was removed.
+      { source: "/fretboard-quiz", destination: "/guitar/scale-tool", permanent: true },
       // Trading Equity became the Trading Leaderboard.
       { source: "/trading-equity", destination: "/trading-leaderboard", permanent: true },
     ];
