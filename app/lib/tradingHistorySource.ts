@@ -3,12 +3,12 @@
 // names, so moving to a different source is a change to this file only.
 //
 // Today both come from public.trading_equity_snapshots, a row per bar each
-// trading Lambda processes (supabase/migrations/20261108000000_trading_equity.sql):
+// trading Lambda processes (migrations/20261201000000_initial_schema.sql):
 // equity is marked to that bar's close, open P&L included. Trades are derived
 // from it by public.trading_trade_ledger (20261116000000_trading_trade_ledger.sql)
 // as the bars where trades_closed goes up.
 
-import { createClient } from "@/utils/supabase/client";
+import { createClient } from "@/utils/backend/client";
 import type { EquityCurveRow } from "./tradingEquity";
 
 /** One mark-to-market reading of a deployment's account, oldest first. */
@@ -41,9 +41,9 @@ export interface SnapshotPnl {
 export type LedgerRow = { deployment_id: string; bars: number; bars_in_position: number; trades: [number, number, number, number, number][] };
 
 function client() {
-  const supabase = createClient();
-  if (!supabase) throw new Error("Supabase isn't configured here.");
-  return supabase;
+  const backend = createClient();
+  if (!backend) throw new Error("The backend isn't configured here.");
+  return backend;
 }
 
 /** Every deployment's equity curve, sampled, for the leaderboard table. */
@@ -55,10 +55,10 @@ export async function loadEquityCurves(): Promise<EquityCurveRow[]> {
 
 /** Every snapshot of one deployment, oldest first, paged past the API's 1,000-row cap. */
 export async function loadEquitySnapshots(deploymentId: string): Promise<SnapshotRow[]> {
-  const supabase = client();
+  const backend = client();
   const rows: SnapshotRow[] = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabase
+    const { data, error } = await backend
       .from("trading_equity_snapshots")
       .select("bar_time, equity, realized_pnl, unrealized_pnl, position_shares")
       .eq("deployment_id", deploymentId)

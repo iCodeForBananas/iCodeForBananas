@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from "recharts";
 import ClientOnly from "@/app/lib/ClientOnly";
-import { createClient } from "@/utils/supabase/client";
+import { createClient } from "@/utils/backend/client";
 import { useAuth } from "@/app/hooks/useAuth";
 import BentoPageLayout from "@/app/components/BentoPageLayout";
 import { Bento } from "@/app/components/ui/bento";
@@ -53,10 +53,10 @@ const COLORS = [
 export default function WorkoutTrackerContent() {
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const { user, loading: authLoading } = useAuth();
-  const supabaseRef = useRef<ReturnType<typeof createClient> | null>(null);
-  const getSupabase = () => {
-    if (!supabaseRef.current) supabaseRef.current = createClient();
-    return supabaseRef.current;
+  const backendRef = useRef<ReturnType<typeof createClient> | null>(null);
+  const getBackend = () => {
+    if (!backendRef.current) backendRef.current = createClient();
+    return backendRef.current;
   };
   const [date, setDate] = useState(today);
   // Explicit rather than LIFTS[0] — that coupled the log form's
@@ -73,7 +73,7 @@ export default function WorkoutTrackerContent() {
   // enforced by the workout_logs RLS policies.
   const userId = user?.id ?? null;
   const reload = useCallback(async () => {
-    const sb = getSupabase();
+    const sb = getBackend();
     if (!sb || !userId) return;
     const { data } = await sb.from("workout_logs").select("id, user_id, exercise, date, weight").eq("user_id", userId);
     setLogs((data as LogEntry[]) ?? []);
@@ -83,7 +83,7 @@ export default function WorkoutTrackerContent() {
   }, [reload]);
 
   const submit = async () => {
-    const sb = getSupabase();
+    const sb = getBackend();
     if (!sb) return;
     await sb.from("workout_logs").insert({ user_id: user!.id, exercise: selected, date, weight: +weightValue || 0 });
     setTypedWeight(null);
@@ -92,7 +92,7 @@ export default function WorkoutTrackerContent() {
   };
 
   const remove = async (id: string) => {
-    const sb = getSupabase();
+    const sb = getBackend();
     if (!sb || !user) return;
     await sb.from("workout_logs").delete().eq("id", id).eq("user_id", user.id);
     setPage((p) => Math.max(0, p));

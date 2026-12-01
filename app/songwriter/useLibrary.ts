@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { createClient } from "@/utils/supabase/client";
+import { createClient } from "@/utils/backend/client";
 import { useAuth } from "@/app/hooks/useAuth";
 import { track } from "@/app/lib/analytics";
 import type { LeadSheet } from "./shared";

@@ -1,7 +1,18 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  turbopack: {},
+  // The project itself, not a parent folder: in a git worktree (.claude/worktrees/*)
+  // Next otherwise picks the main checkout's lockfile as the workspace root and
+  // builds files from there.
+  turbopack: { root: process.cwd() },
+  // The Amplify backend's URL and publishable key, for browser code
+  // (utils/backend/client.ts). Amplify sets both on each deployment of an app
+  // with a backend, and `aws amplifygen3 local run` sets them for the dev
+  // server. Neither is a secret: the key only grants anon or the signed-in user.
+  env: {
+    AMPLIFY_BACKEND_URL: process.env.AMPLIFY_BACKEND_URL ?? "",
+    AMPLIFY_BACKEND_PUBLISHABLE_KEY: process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY ?? "",
+  },
   outputFileTracingIncludes: {
     "/api/strategy-source": ["./app/strategies/**"],
   },

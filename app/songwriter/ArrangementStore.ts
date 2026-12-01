@@ -1,7 +1,7 @@
 "use client";
 
 // Local-first arrangement track storage.
-// IndexedDB is primary (works offline); Supabase is cloud sync target.
+// IndexedDB is primary (works offline); the backend plus S3 is the cloud sync target.
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -18,7 +18,7 @@ export interface LocalTrack {
   offsetMs:    number;        // latency compensation (playback start shift)
   createdAt:   number;        // Date.now()
   syncedAt:    number | null; // null = pending sync
-  storagePath: string | null; // Supabase storage path once synced
+  storagePath: string | null; // S3 key once synced
 }
 
 // ── IndexedDB ─────────────────────────────────────────────────────────────────
@@ -101,7 +101,10 @@ async function getUnsyncedTracks(): Promise<LocalTrack[]> {
   });
 }
 
-// ── Supabase sync ─────────────────────────────────────────────────────────────
+// ── Cloud sync ───────────────────────────────────────────────────────────────
+// Rows go to the backend's arrangement_tracks table; the audio itself goes to
+// S3 through short-lived URLs from /api/arrangement-audio, which signs only
+// paths under the signed-in user's own prefix.
 
 function mimeToExt(mime: string): string {
   if (mime.startsWith("audio/mp4"))  return "m4a";
@@ -109,25 +112,50 @@ function mimeToExt(mime: string): string {
   return "webm";
 }
 
-/** Upload any unsynced local tracks to Supabase. Safe to call repeatedly. */
-export async function syncToSupabase(): Promise<void> {
+async function signedAudio(
+  op: "put" | "get" | "delete",
+  path: string,
+  contentType?: string
+): Promise<{ url?: string; contentType?: string }> {
+  const res = await fetch("/api/arrangement-audio", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ op, path, contentType }),
+  });
+  if (!res.ok) throw new Error(`audio ${op} ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  return res.json();
+}
+
+async function signedInBackend() {
+  const { createClient } = await import("@/utils/backend/client");
+  const backend = createClient();
+  if (!backend) return null;
+  const { data } = await backend.auth.getSession();
+  const user = data?.session?.user;
+  return user ? { backend, user } : null;
+}
+
+/** Upload any unsynced local tracks. Safe to call repeatedly. */
+export async function syncToCloud(): Promise<void> {
   if (typeof window === "undefined") return;
-  const { createClient } = await import("@/utils/supabase/client");
-  const sb = createClient();
-  if (!sb) return;
-  const { data: { user } } = await sb.auth.getUser();
-  if (!user) return;
+  const signedIn = await signedInBackend();
+  if (!signedIn) return;
+  const { backend, user } = signedIn;
 
   for (const track of await getUnsyncedTracks()) {
     const ext  = mimeToExt(track.mimeType);
     const path = `${user.id}/${track.sheetId}/${track.id}.${ext}`;
 
-    const { error: upErr } = await sb.storage
-      .from("arrangements")
-      .upload(path, track.blob, { contentType: track.mimeType, upsert: true });
-    if (upErr) { console.warn("[arrangement] upload failed", upErr.message); continue; }
+    try {
+      const { url, contentType } = await signedAudio("put", path, track.mimeType);
+      const put = await fetch(url!, { method: "PUT", headers: { "content-type": contentType! }, body: track.blob });
+      if (!put.ok) throw new Error(`S3 ${put.status}`);
+    } catch (err) {
+      console.warn("[arrangement] upload failed", err instanceof Error ? err.message : err);
+      continue;
+    }
 
-    const { error: dbErr } = await sb.from("arrangement_tracks").upsert({
+    const { error: dbErr } = await backend.from("arrangement_tracks").upsert({
       id:           track.id,
       sheet_id:     track.sheetId,
       user_id:      user.id,
@@ -147,16 +175,14 @@ export async function syncToSupabase(): Promise<void> {
   }
 }
 
-/** Pull tracks from Supabase that aren't in local IndexedDB. */
-export async function fetchFromSupabase(sheetId: string): Promise<void> {
+/** Pull tracks from the cloud that aren't in local IndexedDB. */
+export async function fetchFromCloud(sheetId: string): Promise<void> {
   if (typeof window === "undefined") return;
-  const { createClient } = await import("@/utils/supabase/client");
-  const sb = createClient();
-  if (!sb) return;
-  const { data: { user } } = await sb.auth.getUser();
-  if (!user) return;
+  const signedIn = await signedInBackend();
+  if (!signedIn) return;
+  const { backend } = signedIn;
 
-  const { data: rows, error } = await sb
+  const { data: rows, error } = await backend
     .from("arrangement_tracks")
     .select("*")
     .eq("sheet_id", sheetId)
@@ -169,10 +195,16 @@ export async function fetchFromSupabase(sheetId: string): Promise<void> {
   for (const row of rows) {
     if (localIds.has(row.id)) continue;
 
-    const { data: blob, error: dlErr } = await sb.storage
-      .from("arrangements")
-      .download(row.storage_path);
-    if (dlErr || !blob) { console.warn("[arrangement] download failed", dlErr?.message); continue; }
+    let blob: Blob;
+    try {
+      const { url } = await signedAudio("get", row.storage_path);
+      const res = await fetch(url!);
+      if (!res.ok) throw new Error(`S3 ${res.status}`);
+      blob = await res.blob();
+    } catch (err) {
+      console.warn("[arrangement] download failed", err instanceof Error ? err.message : err);
+      continue;
+    }
 
     await saveTrack({
       id:          row.id,
@@ -192,14 +224,15 @@ export async function fetchFromSupabase(sheetId: string): Promise<void> {
   }
 }
 
-/** Delete a track from Supabase (if synced) and from local IndexedDB. */
+/** Delete a track from the cloud (if synced) and from local IndexedDB. */
 export async function deleteTrackEverywhere(track: LocalTrack): Promise<void> {
   if (track.storagePath) {
-    const { createClient } = await import("@/utils/supabase/client");
-    const sb = createClient();
-    if (sb) {
-      await sb.storage.from("arrangements").remove([track.storagePath]);
-      await sb.from("arrangement_tracks").delete().eq("id", track.id);
+    const signedIn = await signedInBackend();
+    if (signedIn) {
+      await signedAudio("delete", track.storagePath).catch((err) =>
+        console.warn("[arrangement] audio delete failed", err instanceof Error ? err.message : err)
+      );
+      await signedIn.backend.from("arrangement_tracks").delete().eq("id", track.id);
     }
   }
   await removeTrackFromDB(track.id);

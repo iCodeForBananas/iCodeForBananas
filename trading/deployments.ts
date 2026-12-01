@@ -20,8 +20,12 @@ export const DEPLOYMENTS: Deployment[] = [];
 export const TRADIER_SECRET_NAME = 'tradier-paper-ibs-mean-reversion-qqq/tradier-sandbox';
 
 /**
- * Where the Lambdas report equity for the public /trading-leaderboard page: JSON
- * {"url": "...", "publishableKey": "...", "token": "..."}. Also created outside
- * the stack; until it exists, runs log the failed report and trade as normal.
+ * The app's Amplify backend (production), where the dispatcher reads its
+ * deployments and every Lambda reports equity and fills for the
+ * /trading-leaderboard page. The Lambdas call it as service_role, signed with
+ * their own role, which the stack allows amplifygen3:Connect on this branch:
+ * no key or token. `aws amplifygen3 backend info -e production` prints both.
  */
-export const EQUITY_REPORTER_SECRET_NAME = 'tradier-trading/equity-reporter';
+export const AMPLIFY_BACKEND_URL = 'https://prod--icodeforbananas-hhxj0g.backend.amplify.app';
+export const AMPLIFY_BACKEND_BRANCH_ARN =
+  'arn:aws:amplifygen3:us-east-1:804582181096:app/icodeforbananas/environment/production/branch/production';

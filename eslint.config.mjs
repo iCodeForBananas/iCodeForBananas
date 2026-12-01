@@ -13,6 +13,7 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "trading/cdk.out/**",
+    "infra/cdk.out/**",
     "desktop/*/node_modules/**",
     "desktop/*/dist/**",
   ]),

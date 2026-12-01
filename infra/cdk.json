@@ -1,0 +1,10 @@
+{
+  "app": "npx tsx bin/app.ts",
+  "context": {
+    "allowedOrigins": [
+      "https://icodeforbananas-hhxj0g.amplify.app",
+      "https://*--icodeforbananas-hhxj0g.amplify.app",
+      "http://localhost:3000"
+    ]
+  }
+}

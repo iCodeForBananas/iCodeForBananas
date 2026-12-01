@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef, use } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/utils/supabase/client";
+import { createClient } from "@/utils/backend/client";
 import { useAuth } from "@/app/hooks/useAuth";
 import { Save, Replace, X, Sparkles, Play, Timer, TimerOff, Clock, HelpCircle, SlidersHorizontal, ChevronDown } from "lucide-react";
 import { DropdownMenu, Select, Text, TextField } from "@radix-ui/themes";
@@ -272,7 +272,7 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
    *  no longer match the server by the time this one loaded. Shown so it can
    *  be restored or dropped, rather than silently applied or silently lost. */
   const [staleEdit, setStaleEdit] = useState<PendingEdit | null>(null);
-  /** Whether the last save attempt actually reached Supabase. */
+  /** Whether the last save attempt actually reached the backend. */
   const [queued, setQueued] = useState(false);
 
   const chordsInSheet = useMemo(
@@ -313,7 +313,7 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
    * Loading has to reckon with three things that might each be the most
    * current copy of this song: the server, the last full snapshot cached
    * for offline reading, and an edit queued locally that never made it to
-   * Supabase. A queued edit only gets put back in front of you automatically
+   * the backend. A queued edit only gets put back in front of you automatically
    * when it's provably safe — its base still matches what the server (or,
    * offline, the cache) actually has. Otherwise it's surfaced as `staleEdit`
    * rather than picked for you; see the conflict banner below.
@@ -492,7 +492,7 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
       if (data) baseUpdatedAt.current = data.updated_at;
     } catch {
       // Still offline — the existing baseline stands; saveSheet will queue
-      // again below and this banner can reappear once it reaches Supabase.
+      // again below and this banner can reappear once it reaches the backend.
     }
     setSaveConflict(false);
     await saveSheet(true);

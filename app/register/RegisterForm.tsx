@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { createClient } from "@/utils/supabase/client";
+import { createClient } from "@/utils/backend/client";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/app/components/ui/button";
 import { Input } from "@/app/components/ui/input";
@@ -21,10 +21,10 @@ export default function RegisterForm() {
   const [checkEmail, setCheckEmail] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
-  const supabaseRef = useRef<ReturnType<typeof createClient> | null>(null);
-  const getSupabase = () => {
-    if (!supabaseRef.current) supabaseRef.current = createClient();
-    return supabaseRef.current;
+  const backendRef = useRef<ReturnType<typeof createClient> | null>(null);
+  const getBackend = () => {
+    if (!backendRef.current) backendRef.current = createClient();
+    return backendRef.current;
   };
 
   const returnTo = searchParams.get("returnTo");
@@ -47,23 +47,28 @@ export default function RegisterForm() {
     }
     setLoading(true);
     track("register_submit");
-    const sb = getSupabase();
+    const sb = getBackend();
     if (!sb) {
-      setError("Supabase is not configured.");
+      setError("Sign-in isn't available here.");
       setLoading(false);
       return;
     }
     const next = safeReturnTo ?? "/workout-tracker";
-    const { data, error } = await sb.auth.signUp({
+    // The confirmation link opens `next` on this site; the browser client
+    // there finishes the sign-in.
+    const { data, error } = await sb.auth.signUp.email({
       email,
       password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
-      },
+      name: email.split("@")[0],
+      callbackURL: `${window.location.origin}${next}`,
     });
     if (error) {
-      track("register_failed", { reason: error.message });
-      setError(error.message);
+      track("register_failed", { reason: error.code ?? error.message });
+      setError(
+        error.code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL"
+          ? "An account with that email already exists. Sign in, or reset its password."
+          : error.message
+      );
       setLoading(false);
       return;
     }
