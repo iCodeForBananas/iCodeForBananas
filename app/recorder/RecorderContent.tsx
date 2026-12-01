@@ -501,9 +501,9 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
   }, [clicking]);
 
   return (
-    <BentoPageLayout title='Recorder' maxWidth={songId ? "w-full" : "max-w-4xl w-full"}>
+    <BentoPageLayout title='Recorder' hideTitle={!!songId} maxWidth={songId ? "w-full" : "max-w-4xl w-full"}>
       {songId && songState && (
-        <div className='shrink-0 px-4 pb-4 sm:px-6'>
+        <div className='shrink-0 pb-4'>
           <SongBar songId={songId} state={songState} />
         </div>
       )}
@@ -513,7 +513,7 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
       <div
         className={
           songId
-            ? "grid gap-4 px-4 pb-8 sm:px-6 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:grid-rows-1 lg:pb-4"
+            ? "grid gap-4 pb-8 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:grid-rows-1 lg:pb-0"
             : "flex flex-col gap-4 px-4 pb-8 sm:px-6"
         }
       >
