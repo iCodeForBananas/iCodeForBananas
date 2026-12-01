@@ -25,7 +25,7 @@ export const LINKS: {
   { href: "/songwriter", text: "Songwriter", category: "Music", topLevel: true },
   { href: "/recorder", text: "Recorder", category: "Music", topLevel: true },
   // Guitar
-  { href: "/guitar/circle-of-fifths", text: "Circle of Fifths", category: "Guitar" },
+  { href: "/guitar/circle-of-fifths", text: "Circle of Fifths", category: "Guitar", topLevel: true },
   { href: "/guitar/scale-tool", text: "Scale Tool", category: "Guitar", topLevel: true },
   { href: "/guitar/chord-finder", text: "Chord Finder", category: "Guitar", topLevel: true },
   { href: "/guitar/progressions", text: "Progressions", category: "Guitar", topLevel: true },
