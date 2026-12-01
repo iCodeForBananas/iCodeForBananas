@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FilePlus } from "lucide-react";
+import { FilePlus, Play } from "lucide-react";
 import { Select } from "@radix-ui/themes";
 import {
   keyModeForChordType,
@@ -39,6 +39,7 @@ import GuitarToolView from "../GuitarToolView";
 import { useAuth } from "@/app/hooks/useAuth";
 import { insertSheet } from "@/app/songwriter/useLibrary";
 import { songFromProgression } from "@/app/songwriter/fromProgression";
+import PlayMode from "./PlayMode";
 import { ordinal } from "../GuitarSettingsPanel";
 
 /**
@@ -322,6 +323,16 @@ export default function ProgressionsTool() {
 
   const hasPicks = Object.keys(picks).length > 0;
 
+  // Play mode steps through the list as it is showing, in the same order.
+  const [playing, setPlaying] = useState(false);
+  const ordered = useMemo(() => groups.flatMap((g) => g.items), [groups]);
+  const playIndex = ordered.findIndex((p) => p.name === selectedProgressionName);
+  const stepProgression = (delta: number) => {
+    if (ordered.length === 0) return;
+    const next = ordered[(Math.max(playIndex, 0) + delta + ordered.length) % ordered.length];
+    setSelectedProgressionName(next.name);
+  };
+
   // Start a song from what is on screen: this key, these chords as picked.
   const { user } = useAuth();
   const router = useRouter();
@@ -539,8 +550,12 @@ export default function ProgressionsTool() {
           </div>
 
           <div className="flex shrink-0 flex-col items-start gap-2">
+            <Button variant="primary" size="lg" onClick={() => setPlaying(true)} data-testid="play-mode-open">
+              <Play className="h-5 w-5" />
+              Play mode
+            </Button>
             <Button
-              variant="primary"
+              variant="secondary"
               size="sm"
               onClick={startSong}
               disabled={sending}
@@ -596,8 +611,32 @@ export default function ProgressionsTool() {
   return (
     <GuitarToolView
       title="Chord Progressions"
+      actions={
+        <Button variant="primary" size="lg" onClick={() => setPlaying(true)} aria-label="Open play mode">
+          <Play className="h-5 w-5" />
+          Play
+        </Button>
+      }
       tooltip="Progressions grouped by feeling, each with an energy level and the style it evokes, in your key. Pick a feeling and an energy to narrow the list. A minor Chord Type shows minor-key progressions and a major one shows major-key progressions. Each chord card has its own Chord Type and Position dropdowns, so you can build the progression chord by chord; they start from the settings."
     >
+      {playing && (
+        <PlayMode
+          name={selectedProgressionDef.name}
+          pattern={selectedProgressionDef.pattern}
+          keyLabel={`${selectedNote} ${keyMode}`}
+          position={playIndex >= 0 ? `${playIndex + 1} of ${ordered.length}` : ""}
+          chords={chords.map((c) => ({
+            roman: c.roman,
+            label: c.isPower ? powerChordLabel(c.note) : formatChordLabel(c.note, c.type),
+            shape: c.selected?.shape ?? null,
+          }))}
+          useFlats={useFlats}
+          tuning={tuning}
+          onPrev={() => stepProgression(-1)}
+          onNext={() => stepProgression(1)}
+          onExit={() => setPlaying(false)}
+        />
+      )}
       {/* A fixed height so the list and the chords scroll side by side. */}
       <div className="flex flex-col gap-4 md:h-[calc(100dvh-12rem)]">
         {filterBar}

@@ -27,10 +27,13 @@ function readPanelOpen(): boolean {
 export default function GuitarToolView({
   title,
   tooltip,
+  actions,
   children,
 }: {
   title: string;
   tooltip?: string;
+  /** Sits at the far end of the heading row, above the settings. */
+  actions?: ReactNode;
   children: ReactNode;
 }) {
   const { rootNote, chordType, tuning, ready } = useGuitarSettings();
@@ -62,6 +65,7 @@ export default function GuitarToolView({
         >
           {formatChordLabel(rootNote, chordType)} · {tuning.name} {panelOpen ? "▴" : "▾"}
         </button>
+        {actions && <div className="ml-auto flex items-center gap-2 self-center">{actions}</div>}
       </header>
       {panelOpen && <GuitarSettingsPanel />}
       {children}
