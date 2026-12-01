@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { ToggleButton } from "@/app/components/ui/toggle-button";
 import { Download, Volume2 } from "lucide-react";
 import { Select, Text } from "@radix-ui/themes";
@@ -109,6 +109,17 @@ export function KitPresetSelect({
  * the voices, which layers play, the drone, and the kit as a WAV. Edits land
  * on the kit as they are made, so there is nothing to save.
  */
+const COARSE = "(pointer: coarse)";
+const subscribeCoarse = (onChange: () => void) => {
+  const mq = window.matchMedia(COARSE);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+};
+/** Whether the main pointer is a finger. False on the server. */
+function useCoarsePointer(): boolean {
+  return useSyncExternalStore(subscribeCoarse, () => window.matchMedia(COARSE).matches, () => false);
+}
+
 export default function DrumControls({
   kit,
   onChange,
@@ -161,40 +172,61 @@ export default function DrumControls({
   const setDroneKey = (semitoneName: string, minor: boolean) =>
     onChange({ ...kit, drone: { ...drone, key: `${semitoneName}${minor ? "m" : ""}` } });
 
-  const gridColumns = { gridTemplateColumns: `52px repeat(${STEPS_PER_BAR}, minmax(0, 1fr))` };
+  // A finger needs a bigger target than a pointer: on a touch screen each lane
+  // splits into two rows of eight steps, each cell full height.
+  const touch = useCoarsePointer();
+  const half = STEPS_PER_BAR / 2;
+  const halves: [number, number][] = touch ? [[0, half], [half, STEPS_PER_BAR]] : [[0, STEPS_PER_BAR]];
 
   return (
     <>
       <div className={styles.group}>
         <h3 className={styles.panelH}>Beat</h3>
-        <div className={styles.pSeq}>
+        <div className={`${styles.pSeq} ${touch ? styles.pSeqTouch : ""}`}>
           {GRID_LANES.map((lane) => (
-            <div key={lane} className={styles.pRow} style={gridColumns}>
-              <button
-                type='button'
-                className={`${styles.pTrk} ${lane === track ? styles.trkOn : ""}`}
-                aria-pressed={lane === track}
-                onClick={() => {
-                  setTrack(lane);
-                  auditionTrack(lane, kit.drums);
-                }}
-              >
-                {LANE_LABELS[lane]}
-              </button>
-              {grid[lane].map((cell, i) => (
-                <button
-                  key={i}
-                  type='button'
-                  className={[
-                    styles.pSt,
-                    cell === CELL_HIT ? styles.stFull : cell === CELL_SOFT ? styles.stSoft : "",
-                    i % 4 === 0 ? styles.stDown : "",
-                    i > 0 && i % 4 === 0 ? styles.pGrp : "",
-                    playing && step === i ? styles.stNow : "",
-                  ].join(" ")}
-                  onClick={() => cycle(lane, i)}
-                  aria-label={`${LANE_LABELS[lane]} step ${i + 1}, ${cell === CELL_HIT ? "hit" : cell === CELL_SOFT ? "soft" : "off"}`}
-                />
+            <div key={lane} className={styles.pLane}>
+              {halves.map(([from, to]) => (
+                <div
+                  key={from}
+                  className={styles.pRow}
+                  style={{ gridTemplateColumns: `${touch ? 64 : 52}px repeat(${to - from}, minmax(0, 1fr))` }}
+                >
+                  {from === 0 ? (
+                    <button
+                      type='button'
+                      className={`${styles.pTrk} ${lane === track ? styles.trkOn : ""}`}
+                      aria-pressed={lane === track}
+                      onClick={() => {
+                        setTrack(lane);
+                        auditionTrack(lane, kit.drums);
+                      }}
+                    >
+                      {LANE_LABELS[lane]}
+                    </button>
+                  ) : (
+                    <span className={styles.pHalf} aria-hidden>
+                      {from + 1}–{to}
+                    </span>
+                  )}
+                  {grid[lane].slice(from, to).map((cell, j) => {
+                    const i = from + j;
+                    return (
+                      <button
+                        key={i}
+                        type='button'
+                        className={[
+                          styles.pSt,
+                          cell === CELL_HIT ? styles.stFull : cell === CELL_SOFT ? styles.stSoft : "",
+                          i % 4 === 0 ? styles.stDown : "",
+                          j > 0 && i % 4 === 0 ? styles.pGrp : "",
+                          playing && step === i ? styles.stNow : "",
+                        ].join(" ")}
+                        onClick={() => cycle(lane, i)}
+                        aria-label={`${LANE_LABELS[lane]} step ${i + 1}, ${cell === CELL_HIT ? "hit" : cell === CELL_SOFT ? "soft" : "off"}`}
+                      />
+                    );
+                  })}
+                </div>
               ))}
             </div>
           ))}

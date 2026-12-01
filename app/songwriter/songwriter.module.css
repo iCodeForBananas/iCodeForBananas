@@ -386,6 +386,21 @@
   gap: var(--ds-space-4);
 }
 
+.pLane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+}
+
+/* The "9–16" marker where a lane's second half starts, touch layout only. */
+.pHalf {
+  font-size: 11px;
+  color: var(--ds-color-text-muted);
+  text-align: right;
+  padding-right: var(--ds-space-8);
+  font-variant-numeric: tabular-nums;
+}
+
 .pRow {
   display: grid;
   gap: var(--ds-space-2);
@@ -525,4 +540,25 @@
 /* Beat dots — the first beat is the foreground color when it lands, the rest accent. */
 .dotFirst.dotOn {
   background: var(--ds-color-text-primary);
+}
+
+/* ── Touch screens ───────────────────────────────────────────────────────
+ * Each lane is two rows of eight steps (see DrumControls), so every cell can
+ * be a full fingertip tall, and lanes get air between them so a tap meant
+ * for one does not land on the next. The panel widens to give each step
+ * more width too.
+ */
+.pSeqTouch {
+  gap: var(--ds-space-8);
+}
+
+.pSeqTouch .pSt,
+.pSeqTouch .pTrk {
+  height: 44px;
+}
+
+@media (pointer: coarse) {
+  .drums {
+    width: min(400px, 88vw);
+  }
 }
