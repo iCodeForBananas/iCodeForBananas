@@ -474,9 +474,25 @@ optgroup {
     color: #000 !important;
   }
 
-  /* Force all containers to white — prevents dark/gray backgrounds from printing */
-  div, section, article, main, aside, header, footer {
+  /* Force all containers to white — prevents dark/gray backgrounds from printing.
+     Not inside .print-ink: a chord diagram draws its strings, frets and dots
+     as backgrounds, and without them it is a scatter of note names. */
+  div:not(.print-ink):not(.print-ink *), section, article, main, aside, header, footer {
     background-color: transparent !important;
+  }
+
+  /* The sheet's title bar takes its ink from the theme, which on a dark
+     screen is near-white: on paper it is always dark. */
+  .leadsheet-force-light h1,
+  .leadsheet-force-light h1 ~ *,
+  .leadsheet-force-light h1 ~ * * {
+    color: #111 !important;
+  }
+
+  .print-ink,
+  .print-ink * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   /* Fix semi-transparent white text that becomes invisible on white paper */

@@ -22,6 +22,7 @@ import { cacheSheet, getCachedSheet } from "../../offlineCache";
 import { goTo } from "../../offlineNav";
 import { useCommands } from "@/app/components/ui/command-palette";
 import { SongTakes } from "../../SongTakes";
+import { PrintChords } from "../../PrintChords";
 import { sheetToSong } from "../../song";
 import InlineLineInput from "../../InlineLineInput";
 import SectionEditor from "../../SectionEditor";
@@ -164,9 +165,12 @@ const SheetContent = memo(function SheetContent({
   onEditSection,
   bpm,
   kit,
+  afterBar,
 }: {
   sheet: LeadSheet;
   fullscreen: boolean;
+  /** Sits between the song's bar and its sections: the printed sheet's chord diagrams. */
+  afterBar?: React.ReactNode;
   columnCount?: number;
   columnWidthVw?: number;
   transposeSteps?: number;
@@ -218,6 +222,7 @@ const SheetContent = memo(function SheetContent({
           <span className={styles.chip}>{kit?.preset ?? "Custom kit"}</span>
         </div>
       </div>
+      {afterBar}
 
       <div
         className={`space-y-8 ${columnsActive ? "leadsheet-columns" : ""}`}
@@ -1269,7 +1274,12 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
           The screen view below is hidden via print:hidden so only this prints. */}
       <div className='hidden print:block' style={{ background: "#fff", color: "var(--ds-palette-light-foreground)" }}>
         <div className='leadsheet-force-light max-w-3xl mx-auto px-2 py-4' style={{ fontSize: `${fontScale}%` }}>
-          <SheetContent sheet={sheet} fullscreen={false} transposeSteps={transposeSteps} />
+          <SheetContent
+            sheet={sheet}
+            fullscreen={false}
+            transposeSteps={transposeSteps}
+            afterBar={<PrintChords sheet={sheet} transposeSteps={transposeSteps} />}
+          />
         </div>
       </div>
 

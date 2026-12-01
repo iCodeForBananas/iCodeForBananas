@@ -416,8 +416,8 @@ export default function PreviewSidebar(props: PreviewSidebarProps) {
               {props.shared ? <Check className='w-4 h-4' /> : <Link2 className='w-4 h-4' />}
               {props.shared ? "Link Copied!" : "Share"}
             </RowButton>
-            <RowButton onClick={props.onPrint}>
-              <Printer className='w-4 h-4' /> Print
+            <RowButton onClick={props.onPrint} title='Opens the print dialog: choose "Save as PDF" for a lead sheet with chord diagrams'>
+              <Printer className='w-4 h-4' /> Export PDF / Print
             </RowButton>
           </ExtraSection>
         </div>
