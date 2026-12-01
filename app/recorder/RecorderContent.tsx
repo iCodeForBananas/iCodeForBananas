@@ -501,7 +501,7 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
   }, [clicking]);
 
   return (
-    <BentoPageLayout title='Recorder' hideTitle={!!songId} maxWidth={songId ? "w-full" : "max-w-4xl w-full"}>
+    <BentoPageLayout title='Recorder' hideTitle={!!songId} maxWidth={songId ? "w-full" : "max-w-4xl lg:max-w-7xl w-full"}>
       {songId && songState && (
         <div className='shrink-0 pb-4'>
           <SongBar songId={songId} state={songState} />
@@ -514,7 +514,7 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
         className={
           songId
             ? "grid gap-4 pb-8 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:grid-rows-1 lg:pb-0"
-            : "flex flex-col gap-4 px-4 pb-8 sm:px-6"
+            : "grid gap-4 pb-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start"
         }
       >
         {/* The controls. On a wide screen they are one column that scrolls by
@@ -522,7 +522,7 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
             scrolling panel; narrower, `contents` lets each card take its own
             place in the page's single column (record first, setup last). */}
         <div className={songId ? "contents lg:flex lg:min-h-0 lg:flex-col lg:gap-4 lg:overflow-y-auto lg:pr-1" : "contents"}>
-        <div className={songId ? "order-4 lg:order-none" : undefined}>
+        <div className={songId ? "order-4 lg:order-none" : "lg:col-start-1"}>
         <Bento title='Input'>
           {!connected && status !== "opening" ? (
             <div className='flex flex-col items-start gap-3'>
@@ -577,7 +577,7 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
 
         </div>
 
-        <div className={songId ? "order-5 lg:order-none" : undefined}>
+        <div className={songId ? "order-5 lg:order-none" : "lg:col-start-1"}>
         <Bento title='Levels'>
           <div className='flex flex-col gap-4'>
             {([0, 1] as const).map((ch) => (
@@ -645,7 +645,7 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
 
         </div>
 
-        <div className={songId ? "order-1 lg:order-none" : undefined}>
+        <div className={songId ? "order-1 lg:order-none" : "lg:col-start-1"}>
         <Bento title='Record'>
           <div className='flex flex-col items-center gap-4 py-2'>
             {songId && !connected && status !== "opening" && (
@@ -771,7 +771,8 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
 
         </div>
 
-        <div className={songId ? "order-3 lg:order-none" : undefined}>
+        {/* Without a song, takes get the right-hand column on a wide screen. */}
+        <div className={songId ? "order-3 lg:order-none" : "lg:col-start-2 lg:row-span-3 lg:row-start-1"}>
         <Bento title={`Takes${takes.length ? ` (${takes.length})` : ""}`}>
           {takes.length === 0 ? (
             <Text size='2' className='text-ink-muted'>
