@@ -1111,24 +1111,29 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
 
   async function loadSheet() {
     setLoading(true);
+    const show = (row: LeadSheet) => {
+      setSheet({ ...row, sections: row.sections.map(migrateSection) });
+      setBpm(row.tempo ? clampBpm(row.tempo) : DEFAULT_BPM);
+      setKit(kitFromMetadata(row.metadata));
+    };
+    // The device's copy first, so a song opened before draws at once; the
+    // server's copy replaces it only if it is newer, which leaves anything
+    // started in the meantime alone when nothing changed elsewhere.
+    const cached = await getCachedSheet(id).catch(() => null);
+    if (cached) {
+      show(cached);
+      setLoading(false);
+    }
     try {
       const { data, error } = await createClient()!.from("lead_sheets").select("*").eq("id", id).single();
       if (error) throw error;
       if (data) {
-        setSheet({ ...data, sections: data.sections.map(migrateSection) });
-        setBpm(data.tempo ? clampBpm(data.tempo) : DEFAULT_BPM);
-        setKit(kitFromMetadata(data.metadata));
+        if (!cached || data.updated_at !== cached.updated_at) show(data);
         setOffline(false);
         await cacheSheet(data);
       }
     } catch {
-      const cached = await getCachedSheet(id);
-      if (cached) {
-        setSheet({ ...cached, sections: cached.sections.map(migrateSection) });
-        setBpm(cached.tempo ? clampBpm(cached.tempo) : DEFAULT_BPM);
-        setKit(kitFromMetadata(cached.metadata));
-        setOffline(true);
-      }
+      if (cached) setOffline(true);
     }
     setLoading(false);
   }

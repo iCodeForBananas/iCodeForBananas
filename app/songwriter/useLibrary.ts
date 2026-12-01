@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/utils/supabase/client";
 import { useAuth } from "@/app/hooks/useAuth";
 import { track } from "@/app/lib/analytics";
@@ -28,6 +28,12 @@ import type { Visibility } from "./sharing";
  * unmounts), so this is "one implementation" rather than "one live store",
  * which is what keeping them from drifting actually requires here.
  */
+/**
+ * The last list this page session saw, so going back to the library draws it
+ * at once rather than after the round trip; it is refreshed behind the scenes.
+ */
+let memoryList: { userId: string; sheets: LeadSheet[] } | null = null;
+
 export function useLeadSheetLibrary() {
   const { user, loading: authLoading } = useAuth();
   const [sheets, setSheets] = useState<LeadSheet[]>([]);
@@ -56,6 +62,14 @@ export function useLeadSheetLibrary() {
 
   async function loadSheets() {
     if (!user) return;
+    // Something to show straight away: this visit's last list, or failing
+    // that the device's offline copy. The fetch below then replaces it.
+    if (memoryList?.userId === user.id) {
+      setSheets(memoryList.sheets);
+    } else {
+      const cached = await getCachedSheetList().catch(() => null);
+      if (cached?.length) setSheets((current) => (current.length ? current : cached));
+    }
     try {
       const { data, error } = await getSb()
         .from("lead_sheets")
@@ -64,6 +78,7 @@ export function useLeadSheetLibrary() {
         .order("updated_at", { ascending: false });
       if (error) throw error;
       setSheets(data ?? []);
+      loaded.current = true;
       setOffline(false);
       await cacheSheetList(data ?? []);
       setCachedIds(await getCachedSheetIds());
@@ -74,6 +89,13 @@ export function useLeadSheetLibrary() {
       setCachedIds(await getCachedSheetIds());
     }
   }
+
+  // Keep the remembered list in step with every change made here (favorite,
+  // delete, visibility), once the server's list has arrived.
+  const loaded = useRef(false);
+  useEffect(() => {
+    if (user && loaded.current) memoryList = { userId: user.id, sheets };
+  }, [user, sheets]);
 
   useEffect(() => {
     if (user) loadSheets();
