@@ -18,7 +18,6 @@ export const LINKS: { href: string; text: string; category: Category; auth?: boo
   { href: "/songwriter", text: "Songwriter", category: "Music" },
   { href: "/recorder", text: "Recorder", category: "Music" },
   // Guitar
-  { href: "/guitar/settings", text: "Settings", category: "Guitar" },
   { href: "/guitar/circle-of-fifths", text: "Circle of Fifths", category: "Guitar" },
   { href: "/guitar/scale-tool", text: "Scale Tool", category: "Guitar" },
   { href: "/guitar/chord-finder", text: "Chord Finder", category: "Guitar" },
@@ -26,7 +25,7 @@ export const LINKS: { href: string; text: string; category: Category; auth?: boo
   { href: "/fretboard-quiz", text: "Fretboard Quiz", category: "Guitar" },
   // Trading
   { href: "/algo-backtest", text: "Backtester", category: "Trading" },
-  { href: "/trading-leaderboard", text: "Leaderboard", category: "Trading", auth: true },
+  { href: "/trading-leaderboard", text: "Leaderboard", category: "Trading" },
   // Tools
   { href: "/workout-tracker", text: "Workout", category: "Tools", auth: true },
   // Experiments
@@ -58,8 +57,6 @@ export default function Header() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
-
-  if (pathname.startsWith("/songwriter/share/")) return null;
 
   const groups = CATEGORIES.map((category) => ({
     category,

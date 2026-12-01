@@ -27,13 +27,10 @@ function readPanelOpen(): boolean {
 export default function GuitarToolView({
   title,
   tooltip,
-  showSettings = true,
   children,
 }: {
   title: string;
   tooltip?: string;
-  /** The Settings page is the panel itself, so it has no use for another copy. */
-  showSettings?: boolean;
   children: ReactNode;
 }) {
   const { rootNote, chordType, tuning, ready } = useGuitarSettings();
@@ -56,19 +53,17 @@ export default function GuitarToolView({
         <h1 className="font-display text-20 font-semibold text-ink-primary" title={tooltip}>
           {title}
         </h1>
-        {showSettings && (
-          <button
-            type="button"
-            onClick={togglePanel}
-            aria-expanded={panelOpen}
-            title={panelOpen ? "Hide settings" : "Show settings"}
-            className="text-13 text-ink-muted hover:text-ink-primary"
-          >
-            {formatChordLabel(rootNote, chordType)} · {tuning.name} {panelOpen ? "▴" : "▾"}
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={togglePanel}
+          aria-expanded={panelOpen}
+          title={panelOpen ? "Hide settings" : "Show settings"}
+          className="text-13 text-ink-muted hover:text-ink-primary"
+        >
+          {formatChordLabel(rootNote, chordType)} · {tuning.name} {panelOpen ? "▴" : "▾"}
+        </button>
       </header>
-      {showSettings && panelOpen && <GuitarSettingsPanel />}
+      {panelOpen && <GuitarSettingsPanel />}
       {children}
     </div>
   );

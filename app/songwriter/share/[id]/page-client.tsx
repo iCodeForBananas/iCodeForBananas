@@ -130,7 +130,7 @@ export default function ShareLeadSheet({ params }: { params: Promise<{ id: strin
 
   if (loading) {
     return (
-      <div className='min-h-screen bg-surface-base flex items-center justify-center'>
+      <div className='min-h-full bg-surface-base flex items-center justify-center'>
         <span className='text-ink-muted text-sm'>Loading...</span>
       </div>
     );
@@ -138,7 +138,7 @@ export default function ShareLeadSheet({ params }: { params: Promise<{ id: strin
 
   if (!sheet) {
     return (
-      <div className='min-h-screen bg-surface-base flex items-center justify-center'>
+      <div className='min-h-full bg-surface-base flex items-center justify-center'>
         <span className='text-ink-muted text-sm'>Sheet not found.</span>
       </div>
     );
@@ -154,7 +154,7 @@ export default function ShareLeadSheet({ params }: { params: Promise<{ id: strin
       </div>
 
       {/* Screen view */}
-      <div className='print:hidden min-h-screen bg-surface-base'>
+      <div className='print:hidden min-h-full bg-surface-base'>
         <div className='max-w-3xl mx-auto px-6 pt-8'>
           <div className='flex items-center justify-between mb-8'>
             <span className='text-xs text-ink-muted font-medium tracking-wider uppercase'>

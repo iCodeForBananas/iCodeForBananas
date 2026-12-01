@@ -28,11 +28,46 @@ export function ordinal(n: number): string {
 const POSITIONS: (number | null)[] = [null, ...Array.from({ length: MAX_POSITION }, (_, i) => i + 1)];
 
 /**
- * Root note, chord type, tuning and position: the settings every Guitar tool follows.
- * Shown at the top of each tool and on the Settings page.
+ * The saved tuning, on its own: the whole panel for tools that only read the
+ * tuning (the Fretboard Quiz picks its own key and scale). `onChange` runs
+ * after the tuning is saved.
+ */
+export function TuningRow({ onChange }: { onChange?: () => void }) {
+  const { tuning } = useGuitarSettings();
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <p
+        className="text-xs font-semibold text-ink-muted uppercase tracking-wider shrink-0"
+        title="What your strings are tuned to — every chord, scale and fretboard in the Guitar tools is drawn for it"
+      >
+        Tuning
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        {TUNINGS.map((t) => (
+          <PickButton
+            key={t.id}
+            on={tuning.id === t.id}
+            onClick={() => {
+              updateGuitarSettings({ tuningId: t.id });
+              onChange?.();
+            }}
+            title={t.description}
+          >
+            {t.name}
+          </PickButton>
+        ))}
+        <span className="ml-1 text-xs text-ink-muted tabular-nums">{tuning.notes.join(" ")}</span>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Root note, chord type, tuning and position: the settings every Guitar tool
+ * follows. Shown at the top of each tool; there is no separate Settings page.
  */
 export default function GuitarSettingsPanel() {
-  const { rootNote: selectedNote, chordType: selectedType, useFlats, tuning, position } = useGuitarSettings();
+  const { rootNote: selectedNote, chordType: selectedType, useFlats, position } = useGuitarSettings();
   const displayNotes = useFlats ? flatNotes : sharpNotes;
 
   const handleFlatsToggle = () => {
@@ -112,27 +147,7 @@ export default function GuitarSettingsPanel() {
     </div>
 
     {/* Row 3: Tuning */}
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <p
-        className="text-xs font-semibold text-ink-muted uppercase tracking-wider shrink-0"
-        title="What your strings are tuned to — every chord, scale and fretboard in the Guitar tools is drawn for it"
-      >
-        Tuning
-      </p>
-      <div className="flex flex-wrap items-center gap-2">
-        {TUNINGS.map((t) => (
-          <PickButton
-            key={t.id}
-            on={tuning.id === t.id}
-            onClick={() => updateGuitarSettings({ tuningId: t.id })}
-            title={t.description}
-          >
-            {t.name}
-          </PickButton>
-        ))}
-        <span className="ml-1 text-xs text-ink-muted tabular-nums">{tuning.notes.join(" ")}</span>
-      </div>
-    </div>
+    <TuningRow />
 
     {/* Row 4: Position */}
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

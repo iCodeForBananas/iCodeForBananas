@@ -19,7 +19,7 @@
 // Bump CACHE whenever this strategy changes, or after a deploy you want
 // offline users to pick up right away — activate() drops every other cache,
 // same as the plain offline-page version this replaced.
-const CACHE = "icfb-shell-v3";
+const CACHE = "icfb-shell-v4";
 const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {

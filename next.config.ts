@@ -12,7 +12,9 @@ const nextConfig: NextConfig = {
       { source: "/lead-sheet-editor", destination: "/songwriter", permanent: true },
       { source: "/lead-sheet-editor/:path*", destination: "/songwriter/:path*", permanent: true },
       // Chord Explorer's panels became the separate Guitar tools.
-      { source: "/chord-explorer", destination: "/guitar/settings", permanent: true },
+      { source: "/chord-explorer", destination: "/guitar/chord-finder", permanent: true },
+      // Guitar settings now sit at the top of every Guitar tool.
+      { source: "/guitar/settings", destination: "/guitar/chord-finder", permanent: true },
       // Trading Equity became the Trading Leaderboard.
       { source: "/trading-equity", destination: "/trading-leaderboard", permanent: true },
     ];

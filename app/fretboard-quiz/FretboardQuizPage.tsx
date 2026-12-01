@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import "../components/fretboard.css";
 import { allNotes, getNoteAt, generateChordsAndScales } from "../lib/music";
 import { useGuitarSettings } from "../lib/guitarSettings";
+import { TuningRow } from "../guitar/GuitarSettingsPanel";
 import BentoBoard, { type BentoPanel } from "../components/BentoBoard";
 import { Bento } from "@/app/components/ui/bento";
 import { Button } from "@/app/components/ui/button";
@@ -262,7 +263,7 @@ export default function FretboardQuizPage() {
       id: "fretboard",
       title: "Fretboard",
       tooltip:
-        "The first twelve frets in your Guitar Settings tuning, with every note hidden. Click a position to guess whether it belongs to the selected scale — correct guesses reveal the note.",
+        "The first twelve frets in your chosen tuning, with every note hidden. Click a position to guess whether it belongs to the selected scale — correct guesses reveal the note.",
       defaultColSpan: 12,
       defaultRowSpan: 3,
       content: fretboardContent,
@@ -351,6 +352,10 @@ export default function FretboardQuizPage() {
             Restart
           </Button>
         </div>
+
+        {/* Row 3: Tuning, shared with every Guitar tool. A guess is a string
+            and fret, so a new tuning starts a fresh round. */}
+        <TuningRow onChange={resetRound} />
       </div>
 
       {/* ── Bento board — drag to rearrange, drag a corner to resize ──────────── */}
