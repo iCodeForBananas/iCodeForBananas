@@ -3,13 +3,23 @@
 import { useMemo, useState } from "react";
 import { Select } from "@radix-ui/themes";
 import {
-  PROGRESSION_GROUPS,
-  filterGroupsByKeyMode,
   keyModeForChordType,
   noteAtDegree,
   progressionChordType,
   parseRomanPattern,
 } from "@/app/lib/chordProgressions";
+import {
+  ENERGY_LABEL,
+  ENERGY_LEVELS,
+  FEELINGS,
+  PROGRESSIONS,
+  feelingById,
+  feelingCounts,
+  filterProgressions,
+  groupByFeeling,
+  type Energy,
+  type FeelingFilter,
+} from "@/app/lib/progressionCatalog";
 import {
   TYPE_GROUPS,
   formatChordLabel,
@@ -175,6 +185,35 @@ function ProgressionChordCard({
   );
 }
 
+/** Three bars, filled to the progression's energy. */
+function EnergyMeter({ energy }: { energy: Energy }) {
+  const level = ENERGY_LEVELS.indexOf(energy);
+  return (
+    <span
+      className="inline-flex items-end gap-px"
+      role="img"
+      aria-label={`${ENERGY_LABEL[energy]} energy`}
+      title={`${ENERGY_LABEL[energy]} energy`}
+      data-energy={energy}
+    >
+      {ENERGY_LEVELS.map((_, i) => (
+        <span
+          key={i}
+          className={`w-1 rounded-sm ${i <= level ? "bg-primary-solid" : "bg-line-subtle"}`}
+          style={{ height: 4 + i * 3 }}
+        />
+      ))}
+    </span>
+  );
+}
+
+const chipClass = (active: boolean) =>
+  `rounded-full border px-2.5 py-1 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+    active
+      ? "border-primary-solid bg-primary-solid/20 text-ink-primary"
+      : "border-line-subtle text-ink-muted hover:bg-surface-overlay hover:text-ink-primary"
+  }`;
+
 export default function ProgressionsTool() {
   const {
     rootNote: selectedNote,
@@ -188,15 +227,33 @@ export default function ProgressionsTool() {
   // A minor chord type means a minor key: only progressions whose tonic is a
   // minor i, so picking A + Minor lists A minor progressions and nothing else.
   const keyMode = keyModeForChordType(chordType);
-  const groups = useMemo(() => filterGroupsByKeyMode(PROGRESSION_GROUPS, keyMode), [keyMode]);
 
-  const [chosenProgressionName, setSelectedProgressionName] = useState(PROGRESSION_GROUPS[0].items[0].name);
+  // Browse by feeling first, then narrow by energy (and search for a style).
+  const [feeling, setFeeling] = useState<FeelingFilter>(null);
+  const [energy, setEnergy] = useState<Energy | null>(null);
+  const [query, setQuery] = useState("");
 
-  // Switching key mode can hide the chosen progression; fall back to the first
-  // one that fits rather than showing a progression in the wrong mode.
+  const inMode = useMemo(() => filterProgressions(PROGRESSIONS, { mode: keyMode }), [keyMode]);
+  const visible = useMemo(
+    () => filterProgressions(inMode, { feeling, energy, query }),
+    [inMode, feeling, energy, query]
+  );
+  const groups = useMemo(() => groupByFeeling(visible), [visible]);
+  const counts = useMemo(() => feelingCounts(inMode, { energy, query }), [inMode, energy, query]);
+  const allCount = useMemo(() => filterProgressions(inMode, { energy, query }).length, [inMode, energy, query]);
+
+  const [chosenProgressionName, setSelectedProgressionName] = useState("Four Chords");
+
+  // Switching key mode or narrowing the filters can hide the chosen
+  // progression; fall back to the first one that's showing rather than one in
+  // the wrong mode. With nothing showing, keep the chords on screen.
   const selectedProgressionDef = useMemo(
-    () => groups.flatMap((g) => g.items).find((p) => p.name === chosenProgressionName) ?? groups[0].items[0],
-    [groups, chosenProgressionName]
+    () =>
+      visible.find((p) => p.name === chosenProgressionName) ??
+      visible[0] ??
+      inMode.find((p) => p.name === chosenProgressionName) ??
+      inMode[0],
+    [visible, inMode, chosenProgressionName]
   );
   const selectedProgressionName = selectedProgressionDef.name;
 
@@ -260,14 +317,93 @@ export default function ProgressionsTool() {
 
   const hasPicks = Object.keys(picks).length > 0;
 
-  // Sidebar rather than a dropdown: the whole point is scanning the feelings
-  // and clicking through them quickly, which a closed <select> can't do.
+  const filtered = feeling !== null || energy !== null || query.trim() !== "";
+  const clearFilters = () => {
+    setFeeling(null);
+    setEnergy(null);
+    setQuery("");
+  };
+  const chosenFeeling = feeling && feeling !== "popular" ? feelingById(feeling) : null;
+
+  // Chips rather than a dropdown: the point is seeing every feeling at once,
+  // with how many progressions each has at the chosen energy and key.
+  const filterBar = (
+    <div className="flex shrink-0 flex-col gap-2">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Feeling">
+        <button type="button" aria-pressed={feeling === null} onClick={() => setFeeling(null)} className={chipClass(feeling === null)}>
+          All feelings <span className="opacity-60">{allCount}</span>
+        </button>
+        <button
+          type="button"
+          aria-pressed={feeling === "popular"}
+          disabled={counts.popular === 0 && feeling !== "popular"}
+          onClick={() => setFeeling("popular")}
+          className={chipClass(feeling === "popular")}
+        >
+          Most popular <span className="opacity-60">{counts.popular}</span>
+        </button>
+        {FEELINGS.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            aria-pressed={feeling === f.id}
+            disabled={counts[f.id] === 0 && feeling !== f.id}
+            onClick={() => setFeeling(feeling === f.id ? null : f.id)}
+            title={f.blurb}
+            data-feeling={f.id}
+            className={chipClass(feeling === f.id)}
+          >
+            {f.label} <span className="opacity-60">{counts[f.id]}</span>
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="flex items-center gap-1.5" role="group" aria-label="Energy">
+          <span className="text-xs text-ink-muted">Energy</span>
+          <button type="button" aria-pressed={energy === null} onClick={() => setEnergy(null)} className={chipClass(energy === null)}>
+            Any
+          </button>
+          {ENERGY_LEVELS.map((e) => (
+            <button
+              key={e}
+              type="button"
+              aria-pressed={energy === e}
+              onClick={() => setEnergy(energy === e ? null : e)}
+              className={`${chipClass(energy === e)} inline-flex items-center gap-1.5`}
+            >
+              <EnergyMeter energy={e} /> {ENERGY_LABEL[e]}
+            </button>
+          ))}
+        </div>
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search style, name or chords"
+          aria-label="Search progressions"
+          className="h-7 w-56 rounded-md border border-line-subtle bg-transparent px-2 text-xs text-ink-primary placeholder:text-ink-muted"
+        />
+        <span className="text-xs text-ink-muted" aria-live="polite">
+          {visible.length} {visible.length === 1 ? "progression" : "progressions"} in {selectedNote} {keyMode}
+        </span>
+        {filtered && (
+          <Button variant="secondary" size="sm" onClick={clearFilters}>
+            Clear filters
+          </Button>
+        )}
+      </div>
+      {chosenFeeling && <p className="text-xs text-ink-muted">{chosenFeeling.blurb}</p>}
+    </div>
+  );
+
+  // Sidebar rather than a dropdown: the whole point is scanning a feeling and
+  // clicking through its progressions quickly, which a closed <select> can't do.
   const progressionContent = (
-    <div className="flex h-full min-h-0 flex-col gap-4 md:flex-row">
+    <div className="flex min-h-0 flex-1 flex-col gap-4 md:flex-row">
       <div
-        className="flex max-h-64 min-h-0 shrink-0 flex-col overflow-y-auto rounded-lg border border-line-subtle md:max-h-none md:w-72"
+        className="flex max-h-64 min-h-0 shrink-0 flex-col overflow-y-auto rounded-lg border border-line-subtle md:max-h-none md:w-80"
         role="listbox"
-        aria-label="Chord progressions by genre and feeling"
+        aria-label="Chord progressions by feeling"
       >
         <p className="border-b border-line-subtle px-3 py-2 text-xs text-ink-muted">
           {keyMode === "minor" ? "Minor" : "Major"}-key progressions in{" "}
@@ -276,10 +412,19 @@ export default function ProgressionsTool() {
           </span>
           . Change Chord Type in settings to switch.
         </p>
+        {groups.length === 0 && (
+          <p className="px-3 py-4 text-sm text-ink-muted">
+            Nothing in {keyMode} matches these filters. Try another energy, or switch Chord Type to{" "}
+            {keyMode === "minor" ? "a major" : "a minor"} type.
+          </p>
+        )}
         {groups.map((group) => (
-          <div key={group.label}>
-            <p className="sticky top-0 z-10 border-b border-line-subtle bg-surface-sunken px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-              {group.label}
+          <div key={group.feeling.id} data-feeling-group={group.feeling.id}>
+            <p
+              className="sticky top-0 z-10 border-b border-line-subtle bg-surface-sunken px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted"
+              title={group.feeling.blurb}
+            >
+              {group.feeling.label}
             </p>
             {group.items.map((p) => {
               const active = p.name === selectedProgressionName;
@@ -305,7 +450,11 @@ export default function ProgressionsTool() {
                     {p.pattern}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium text-ink-primary">{p.name}</span>
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-medium text-ink-primary">{p.name}</span>
+                      <EnergyMeter energy={p.energy} />
+                    </span>
+                    <span className="block text-[11px] leading-snug text-ink-muted">{p.style}</span>
                     {/* Short-form songwriting themes this progression suits —
                         craft judgment, not research; see THEME_TAGS. Only the
                         "Most Popular" shortlist carries these. */}
@@ -325,16 +474,24 @@ export default function ProgressionsTool() {
       <div className="flex min-h-0 flex-1 flex-col gap-4 md:overflow-y-auto">
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
           <div className="flex flex-col gap-1">
-            <p className="text-sm font-semibold text-ink-primary">{selectedProgressionDef.name}</p>
+            <p className="text-sm font-semibold text-ink-primary" data-testid="progression-name">
+              {selectedProgressionDef.name}
+            </p>
+            <p className="flex flex-wrap items-center gap-x-2 text-xs text-ink-muted" data-testid="progression-meta">
+              <span>{feelingById(selectedProgressionDef.feeling).label}</span>
+              <span aria-hidden>·</span>
+              <span className="inline-flex items-center gap-1">
+                <EnergyMeter energy={selectedProgressionDef.energy} /> {ENERGY_LABEL[selectedProgressionDef.energy]} energy
+              </span>
+              <span aria-hidden>·</span>
+              <span>{selectedProgressionDef.style}</span>
+            </p>
             <p className="text-sm text-ink-muted">{selectedProgressionDef.description}</p>
-            {/* Genre + song examples — only the "Most Popular" shortlist
-                carries these; see the sourcing note above PROGRESSION_GROUPS. */}
-            {selectedProgressionDef.genre && (
+            {/* Song examples — only the popular shortlist carries these; see
+                the sourcing note in progressionCatalog.ts. Titles only. */}
+            {selectedProgressionDef.songs && selectedProgressionDef.songs.length > 0 && (
               <p className="text-xs text-ink-muted">
-                {selectedProgressionDef.genre}
-                {selectedProgressionDef.songs && selectedProgressionDef.songs.length > 0 && (
-                  <> — {selectedProgressionDef.songs.map((s) => `"${s}"`).join(", ")}</>
-                )}
+                Heard in {selectedProgressionDef.songs.map((s) => `"${s}"`).join(", ")}
               </p>
             )}
             <p
@@ -388,10 +545,13 @@ export default function ProgressionsTool() {
   return (
     <GuitarToolView
       title="Chord Progressions"
-      tooltip="Progressions grouped by genre and by feeling, in your key. A minor Chord Type shows minor-key progressions and a major one shows major-key progressions. Each chord card has its own Chord Type and Position dropdowns, so you can build the progression chord by chord; they start from the settings."
+      tooltip="Progressions grouped by feeling, each with an energy level and the style it evokes, in your key. Pick a feeling and an energy to narrow the list. A minor Chord Type shows minor-key progressions and a major one shows major-key progressions. Each chord card has its own Chord Type and Position dropdowns, so you can build the progression chord by chord; they start from the settings."
     >
       {/* A fixed height so the list and the chords scroll side by side. */}
-      <div className="md:h-[calc(100dvh-12rem)]">{progressionContent}</div>
+      <div className="flex flex-col gap-4 md:h-[calc(100dvh-12rem)]">
+        {filterBar}
+        {progressionContent}
+      </div>
     </GuitarToolView>
   );
 }

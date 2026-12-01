@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  PROGRESSION_GROUPS,
   filterGroupsByKeyMode,
   keyModeForChordType,
   noteAtDegree,
@@ -8,9 +7,9 @@ import {
   progressionChordType,
   progressionKeyMode,
 } from "./chordProgressions";
+import { PROGRESSIONS, PROGRESSION_GROUPS } from "./progressionCatalog";
 
-const all = PROGRESSION_GROUPS.flatMap((g) => g.items);
-const genres = PROGRESSION_GROUPS.filter((g) => g.label.startsWith("Genre"));
+const all = PROGRESSIONS;
 
 describe("progression catalog", () => {
   it("has unique names, since a progression is selected by name", () => {
@@ -25,11 +24,9 @@ describe("progression catalog", () => {
     }
   });
 
-  it("covers the requested genres", () => {
-    const labels = genres.map((g) => g.label);
-    for (const g of ["Pop", "Rock", "Pop Punk", "Punk", "Folk", "Country"]) {
-      expect(labels).toContain(`Genre · ${g}`);
-    }
+  it("still covers the requested genres, now as styles filed under feelings", () => {
+    const styles = new Set(all.map((p) => p.style));
+    for (const g of ["Pop", "Rock", "Pop Punk", "Punk", "Folk", "Country"]) expect(styles).toContain(g);
   });
 });
 
