@@ -16,6 +16,7 @@ const TITLES: Record<string, string> = {
   "/fretboard-explorer":                  "Fretboard Explorer | iCodeForBananas",
   "/login":                               "Sign In | iCodeForBananas",
   "/register":                            "Create Account | iCodeForBananas",
+  "/reset-password":                      "Reset Password | iCodeForBananas",
   "/inversion-picker":                     "Inversion Picker | iCodeForBananas",
   "/settings":                            "Settings | iCodeForBananas",
   "/songwriter":                          "Songwriter | iCodeForBananas",

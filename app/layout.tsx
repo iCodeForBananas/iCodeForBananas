@@ -13,6 +13,7 @@ import Header from "./components/Header";
 import MusicFavoritesBar from "./components/MusicFavoritesBar";
 import PathnameTitleSync from "./components/PathnameTitleSync";
 import CopyPageHandler from "./components/CopyPageHandler";
+import AuthLinkHandler from "./components/AuthLinkHandler";
 import InstallPrompt from "./components/InstallPrompt";
 import UpdateAvailable from "./components/UpdateAvailable";
 import ToolEngagement from "./components/ToolEngagement";
@@ -145,6 +146,7 @@ export default function RootLayout({
         <SpeedInsights />
         <PathnameTitleSync />
         <CopyPageHandler />
+        <AuthLinkHandler />
         <ToolEngagement />
       </body>
     </html>

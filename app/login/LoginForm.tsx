@@ -87,6 +87,11 @@ export default function LoginForm() {
             {loading ? "Signing in…" : "Sign In"}
           </Button>
         </form>
+        <p className='mt-4 text-center text-13 text-ink-muted'>
+          <Link href='/reset-password' className='underline hover:text-ink-primary'>
+            Forgot your password?
+          </Link>
+        </p>
         <p className='mt-5 text-center text-13 text-ink-muted'>
           New here?{" "}
           <Link href='/register' className='underline hover:text-ink-primary'>
