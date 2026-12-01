@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState, use } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import { createClient } from "@/utils/supabase/client";
 import { useAuth } from "@/app/hooks/useAuth";
 import { Pencil, Plus } from "lucide-react";
@@ -20,7 +21,6 @@ import {
 import { cacheSheet, getCachedSheet } from "../../offlineCache";
 import { goTo } from "../../offlineNav";
 import { useCommands } from "@/app/components/ui/command-palette";
-import { PerformanceView } from "../../PerformanceView";
 import { SongTakes } from "../../SongTakes";
 import { sheetToSong } from "../../song";
 import InlineLineInput from "../../InlineLineInput";
@@ -56,7 +56,7 @@ import TopBar from "../../TopBar";
 import { useAutoFit } from "../../useAutoFit";
 import { readPanelOpen, writePanelOpen } from "../../panelStorage";
 import { track } from "@/app/lib/analytics";
-import PreviewSidebar, {
+import {
   MIN_SCALE,
   MAX_SCALE,
   MIN_COLUMN_COUNT,
@@ -65,7 +65,14 @@ import PreviewSidebar, {
   MIN_COLUMN_WIDTH_VW,
   MAX_COLUMN_WIDTH_VW,
   DEFAULT_COLUMN_WIDTH_VW,
-} from "../../PreviewSidebar";
+} from "../../previewLayout";
+
+// Loaded when first opened rather than with the song: the drums panel carries
+// the whole kit editor and WAV export, and most visits just read the song.
+const PreviewSidebar = dynamic(() => import("../../PreviewSidebar"), { ssr: false });
+const PerformanceView = dynamic(() => import("../../PerformanceView").then((m) => m.PerformanceView), {
+  ssr: false,
+});
 
 /** Nothing sounding. Hoisted so the memo below keeps one identity for it. */
 const NO_LAYERS: ReadonlySet<string> = new Set<string>();
@@ -1164,7 +1171,8 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
 
   // The reference's "drums" panel — now the kit's actual pattern grid,
   // tempo and volume, inlined directly rather than a dialog's summary row.
-  const drumsPanel = (
+  // Only mounted while open, so its code is fetched the first time it is.
+  const drumsPanel = drumsOpen && (
     <PreviewSidebar
       open={drumsOpen}
       // Only ever called with false — the backdrop click that dismisses the

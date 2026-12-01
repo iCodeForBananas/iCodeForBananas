@@ -27,17 +27,14 @@ import DrumControls, { KitPresetSelect } from "./DrumEditor";
 import { ControlRow, RowButton } from "./SidebarRows";
 import styles from "./songwriter.module.css";
 
-export const MIN_SCALE = 70;
-export const MAX_SCALE = 160;
+import {
+  MIN_COLUMN_COUNT,
+  MAX_COLUMN_COUNT,
+  MIN_COLUMN_WIDTH_VW,
+  MAX_COLUMN_WIDTH_VW,
+} from "./previewLayout";
 
-export const MIN_COLUMN_COUNT = 1;
-export const MAX_COLUMN_COUNT = 4;
-export const DEFAULT_COLUMN_COUNT = 2;
-
-export const MIN_COLUMN_WIDTH_VW = 15;
-export const MAX_COLUMN_WIDTH_VW = 50;
 const COLUMN_WIDTH_VW_STEP = 5;
-export const DEFAULT_COLUMN_WIDTH_VW = 30;
 
 /** A square −/+ step button beside a value — the app's own extra controls, not reference ones. */
 function StepButton(props: ButtonProps) {
