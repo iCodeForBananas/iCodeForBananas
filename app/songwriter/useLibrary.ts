@@ -82,20 +82,7 @@ export function useLeadSheetLibrary() {
 
   async function createSheet(): Promise<string | null> {
     if (!user) return null;
-    const { data } = await getSb()
-      .from("lead_sheets")
-      .insert({
-        user_id: user.id,
-        title: "Untitled",
-        key: "",
-        tempo: null,
-        general_notes: "",
-        sections: [makeSection("verse")],
-      })
-      .select()
-      .single();
-    if (data?.id) track("song_create");
-    return data?.id ?? null;
+    return insertSheet(user.id);
   }
 
   async function setVisibility(sheet: LeadSheet, visibility: Visibility) {
@@ -151,4 +138,32 @@ export function useLeadSheetLibrary() {
     toggleFavorite,
     deleteSheet,
   };
+}
+
+/**
+ * Add a song to a user's library and return its id. Blank by default; the
+ * progressions tool passes a title, key and first verse.
+ */
+export async function insertSheet(
+  userId: string,
+  init: Partial<Pick<LeadSheet, "title" | "key" | "general_notes" | "sections">> = {},
+  source = "library"
+): Promise<string | null> {
+  const sb = createClient();
+  if (!sb) return null;
+  const { data } = await sb
+    .from("lead_sheets")
+    .insert({
+      user_id: userId,
+      title: "Untitled",
+      key: "",
+      tempo: null,
+      general_notes: "",
+      sections: [makeSection("verse")],
+      ...init,
+    })
+    .select("id")
+    .single();
+  if (data?.id) track("song_create", { source });
+  return data?.id ?? null;
 }

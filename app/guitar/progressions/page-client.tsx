@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { FilePlus } from "lucide-react";
 import { Select } from "@radix-ui/themes";
 import {
   keyModeForChordType,
@@ -34,6 +36,9 @@ import { Bento } from "@/app/components/ui/bento";
 import { Button } from "@/app/components/ui/button";
 import ChordDiagram from "@/app/components/ChordDiagram";
 import GuitarToolView from "../GuitarToolView";
+import { useAuth } from "@/app/hooks/useAuth";
+import { insertSheet } from "@/app/songwriter/useLibrary";
+import { songFromProgression } from "@/app/songwriter/fromProgression";
 import { ordinal } from "../GuitarSettingsPanel";
 
 /**
@@ -317,6 +322,37 @@ export default function ProgressionsTool() {
 
   const hasPicks = Object.keys(picks).length > 0;
 
+  // Start a song from what is on screen: this key, these chords as picked.
+  const { user } = useAuth();
+  const router = useRouter();
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const startSong = async () => {
+    if (!user) {
+      router.push(`/login?returnTo=${encodeURIComponent("/guitar/progressions")}`);
+      return;
+    }
+    setSending(true);
+    setSendError(null);
+    const id = await insertSheet(
+      user.id,
+      songFromProgression({
+        name: selectedProgressionDef.name,
+        pattern: selectedProgressionDef.pattern,
+        rootNote: selectedNote,
+        minor: keyMode === "minor",
+        chords: chords.map((c) => ({ note: c.note, type: c.type, power: c.isPower })),
+      }),
+      "progressions"
+    ).catch(() => null);
+    if (id) {
+      router.push(`/songwriter/${id}/edit`);
+    } else {
+      setSending(false);
+      setSendError("Could not create the song. Try again.");
+    }
+  };
+
   const filtered = feeling !== null || energy !== null || query.trim() !== "";
   const clearFilters = () => {
     setFeeling(null);
@@ -503,6 +539,21 @@ export default function ProgressionsTool() {
           </div>
 
           <div className="flex shrink-0 flex-col items-start gap-2">
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={startSong}
+              disabled={sending}
+              title={user ? "Start a new song with these chords" : "Sign in to save songs"}
+            >
+              <FilePlus className="h-4 w-4" />
+              {sending ? "Creating song…" : "Use in Songwriter"}
+            </Button>
+            {sendError && (
+              <p className="text-xs text-danger" role="alert">
+                {sendError}
+              </p>
+            )}
             <p className="max-w-[260px] text-xs text-ink-muted">
               Pick a type and position on each chord to build your own version. They start from Chord Type and
               Position in settings.
