@@ -13,7 +13,7 @@ export default function ScaleToolView() {
       title="Scales"
       tooltip="Every note of a scale laid out across all six strings and every fret. Pick a CAGED shape to narrow it to one position. The scale is built on the Root Note in Settings."
     >
-      <ScaleTool rootKey={flatToSharp[rootNote] ?? rootNote} tuning={tuning.notes} />
+      <ScaleTool rootKey={flatToSharp[rootNote] ?? rootNote} tuning={tuning.notes} tuningMidi={tuning.midi} />
     </GuitarToolView>
   );
 }

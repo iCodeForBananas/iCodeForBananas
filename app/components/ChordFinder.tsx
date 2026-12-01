@@ -6,6 +6,8 @@ import { Button } from "@/app/components/ui/button";
 import { Badge, Card, Text } from "@radix-ui/themes";
 import { Bento } from "@/app/components/ui/bento";
 import { allNotes, getNoteAt, generateChordsAndScales, defaultTuning } from "../lib/music";
+import { strum } from "@/app/lib/strum";
+import { STANDARD_TUNING } from "@/app/lib/tunings";
 
 interface ChordMatch {
   name: string;
@@ -62,7 +64,8 @@ function identifyChords(selectedNotes: string[]): ChordMatch[] {
 export default function ChordFinder({
   rootNote,
   tuning = defaultTuning,
-}: { rootNote?: string; tuning?: string[] } = {}) {
+  tuningMidi = STANDARD_TUNING.midi,
+}: { rootNote?: string; tuning?: string[]; /** The open strings' pitches, so a tapped note can sound. */ tuningMidi?: number[] } = {}) {
   const totalFrets = 12;
 
   // Set of "stringIndex-fret" keys that are currently selected
@@ -73,6 +76,8 @@ export default function ChordFinder({
 
   const handleNoteClick = (stringIndex: number, fret: number) => {
     const key = `${stringIndex}-${fret}`;
+    // Hear the note as it goes on; taking one off is silent.
+    if (!selectedPositions.has(key) && tuningMidi[stringIndex] !== undefined) strum([tuningMidi[stringIndex] + fret]);
     setSelectedPositions((prev) => {
       const next = new Set(prev);
       if (next.has(key)) {

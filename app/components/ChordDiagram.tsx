@@ -3,6 +3,7 @@
 import { sharpNotes, flatNotes, type ChordShape } from "../lib/chordShapes";
 import { useFavoriteChords, type FavoriteChord } from "../lib/FavoriteChordsContext";
 import { STANDARD_TUNING, type GuitarTuning } from "../lib/tunings";
+import { strum } from "@/app/lib/strum";
 
 interface ChordDiagramProps {
   shape: ChordShape;
@@ -51,6 +52,16 @@ export default function ChordDiagram({
     const chord: FavoriteChord = { id, label: label || "Chord", shape, tuningId: tuning.id };
     toggle(chord);
   };
+
+  // Where the diagram plays (onPlay), a dot sounds its own note and the rest of
+  // the diagram strums the chord.
+  const playNote = (string: number, fret: number) =>
+    onPlay
+      ? (e: React.MouseEvent) => {
+          e.stopPropagation();
+          strum([tuning.midi[string] + fret]);
+        }
+      : undefined;
 
   const playedFrets = shape.frets.filter((f) => f > 0);
   const minFret = playedFrets.length > 0 ? Math.min(...playedFrets) : 1;
@@ -150,6 +161,7 @@ export default function ChordDiagram({
               <div
                 key={si}
                 className="absolute rounded-full flex items-center justify-center font-bold"
+                onClick={playNote(si, fretNum)}
                 title={`Play the ${stringNames[si]} open (no frets pressed) — sounds the note ${note}`}
                 style={{ left: `${si * stringSpacing + 10 - dotSize / 2}px`, top: `${20 - dotSize - 2}px`, width: `${dotSize}px`, height: `${dotSize}px`, fontSize: "9px", zIndex: 2, backgroundColor: dotColor, border: `2px solid ${dotColor}`, color: "var(--ds-color-text-on-primary)" }}
               >
@@ -162,6 +174,7 @@ export default function ChordDiagram({
             <div
               key={si}
               className="absolute rounded-full flex items-center justify-center font-bold"
+              onClick={playNote(si, fretNum)}
               title={`Press the ${stringNames[si]} at fret ${fretNum} — plays the note ${note}`}
               style={{ left: `${si * stringSpacing + 10 - dotSize / 2}px`, top: `${20 + displayPos * fretSpacing + fretSpacing / 2 - dotSize / 2}px`, width: `${dotSize}px`, height: `${dotSize}px`, fontSize: "9px", zIndex: 2, backgroundColor: dotColor, color: "var(--ds-color-text-on-primary)" }}
             >

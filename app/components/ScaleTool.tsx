@@ -5,6 +5,8 @@ import { Select, Slider } from "@radix-ui/themes";
 import { Button } from "@/app/components/ui/button";
 import { Bento } from "@/app/components/ui/bento";
 import { allNotes, getNoteAt } from "@/app/lib/music";
+import { strum } from "@/app/lib/strum";
+import { STANDARD_TUNING } from "@/app/lib/tunings";
 import {
   CAGED_ORDER,
   CAGED_BLURB,
@@ -97,7 +99,16 @@ function lsGet(key: string, fallback: string): string {
  * every panel — the scale has no root or tuning of its own to fall out of step
  * with the chords.
  */
-export default function ScaleTool({ rootKey, tuning }: { rootKey: string; tuning: string[] }) {
+export default function ScaleTool({
+  rootKey,
+  tuning,
+  tuningMidi = STANDARD_TUNING.midi,
+}: {
+  rootKey: string;
+  tuning: string[];
+  /** The open strings' pitches, so a tapped note can sound. */
+  tuningMidi?: number[];
+}) {
   const [scaleType,  setScaleType]  = useState(() => lsGet("st-scale",  "Major"));
   const [numFrets,   setNumFrets]   = useState(() => parseInt(lsGet("st-frets", "15")));
   const [shapeKey,   setShapeKey]   = useState(() => lsGet("st-caged", "all"));
@@ -347,8 +358,13 @@ export default function ScaleTool({ rootKey, tuning }: { rootKey: string; tuning
                 : `Scale note — ${note}${where}${posLabel}`;
 
               return (
-                <g key={`${s}-${col}`} opacity={shown ? 1 : 0.45}>
-                  <title>{dotLabel}</title>
+                <g
+                  key={`${s}-${col}`}
+                  opacity={shown ? 1 : 0.45}
+                  onClick={() => tuningMidi[s] !== undefined && strum([tuningMidi[s] + col])}
+                  style={{ cursor: "pointer" }}
+                >
+                  <title>{dotLabel}. Tap to hear it.</title>
                   {inChord && (
                     <circle
                       cx={cx(col)} cy={cy(s)} r={DR + 4}
