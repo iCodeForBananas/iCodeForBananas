@@ -47,13 +47,42 @@ interface State {
 /** What the server renders, and what the client hydrates against. */
 const SERVER_STATE: State = { settings: DEFAULTS, ready: false };
 
-let state = SERVER_STATE;
+/**
+ * A synchronous copy of the settings in localStorage. IndexedDB can only be
+ * read asynchronously, so without this every guitar tool drew nothing until
+ * that read came back; with it, a returning visitor's settings are known the
+ * moment the page's script runs. IndexedDB stays the record and is still read
+ * on start, in case the copy is missing or stale.
+ */
+const MIRROR_KEY = "guitar-settings";
+
+function readMirror(): GuitarSettings | null {
+  try {
+    const raw = typeof window === "undefined" ? null : localStorage.getItem(MIRROR_KEY);
+    return raw ? { ...DEFAULTS, ...(JSON.parse(raw) as Partial<GuitarSettings>) } : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeMirror(settings: GuitarSettings): void {
+  try {
+    localStorage.setItem(MIRROR_KEY, JSON.stringify(settings));
+  } catch {
+    // Storage blocked or full: IndexedDB still has them.
+  }
+}
+
+const mirrored = readMirror();
+let state: State = mirrored ? { settings: mirrored, ready: true } : SERVER_STATE;
 let started = false;
 let database: Promise<IDBPDatabase> | null = null;
 let otherTabs: BroadcastChannel | null = null;
 const listeners = new Set<() => void>();
 
 function publish(settings: GuitarSettings): void {
+  // Same values as already shown: keep the object, so nothing re-renders.
+  if (state.ready && JSON.stringify(state.settings) === JSON.stringify(settings)) return;
   state = { settings, ready: true };
   for (const listener of listeners) listener();
 }
@@ -71,7 +100,9 @@ async function loadSaved(): Promise<void> {
   try {
     const db = await openDatabase();
     const saved: Partial<GuitarSettings> | undefined = await db.get(STORE, RECORD_KEY);
-    publish({ ...DEFAULTS, ...saved });
+    const settings = { ...DEFAULTS, ...saved };
+    writeMirror(settings);
+    publish(settings);
   } catch {
     publish(DEFAULTS);
   }
@@ -95,6 +126,7 @@ function subscribe(onChange: () => void): () => void {
 /** Change some settings, everywhere, and save them. */
 export function updateGuitarSettings(patch: Partial<GuitarSettings>): void {
   const settings = { ...state.settings, ...patch };
+  writeMirror(settings);
   publish(settings);
   otherTabs?.postMessage(settings);
   openDatabase()
