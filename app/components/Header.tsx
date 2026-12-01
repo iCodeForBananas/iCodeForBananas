@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DropdownMenu } from "@radix-ui/themes";
-import { ChevronDown, LogIn, LogOut, Menu, X } from "lucide-react";
+import { ChevronDown, LogIn, LogOut, Menu, UserPlus, X } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { useAuth } from "@/app/hooks/useAuth";
 import { cn } from "@/app/lib/utils";
@@ -47,7 +47,7 @@ const focusRing =
  */
 export default function Header() {
   const pathname = usePathname();
-  const { user, signOut } = useAuth();
+  const { user, loading: authLoading, signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
 
   // Close the mobile panel whenever the page changes, back/forward included.
@@ -161,6 +161,17 @@ export default function Header() {
 
         <div className='ml-auto flex items-center gap-1'>
           <div className='hidden lg:block'>{authButton}</div>
+          {/* Signed out only, and not until auth has answered, so a signed-in
+              visitor never sees it flash. On every screen size: it is the one
+              thing a new visitor came to the corner for. */}
+          {!authLoading && !user && (
+            <Button asChild variant='primary' size='sm' className='ml-1'>
+              <Link href='/register' aria-current={pathname === "/register" ? "page" : undefined}>
+                <UserPlus className='h-4 w-4' />
+                Create account
+              </Link>
+            </Button>
+          )}
           <Button
             variant='ghost'
             size='icon'
