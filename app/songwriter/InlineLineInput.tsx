@@ -100,7 +100,9 @@ export default function InlineLineInput({
         autoComplete='off'
         enterKeyHint='next'
         // 16px floor: iOS zooms the page into any input set smaller than that.
-        className='leadsheet-doc min-w-0 flex-1 rounded-md border border-line-subtle bg-surface-sunken px-3 py-2 text-[max(1em,16px)] leading-normal text-ink-primary outline-none focus:border-primary-solid focus:ring-2 focus:ring-focus/40'
+        // No border or fill at rest: the input reads as the sheet itself, so
+        // the eye stays on the words. Only the line being typed in shows a ring.
+        className='leadsheet-doc min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-3 py-2 text-[max(1em,16px)] leading-normal text-ink-primary outline-none focus:ring-2 focus:ring-focus/40'
       />
       <Button
         type='button'
