@@ -28,7 +28,10 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  await supabase.auth.getUser();
+  // getClaims verifies the JWT locally against the project's cached signing
+  // keys, refreshing the session only when it has expired; getUser asked the
+  // Auth server on every request.
+  await supabase.auth.getClaims();
 
   return supabaseResponse;
 }

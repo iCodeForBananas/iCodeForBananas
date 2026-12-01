@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import RecorderContent from "./RecorderContent";
+import RecorderRoute from "./RecorderRoute";
 
 export const metadata: Metadata = {
   title: "Recorder",
@@ -12,11 +14,12 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function RecorderPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ song?: string | string[] }>;
-}) {
-  const { song } = await searchParams;
-  return <RecorderContent songId={typeof song === "string" && song ? song : undefined} />;
+// The ?song= is read in the browser (see RecorderRoute), so the page itself
+// stays static and is served from the CDN.
+export default function RecorderPage() {
+  return (
+    <Suspense fallback={<RecorderContent />}>
+      <RecorderRoute />
+    </Suspense>
+  );
 }

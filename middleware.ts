@@ -5,12 +5,12 @@ export async function middleware(request: NextRequest) {
   return await updateSession(request);
 }
 
+/**
+ * Only the routes that read the session on the server. Every other page talks
+ * to Supabase from the browser, whose client refreshes its own session, so
+ * sending them through here only cost a server round trip per navigation and
+ * kept static pages from being served straight from the CDN.
+ */
 export const config = {
-  matcher: [
-    // Static PWA files are served as-is: refreshing a Supabase session on the
-    // service worker or the manifest costs a round trip and buys nothing. The
-    // same goes for the backtester's CSVs in public/data, which the worker
-    // fetches by the dozen per run.
-    "/((?!_next/static|_next/image|favicon.ico|sw.js|manifest.json|offline.html|data/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
-  ],
+  matcher: ["/auth/:path*", "/api/strategy-deployments/:path*", "/trading-leaderboard/:path*"],
 };
