@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Callout, Select, Switch, Text, TextField } from "@radix-ui/themes";
 import Link from "next/link";
-import { Download, Mic, Pencil, Trash2 } from "lucide-react";
+import { Download, Mic, Minus, Pencil, Plus, Trash2 } from "lucide-react";
 import BentoPageLayout from "@/app/components/BentoPageLayout";
 import { Bento } from "@/app/components/ui/bento";
 import { Button } from "@/app/components/ui/button";
@@ -12,6 +12,8 @@ import { cn } from "@/app/lib/utils";
 import { BIT_DEPTHS, type BitDepth, concatChunks, encodeWav, formatDuration, meterPosition, safeFileName } from "./wav";
 import { deleteTake, listTakes, saveTake, takeFileExtension, type Take, type TakeFile } from "./takesStore";
 import { LyricsPanel, SongBar, useRecordingSong } from "./SongPanel";
+import { startClick } from "./clickTrack";
+import { MAX_BPM, MIN_BPM, clampBpm } from "@/app/songwriter/Tempo";
 
 /**
  * A two-input recorder for a USB interface like the Scarlett 2i2: pick the
@@ -37,9 +39,14 @@ interface Settings {
   bitDepth: BitDepth;
   split: boolean;
   armed: [boolean, boolean];
+  /** Play a click through the output while a take records. */
+  click: boolean;
+  clickBpm: number;
+  /** 0 to 1. */
+  clickVolume: number;
 }
 
-const DEFAULT_SETTINGS: Settings = { bitDepth: 24, split: false, armed: [true, true] };
+const DEFAULT_SETTINGS: Settings = { bitDepth: 24, split: false, armed: [true, true], click: false, clickBpm: 120, clickVolume: 0.6 };
 
 function loadSettings(): Settings {
   try {
@@ -464,6 +471,35 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
   const connected = status === "ready" || status === "recording";
   const noneArmed = !settings.armed.some(Boolean);
 
+  // The click. Its tempo is the song's until it is changed here; after that
+  // (and with no song) it is whatever was last set.
+  const songTempo = songState?.status === "ready" ? songState.sheet.tempo : null;
+  const [bpmTouched, setBpmTouched] = useState(false);
+  const clickBpm = clampBpm(!bpmTouched && songTempo ? songTempo : settings.clickBpm);
+  const setClickBpm = (next: number) => {
+    setBpmTouched(true);
+    update({ clickBpm: clampBpm(next) });
+  };
+  const [testingClick, setTestingClick] = useState(false);
+  const [beat, setBeat] = useState<number | null>(null);
+  const clickLive = useRef({ bpm: clickBpm, volume: settings.clickVolume });
+  useEffect(() => {
+    clickLive.current = { bpm: clickBpm, volume: settings.clickVolume };
+  }, [clickBpm, settings.clickVolume]);
+  const clicking = (isRecording && settings.click) || (testingClick && !isRecording);
+  useEffect(() => {
+    if (!clicking) return;
+    const stopClick = startClick(
+      () => clickLive.current.bpm,
+      () => clickLive.current.volume,
+      (b) => setBeat(b.index % 4)
+    );
+    return () => {
+      stopClick();
+      setBeat(null);
+    };
+  }, [clicking]);
+
   return (
     <BentoPageLayout title='Recorder' maxWidth={songId ? "max-w-7xl w-full" : "max-w-4xl w-full"}>
       {songId && songState && (
@@ -673,6 +709,63 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
                 </Select.Content>
               </Select.Root>
             </div>
+          </div>
+          <div className='flex flex-wrap items-center gap-x-4 gap-y-3 pt-4 mt-4 border-t border-line-subtle' data-testid='click-track'>
+            <Text as='label' size='2' className='flex items-center gap-2'>
+              <Switch checked={settings.click} onCheckedChange={(click) => update({ click })} />
+              Click track
+            </Text>
+            <div className='flex items-center gap-1' role='group' aria-label='Click tempo'>
+              <Button size='icon-lg' variant='secondary' onClick={() => setClickBpm(clickBpm - 1)} disabled={clickBpm <= MIN_BPM} aria-label='Slower'>
+                <Minus size={16} />
+              </Button>
+              <TextField.Root
+                type='number'
+                inputMode='numeric'
+                min={MIN_BPM}
+                max={MAX_BPM}
+                value={clickBpm}
+                onChange={(e) => e.target.value && setClickBpm(Number(e.target.value))}
+                aria-label='Beats per minute'
+                className='w-20 text-center tabular-nums'
+                size='3'
+              />
+              <Button size='icon-lg' variant='secondary' onClick={() => setClickBpm(clickBpm + 1)} disabled={clickBpm >= MAX_BPM} aria-label='Faster'>
+                <Plus size={16} />
+              </Button>
+              <Text size='2' className='ml-1 text-ink-muted'>
+                BPM{!bpmTouched && songTempo ? " · from the song" : ""}
+              </Text>
+            </div>
+            <label className='flex items-center gap-2 text-sm text-ink-muted'>
+              Volume
+              <input
+                type='range'
+                min={0}
+                max={1}
+                step={0.05}
+                value={settings.clickVolume}
+                onChange={(e) => update({ clickVolume: Number(e.target.value) })}
+                aria-label='Click volume'
+                className='w-24 accent-[var(--ds-color-primary-solid)]'
+              />
+            </label>
+            <div className='flex items-center gap-2 sm:ml-auto'>
+              <span className='flex gap-1' aria-hidden>
+                {[0, 1, 2, 3].map((i) => (
+                  <span
+                    key={i}
+                    className={cn("h-2.5 w-2.5 rounded-full", beat === i ? (i === 0 ? "bg-danger" : "bg-primary-solid") : "bg-surface-sunken")}
+                  />
+                ))}
+              </span>
+              <ToggleButton pressed={testingClick && !isRecording} onClick={() => setTestingClick((t) => !t)} disabled={isRecording} size='lg'>
+                {testingClick && !isRecording ? "Stop click" : "Test click"}
+              </ToggleButton>
+            </div>
+            <Text size='1' className='w-full text-ink-muted'>
+              Plays through your output while a take records, accenting beat one. Wear headphones, or the microphones will record it too.
+            </Text>
           </div>
         </Bento>
 
