@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Callout, Select, Switch, Text, TextField } from "@radix-ui/themes";
-import { Download, Mic, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { Download, Mic, Pencil, Trash2 } from "lucide-react";
 import BentoPageLayout from "@/app/components/BentoPageLayout";
 import { Bento } from "@/app/components/ui/bento";
 import { Button } from "@/app/components/ui/button";
@@ -10,6 +11,7 @@ import { ToggleButton } from "@/app/components/ui/toggle-button";
 import { cn } from "@/app/lib/utils";
 import { BIT_DEPTHS, type BitDepth, concatChunks, encodeWav, formatDuration, meterPosition, safeFileName } from "./wav";
 import { deleteTake, listTakes, saveTake, type Take, type TakeFile } from "./takesStore";
+import { LyricsPanel, SongBar, useRecordingSong } from "./SongPanel";
 
 /**
  * A two-input recorder for a USB interface like the Scarlett 2i2: pick the
@@ -122,7 +124,14 @@ interface Graph {
 
 type Status = "idle" | "opening" | "ready" | "recording" | "error";
 
-export default function RecorderContent() {
+/**
+ * With a songId (from Songwriter's Record button) the song's lyrics sit beside
+ * the controls, takes are named after it, and its editor is one tap away.
+ */
+export default function RecorderContent({ songId }: { songId?: string } = {}) {
+  const songState = useRecordingSong(songId);
+  const songTitle = songState?.status === "ready" ? songState.sheet.title || "Untitled" : null;
+  const [lastTake, setLastTake] = useState<string | null>(null);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [status, setStatus] = useState<Status>("idle");
@@ -406,19 +415,21 @@ export default function RecorderContent() {
       const now = new Date();
       const take: Take = {
         id: crypto.randomUUID(),
-        name: `Take ${takeCount.current + 1} ${now.toLocaleDateString(undefined, { month: "short", day: "numeric" })} ${now.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`,
+        name: `${songTitle ? `${songTitle} · ` : ""}Take ${takeCount.current + 1} ${now.toLocaleDateString(undefined, { month: "short", day: "numeric" })} ${now.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`,
         createdAt: now.getTime(),
         durationSec: l.length / rate,
         sampleRate: rate,
         bitDepth,
         files,
+        ...(songId ? { songId } : {}),
       };
       void saveTake(take);
       setTakes((prev) => [take, ...prev]);
+      setLastTake(take.name);
       setStatus("ready");
     };
     g.node.port.postMessage("stop");
-  }, [settings]);
+  }, [settings, songId, songTitle]);
 
   // Space bar starts and stops, unless you're typing.
   useEffect(() => {
@@ -454,8 +465,17 @@ export default function RecorderContent() {
   const noneArmed = !settings.armed.some(Boolean);
 
   return (
-    <BentoPageLayout title='Recorder' maxWidth='max-w-4xl w-full'>
-      <div className='flex flex-col gap-4 px-4 pb-8 sm:px-6'>
+    <BentoPageLayout title='Recorder' maxWidth={songId ? "max-w-7xl w-full" : "max-w-4xl w-full"}>
+      {songId && songState && (
+        <div className='px-4 pb-4 sm:px-6'>
+          <SongBar songId={songId} state={songState} />
+        </div>
+      )}
+      {/* With a song, two columns on a wide screen: the controls on the left,
+          the lyrics on the right for the whole page. Narrower, the lyrics come
+          straight after the record button. */}
+      <div className={songId ? "grid gap-4 px-4 pb-8 sm:px-6 lg:grid-cols-2 lg:items-start" : "flex flex-col gap-4 px-4 pb-8 sm:px-6"}>
+        <div className={songId ? "order-4 lg:order-none lg:col-start-1" : undefined}>
         <Bento title='Input'>
           {!connected && status !== "opening" ? (
             <div className='flex flex-col items-start gap-3'>
@@ -508,6 +528,9 @@ export default function RecorderContent() {
           )}
         </Bento>
 
+        </div>
+
+        <div className={songId ? "order-5 lg:order-none lg:col-start-1" : undefined}>
         <Bento title='Levels'>
           <div className='flex flex-col gap-4'>
             {([0, 1] as const).map((ch) => (
@@ -573,8 +596,16 @@ export default function RecorderContent() {
           </div>
         </Bento>
 
+        </div>
+
+        <div className={songId ? "order-1 lg:order-none lg:col-start-1" : undefined}>
         <Bento title='Record'>
           <div className='flex flex-col items-center gap-4 py-2'>
+            {songId && !connected && status !== "opening" && (
+              <Button variant='primary' size='lg' onClick={() => void open()}>
+                <Mic size={16} /> Connect audio interface
+              </Button>
+            )}
             <button
               type='button'
               onClick={() => (isRecording ? stop() : void start())}
@@ -596,6 +627,20 @@ export default function RecorderContent() {
                   ? "Recording. Space or the button stops."
                   : `Space or the button starts. ${settings.armed[0] && settings.armed[1] ? (settings.split ? "Each input gets its own mono file." : "Input 1 goes left, Input 2 right, in one stereo file.") : `Input ${settings.armed[0] ? 1 : 2} records to a mono file.`}`}
             </Text>
+            {songId && lastTake && !isRecording && (
+              <div
+                className='flex w-full flex-wrap items-center justify-center gap-3 rounded-md bg-surface-sunken px-4 py-3'
+                role='status'
+                data-testid='take-saved'
+              >
+                <Text size='2'>Saved &ldquo;{lastTake}&rdquo;.</Text>
+                <Button asChild variant='primary' size='lg'>
+                  <Link href={`/songwriter/${songId}/edit`}>
+                    <Pencil size={16} /> Edit song
+                  </Link>
+                </Button>
+              </div>
+            )}
           </div>
           <div className='flex flex-col gap-3 pt-4 mt-2 border-t border-line-subtle sm:flex-row sm:items-center sm:justify-between'>
             <Text as='label' size='2' className='flex items-center gap-2'>
@@ -620,6 +665,15 @@ export default function RecorderContent() {
           </div>
         </Bento>
 
+        </div>
+
+        {songState && (
+          <div className='order-2 lg:order-none lg:sticky lg:top-4 lg:col-start-2 lg:row-span-4 lg:row-start-1'>
+            <LyricsPanel state={songState} />
+          </div>
+        )}
+
+        <div className={songId ? "order-3 lg:order-none lg:col-start-1" : undefined}>
         <Bento title={`Takes${takes.length ? ` (${takes.length})` : ""}`}>
           {takes.length === 0 ? (
             <Text size='2' className='text-ink-muted'>
@@ -633,6 +687,7 @@ export default function RecorderContent() {
             </ul>
           )}
         </Bento>
+        </div>
       </div>
     </BentoPageLayout>
   );

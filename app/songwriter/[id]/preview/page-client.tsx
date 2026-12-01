@@ -1246,6 +1246,7 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
       onDrumsToggle={toggleDrums}
       drumsPlaying={kitPlaying}
       onBackToSongs={() => goTo(router, "/songwriter")}
+      recordHref={`/recorder?song=${id}`}
     />
   );
 

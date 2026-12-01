@@ -12,6 +12,11 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RecorderPage() {
-  return <RecorderContent />;
+export default async function RecorderPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ song?: string | string[] }>;
+}) {
+  const { song } = await searchParams;
+  return <RecorderContent songId={typeof song === "string" && song ? song : undefined} />;
 }

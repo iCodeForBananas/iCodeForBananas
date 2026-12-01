@@ -1,6 +1,7 @@
 "use client";
 
-import { AlignLeft, ArrowLeft, Drum, Eye, PencilLine } from "lucide-react";
+import Link from "next/link";
+import { AlignLeft, ArrowLeft, Drum, Eye, Mic, PencilLine } from "lucide-react";
 import { ToggleButton } from "@/app/components/ui/toggle-button";
 import { Button } from "@/app/components/ui/button";
 import styles from "./songwriter.module.css";
@@ -29,6 +30,7 @@ export default function TopBar({
   onDrumsToggle,
   drumsPlaying,
   onBackToSongs,
+  recordHref,
 }: {
   /** Left out where the page shows the title itself (the song view's sheet bar). */
   title?: string;
@@ -48,6 +50,8 @@ export default function TopBar({
    * and offline navigation works, while a modified click still opens a tab.
    */
   onBackToSongs?: () => void;
+  /** Opens the Recorder with this song's lyrics beside it. */
+  recordHref?: string;
 }) {
   return (
     <header className={styles.topbar}>
@@ -90,6 +94,15 @@ export default function TopBar({
       <div className={styles.spacer} />
 
       {rightSlot}
+
+      {recordHref && (
+        <Button asChild variant='secondary' size='lg'>
+          <Link href={recordHref} aria-label='Record this song' title='Record this song' data-testid='record-song'>
+            <Mic className='w-5 h-5' />
+            <span className={styles.hideSm}>Record</span>
+          </Link>
+        </Button>
+      )}
 
       {onDrumsToggle && (
         <ToggleButton size='lg' pressed={!!drumsOpen}

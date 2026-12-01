@@ -19,6 +19,8 @@ export interface Take {
   sampleRate: number;
   bitDepth: number;
   files: TakeFile[];
+  /** The Songwriter song this was recorded against, when there was one. */
+  songId?: string;
 }
 
 interface RecorderDB extends DBSchema {
