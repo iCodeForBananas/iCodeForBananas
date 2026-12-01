@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { createClient } from "@/utils/backend/client";
+import { createClient } from "@/utils/supabase/client";
 import { X, GitCompare, Clock } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 

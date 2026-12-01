@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { backendConfigured, getServerBackend, type BackendClient } from "@/utils/backend/server";
+import { createClient } from "@/utils/supabase/server";
 import type { DeploymentConfig } from "@/app/lib/deploymentDetails";
 import TradingLeaderboardContent from "./TradingLeaderboardContent";
 
@@ -29,12 +29,15 @@ interface ConfigRow {
   max_daily_loss_pct: number;
   drawdown_limit_pct: number;
   drawdown_pause_bars: number;
-  teardown_requested_at: string | null;
+  /** Missing until the 20261125 migration has run. */
+  teardown_requested_at?: string | null;
 }
 
-async function loadConfigs(backend: BackendClient): Promise<DeploymentConfig[]> {
+type Supabase = ReturnType<typeof createClient>;
+
+async function loadConfigs(supabase: Supabase): Promise<DeploymentConfig[]> {
   try {
-    const { data, error } = await backend.rpc("strategy_deployment_configs");
+    const { data, error } = await supabase.rpc("strategy_deployment_configs");
     if (error || !data) return [];
     const rows = data as ConfigRow[];
     return rows.map((r) => ({
@@ -54,8 +57,11 @@ async function loadConfigs(backend: BackendClient): Promise<DeploymentConfig[]> 
 }
 
 export default async function TradingLeaderboardPage() {
-  if (!backendConfigured()) return <TradingLeaderboardContent signedIn={false} />;
-  const { backend, user } = await getServerBackend(await cookies());
-  if (!user) return <TradingLeaderboardContent signedIn={false} />;
-  return <TradingLeaderboardContent signedIn deploymentConfigs={await loadConfigs(backend)} />;
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
+    return <TradingLeaderboardContent signedIn={false} />;
+  }
+  const supabase = createClient(await cookies());
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return <TradingLeaderboardContent signedIn={false} />;
+  return <TradingLeaderboardContent signedIn deploymentConfigs={await loadConfigs(supabase)} />;
 }

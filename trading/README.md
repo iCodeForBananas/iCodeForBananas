@@ -2,7 +2,7 @@
 
 One CDK stack, `TradierTrading`, that paper-trades strategies from
 `app/strategies` against the **Tradier sandbox**. Every strategy runs on one
-Lambda, `tradier-dispatcher`, from the list in the app's Amplify backend
+Lambda, `tradier-dispatcher`, from the list in Supabase
 (`public.strategy_deployments`): deploy one from the backtester, and it trades
 from its next bar. No CDK deploy.
 
@@ -19,7 +19,7 @@ strategy**. The dialog fills every setting from the run that produced the
 result (the same values the Lambda prompt would write), leaves blank anything
 the run can't tell (risk-based sizing, say) for you to fill in, and saves one
 row to `public.strategy_deployments`
-([`migrations/20261201000000_initial_schema.sql`](../migrations/20261201000000_initial_schema.sql)).
+([`supabase/migrations/20261123000000_strategy_deployments.sql`](../supabase/migrations/20261123000000_strategy_deployments.sql)).
 Manage them at `/strategy-deployments` or from a deployment's panel on the
 `/trading-leaderboard`: pause, resume, remove. Pausing leaves any position
 open. Removing closes it: the API turns the deployment off and sets
@@ -34,8 +34,8 @@ Teardown is part of the dispatcher, so it needs the stack deployed
 One Lambda in this stack, `tradier-dispatcher`
 ([`runtime/dispatch.ts`](runtime/dispatch.ts)), runs all of them. EventBridge
 Scheduler invokes it every 5 minutes, 09:00-16:55 ET on weekdays. Each tick it
-reads the enabled rows from the backend (through `strategy_deployments_to_run`,
-as service_role), keeps the ones a bar just became available
+reads the enabled rows from Supabase (through `strategy_deployments_to_run`,
+with the equity reporter's token), keeps the ones a bar just became available
 for (`isDue`: 15 minutes after an intraday bar's close, 16:30 ET for daily),
 and runs each through `runDeployment`, the same run the per-deployment
 Lambdas do, in parallel. It bundles every strategy in `app/strategies`, so
@@ -162,24 +162,22 @@ metrics.
 
 ## Live stats: the public page
 
-After each processed bar a Lambda also reports its equity to the backend, for the
+After each processed bar a Lambda also reports its equity to Supabase, for the
 public [`/trading-leaderboard`](../app/trading-leaderboard) page: every live deployment
 scaled to start at $10,000 on its first report, no AWS sign-in needed. The report
 runs after the state write, is capped at 4 seconds and is never fatal; a failure
 only adds `equityReported: false` and `equityReportError` to the run's log line.
 
-The Lambdas write through `report_trading_equity`, which only `service_role`
-may execute. They call it as `service_role` by signing with their own role
-([`runtime/backend-rpc.ts`](runtime/backend-rpc.ts)), which the stack allows
-`amplifygen3:Connect` on the production branch; the backend's URL and branch
-are `AMPLIFY_BACKEND_URL` and `AMPLIFY_BACKEND_BRANCH_ARN` in
-[`deployments.ts`](deployments.ts). There is no key, token or secret.
+The Lambdas write through `report_trading_equity`, which accepts only a token
+whose SHA-256 is in `trading_equity_reporters`. The token, the Supabase URL and
+the publishable key live in the secret `EQUITY_REPORTER_SECRET_NAME`, outside
+the stack (JSON `{"url": "...", "publishableKey": "...", "token": "..."}`).
 
 ### Fills
 
 Every fill is also appended to `public.trading_fills`
-([`migrations/20261201000000_initial_schema.sql`](../migrations/20261201000000_initial_schema.sql)),
-one row per Tradier order, through `report_trading_fill`, the same way.
+([`supabase/migrations/20261117000000_trading_fills.sql`](../supabase/migrations/20261117000000_trading_fills.sql)),
+one row per Tradier order, through `report_trading_fill` and the same token.
 A row has the order (side, shares, price, fill and placement times, the
 signal's reason), the P&L it realized, and the deployment's state right after
 it: position, realized P&L, trade counters, and equity with any rest of the

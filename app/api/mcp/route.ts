@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@aws-amplifygen3/backend-client-js";
-import { createServerAdmin } from "@aws-amplifygen3/auth-js/server";
-import { fromNodeProviderChain } from "@aws-sdk/credential-providers";
+import { createClient } from "@supabase/supabase-js";
 import type { EquityCurveRow } from "@/app/lib/tradingEquity";
 import { filterDeployments, tradingStats } from "@/app/lib/tradingStats";
 
@@ -18,9 +16,9 @@ const CORS_HEADERS = {
 // Public, read-only MCP server over the lead_sheets and workout_logs tables,
 // and the live trading equity snapshots (get_trading_stats).
 //
-// Reads as service_role, server-side only: an AWS SigV4 signature made with
-// the Amplify deployment's own role (amplifygen3:Connect), so there is no
-// secret key to keep or leak. This used to run on the anon key,
+// Uses the service role key, server-side only — never sent to a client,
+// never committed (SUPABASE_SERVICE_ROLE_KEY is in .gitignore'd .env* files
+// locally and set directly in Vercel). This used to run on the anon key,
 // which relied on each table's RLS letting an anonymous reader in. That
 // happened to work for workout_logs (its "Public read" policy is
 // `USING (true)`) and silently failed for lead_sheets (every row is
@@ -37,40 +35,18 @@ const CORS_HEADERS = {
 // A remote MCP client has no login of its own to carry a user's session, so
 // "authenticate as the user" isn't available here the way it would be for
 // a request from the browser app — service role is the only way for this
-// server-side endpoint to read the data at all. Single-user app, so the
-// owner below is fixed (looked up by OWNER_EMAIL) rather than derived from a request;
+// server-side endpoint to read the data at all. Single-user app, so
+// OWNER_USER_ID below is hardcoded rather than derived from a request;
 // lead_sheets queries filter by it explicitly even though the service role
 // doesn't require it, so the tool keeps returning only its owner's songs if
 // this ever stops being a single-user app.
-const OWNER_EMAIL = "icodeforbananas@gmail.com"; // the only user this project has
+const OWNER_USER_ID = "9d9c360a-9c84-4afb-9fc8-fbbe3cd766ae"; // icodeforbananas@gmail.com — the only user this project has
 
-function backendUrl(): string {
-  const url = process.env.AMPLIFY_BACKEND_URL;
-  if (!url) throw new Error("Backend not configured");
-  return url;
-}
-
-function getBackend() {
-  return createClient(backendUrl(), { awsCredentialsProvider: fromNodeProviderChain() });
-}
-
-// The owner's user id, looked up by email once per server instance: it is
-// whatever id the backend gave the account, so nothing here needs changing if
-// the account is ever recreated.
-let ownerUserId: Promise<string> | null = null;
-function getOwnerUserId(): Promise<string> {
-  ownerUserId ??= (async () => {
-    const admin = createServerAdmin({ baseUrl: `${backendUrl()}/auth` });
-    const { data, error } = await admin.listUsers({ search: { field: "email", value: OWNER_EMAIL } });
-    if (error) throw new Error(`Owner lookup failed: ${error.message}`);
-    const owner = data?.users.find((u) => u.email?.toLowerCase() === OWNER_EMAIL);
-    if (!owner) throw new Error(`No account for ${OWNER_EMAIL}`);
-    return owner.id;
-  })().catch((err) => {
-    ownerUserId = null; // try again on the next call
-    throw err;
-  });
-  return ownerUserId;
+function getSupabase() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) throw new Error("Supabase not configured");
+  return createClient(url, serviceKey);
 }
 
 const WORKOUT_DEFAULT_LIMIT = 50;
@@ -150,11 +126,10 @@ const TOOLS = [
 ];
 
 async function callTool(name: string, args: Record<string, unknown>): Promise<unknown> {
-  const backend = getBackend();
-  const OWNER_USER_ID = await getOwnerUserId();
+  const supabase = getSupabase();
 
   if (name === "get_songs") {
-    const { data, error } = await backend
+    const { data, error } = await supabase
       .from("lead_sheets")
       .select("id, title, key, tempo")
       .eq("user_id", OWNER_USER_ID)
@@ -166,7 +141,7 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
   if (name === "get_song") {
     const id = args.id;
     if (typeof id !== "string" || !id) throw new Error("id is required");
-    const { data, error } = await backend
+    const { data, error } = await supabase
       .from("lead_sheets")
       .select("id, title, key, tempo, general_notes, sections, created_at, updated_at")
       .eq("id", id)
@@ -185,7 +160,7 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
         ? WORKOUT_DEFAULT_LIMIT
         : Math.min(Math.max(Math.trunc(Number(rawLimit)) || WORKOUT_DEFAULT_LIMIT, 1), WORKOUT_MAX_LIMIT);
 
-    let query = backend
+    let query = supabase
       .from("workout_logs")
       .select("id, exercise, date, weight, created_at")
       .eq("user_id", OWNER_USER_ID)
@@ -209,7 +184,7 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
     // The same RPC /trading-leaderboard reads: one row per deployment that
     // reported in the last 7 days, with its equity curve. Signed-in callers
     // get their own; the service role has no session, so it names the owner.
-    const { data, error } = await backend.rpc("trading_equity_curves", { p_user_id: OWNER_USER_ID });
+    const { data, error } = await supabase.rpc("trading_equity_curves", { p_user_id: OWNER_USER_ID });
     if (error) throw error;
     const deployment = typeof args.deployment === "string" ? args.deployment : undefined;
     const rows = filterDeployments((data ?? []) as EquityCurveRow[], deployment);

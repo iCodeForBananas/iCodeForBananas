@@ -1,4 +1,4 @@
-// Turns what the trading Lambdas report (migrations/20261201000000_initial_schema.sql)
+// Turns what the trading Lambdas report (supabase/migrations/20261108000000_trading_equity.sql)
 // into what /trading-leaderboard shows. Pure.
 
 /** Every deployment is shown as if it had started with this much. */

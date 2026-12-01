@@ -25,10 +25,10 @@ import {
 import {
   type LocalTrack,
   deleteTrackEverywhere,
-  fetchFromCloud,
+  fetchFromSupabase,
   getTracksForSheet,
   saveTrack,
-  syncToCloud,
+  syncToSupabase,
   updateTrackMeta,
 } from "./ArrangementStore";
 import {
@@ -585,11 +585,11 @@ export default function TrackEditor({
       .then((tracks) => live && setAudio(tracks))
       .catch(() => {});
     if (userId && navigator.onLine) {
-      fetchFromCloud(sheetId)
+      fetchFromSupabase(sheetId)
         .then(() => getTracksForSheet(sheetId))
         .then((tracks) => live && setAudio(tracks))
         .catch(() => {});
-      syncToCloud().catch(() => {});
+      syncToSupabase().catch(() => {});
     }
     return () => {
       live = false;
@@ -816,7 +816,7 @@ export default function TrackEditor({
         setAudio((prev) => [...prev, track]);
         setArming(false);
         setRecording(false);
-        if (userId && navigator.onLine) syncToCloud().catch(() => {});
+        if (userId && navigator.onLine) syncToSupabase().catch(() => {});
       };
 
       recordAtRef.current = takeAt;

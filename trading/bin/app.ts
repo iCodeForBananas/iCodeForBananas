@@ -2,7 +2,7 @@
 //   cd trading && npx cdk deploy
 
 import { App, Tags } from 'aws-cdk-lib';
-import { AMPLIFY_BACKEND_BRANCH_ARN, AMPLIFY_BACKEND_URL, DEPLOYMENTS, TRADIER_SECRET_NAME } from '../deployments';
+import { DEPLOYMENTS, EQUITY_REPORTER_SECRET_NAME, TRADIER_SECRET_NAME } from '../deployments';
 import { resolveDeployment, validateDeployments } from '../runtime/config';
 import { TradingStack } from '../lib/trading-stack';
 
@@ -18,7 +18,6 @@ new TradingStack(app, 'TradierTrading', {
   env: { account: process.env.CDK_DEFAULT_ACCOUNT, region: process.env.CDK_DEFAULT_REGION },
   deployments: DEPLOYMENTS.map(resolveDeployment),
   tradierSecretName: TRADIER_SECRET_NAME,
-  amplifyBackendUrl: AMPLIFY_BACKEND_URL,
-  amplifyBackendBranchArn: AMPLIFY_BACKEND_BRANCH_ARN,
+  equityReporterSecretName: EQUITY_REPORTER_SECRET_NAME,
 });
 Tags.of(app).add('app', 'tradier-trading');

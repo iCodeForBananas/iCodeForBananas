@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { createClient } from "@/utils/backend/client";
+import { createClient } from "@/utils/supabase/client";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/app/components/ui/button";
 import { Input } from "@/app/components/ui/input";
@@ -17,10 +17,10 @@ export default function LoginForm() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
-  const backendRef = useRef<ReturnType<typeof createClient> | null>(null);
-  const getBackend = () => {
-    if (!backendRef.current) backendRef.current = createClient();
-    return backendRef.current;
+  const supabaseRef = useRef<ReturnType<typeof createClient> | null>(null);
+  const getSupabase = () => {
+    if (!supabaseRef.current) supabaseRef.current = createClient();
+    return supabaseRef.current;
   };
 
   useEffect(() => {
@@ -32,22 +32,16 @@ export default function LoginForm() {
     setLoading(true);
     setError("");
     track("login_submit");
-    const sb = getBackend();
+    const sb = getSupabase();
     if (!sb) {
-      setError("Sign-in isn't available here.");
+      setError("Supabase is not configured.");
       setLoading(false);
       return;
     }
-    const { error } = await sb.auth.signIn.email({ email, password });
+    const { error } = await sb.auth.signInWithPassword({ email, password });
     if (error) {
-      track("login_failed", { reason: error.code ?? error.message });
-      setError(
-        error.code === "INVALID_EMAIL_OR_PASSWORD"
-          ? "That email and password don't match. Moved here from the old sign-in? Reset your password below."
-          : error.status === 0
-            ? "Can't reach the server. Check your connection and try again."
-            : error.message
-      );
+      track("login_failed", { reason: error.message });
+      setError(error.message);
       setLoading(false);
       return;
     }
@@ -93,12 +87,7 @@ export default function LoginForm() {
             {loading ? "Signing in…" : "Sign In"}
           </Button>
         </form>
-        <p className='mt-4 text-center text-13 text-ink-muted'>
-          <Link href='/reset-password' className='underline hover:text-ink-primary'>
-            Forgot your password?
-          </Link>
-        </p>
-        <p className='mt-2 text-center text-13 text-ink-muted'>
+        <p className='mt-5 text-center text-13 text-ink-muted'>
           New here?{" "}
           <Link href='/register' className='underline hover:text-ink-primary'>
             Create an account

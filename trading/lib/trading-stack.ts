@@ -26,10 +26,7 @@ const REPO_ROOT = path.join(TRADING_DIR, '..');
 export interface TradingStackProps extends StackProps {
   deployments: ResolvedDeployment[];
   tradierSecretName: string;
-  /** The Amplify backend the Lambdas read from and report to (deployments.ts). */
-  amplifyBackendUrl: string;
-  /** Its branch, which the Lambdas may amplifygen3:Connect to as service_role. */
-  amplifyBackendBranchArn: string;
+  equityReporterSecretName: string;
 }
 
 /** 15 minutes after every regular-session bar close on weekdays (16:30 ET for daily bars). */
@@ -72,11 +69,7 @@ export class TradingStack extends Stack {
     });
 
     const secret = secretsmanager.Secret.fromSecretNameV2(this, 'TradierSecret', props.tradierSecretName);
-    // Calling the backend as service_role: a SigV4 signature from a role allowed this.
-    const connectToBackend = new iam.PolicyStatement({
-      actions: ['amplifygen3:Connect'],
-      resources: [props.amplifyBackendBranchArn],
-    });
+    const equitySecret = secretsmanager.Secret.fromSecretNameV2(this, 'EquityReporterSecret', props.equityReporterSecretName);
 
     const schedulerRole = new iam.Role(this, 'SchedulerRole', {
       assumedBy: new iam.ServicePrincipal('scheduler.amazonaws.com', {
@@ -116,7 +109,7 @@ export class TradingStack extends Stack {
         environment: {
           TABLE_NAME: table.tableName,
           SECRET_ID: props.tradierSecretName,
-          AMPLIFY_BACKEND_URL: props.amplifyBackendUrl,
+          EQUITY_SECRET_ID: props.equityReporterSecretName,
           DEPLOYMENT: JSON.stringify(d),
           NODE_OPTIONS: '--enable-source-maps',
         },
@@ -125,9 +118,8 @@ export class TradingStack extends Stack {
           target: 'node22',
           sourceMap: true,
           minify: false,
-          // The runtime ships the AWS SDK v3 clients this code imports; anything
-          // else (the Amplify client's credential providers) is bundled.
-          externalModules: ['@aws-sdk/client-*', '@aws-sdk/lib-dynamodb'],
+          // The runtime ships the AWS SDK v3.
+          externalModules: ['@aws-sdk/*'],
           mainFields: ['module', 'main'],
           // Bundle only this deployment's strategy (see runtime/handler.ts).
           esbuildArgs: { '--alias:@trading/strategy': strategyEntry(d) },
@@ -142,7 +134,7 @@ export class TradingStack extends Stack {
         }),
       );
       secret.grantRead(fn);
-      fn.addToRolePolicy(connectToBackend);
+      equitySecret.grantRead(fn);
       fn.grantInvoke(schedulerRole);
 
       const schedule = new scheduler.CfnSchedule(this, `Schedule-${d.id}`, {
@@ -185,7 +177,7 @@ export class TradingStack extends Stack {
       new CfnOutput(this, `ScheduleArn-${d.id}`, { value: schedule.attrArn });
     }
 
-    this.addDispatcher(props, schedulerRole, secret, connectToBackend);
+    this.addDispatcher(props, schedulerRole, secret, equitySecret);
 
     new CfnOutput(this, 'StateTable', { value: table.tableArn });
   }
@@ -193,11 +185,11 @@ export class TradingStack extends Stack {
   /**
    * The dispatcher: one Lambda that runs every deployment published from the
    * backtester (runtime/dispatch.ts), every 5 minutes through the trading day.
-   * It reads its deployments from the app's backend on each tick, so publishing one is a
+   * It reads its deployments from Supabase on each tick, so publishing one is a
    * database write, not a deploy. Its state has its own table, so it can't
    * touch a code deployment's row.
    */
-  private addDispatcher(props: TradingStackProps, schedulerRole: iam.Role, secret: secretsmanager.ISecret, connectToBackend: iam.PolicyStatement) {
+  private addDispatcher(props: TradingStackProps, schedulerRole: iam.Role, secret: secretsmanager.ISecret, equitySecret: secretsmanager.ISecret) {
     const name = 'tradier-dispatcher';
     const table = new dynamodb.TableV2(this, 'AppState', {
       tableName: 'tradier-trading-app-state',
@@ -230,7 +222,7 @@ export class TradingStack extends Stack {
       environment: {
         TABLE_NAME: table.tableName,
         SECRET_ID: props.tradierSecretName,
-        AMPLIFY_BACKEND_URL: props.amplifyBackendUrl,
+        EQUITY_SECRET_ID: props.equityReporterSecretName,
         NODE_OPTIONS: '--enable-source-maps',
       },
       bundling: {
@@ -238,19 +230,19 @@ export class TradingStack extends Stack {
         target: 'node22',
         sourceMap: true,
         minify: false,
-        externalModules: ['@aws-sdk/client-*', '@aws-sdk/lib-dynamodb'],
+        externalModules: ['@aws-sdk/*'],
         mainFields: ['module', 'main'],
       },
     });
     fn.addToRolePolicy(new iam.PolicyStatement({ actions: ['dynamodb:GetItem', 'dynamodb:PutItem'], resources: [table.tableArn] }));
     secret.grantRead(fn);
-    fn.addToRolePolicy(connectToBackend);
+    equitySecret.grantRead(fn);
     fn.grantInvoke(schedulerRole);
 
     // Every 5 minutes, 09:00 to 16:55 ET on weekdays: the first 15-minute
     // bar is available at 10:00 (09:45 + the 15-minute data delay), the last
     // intraday one at 16:15, the daily run at 16:30. Ticks with nothing due
-    // read the backend and exit.
+    // read Supabase and exit.
     const schedule = new scheduler.CfnSchedule(this, 'Schedule-Dispatcher', {
       name,
       description: `Every ${TICK_MINUTES} minutes through the trading day, weekdays: runs the deployments published from the backtester`,

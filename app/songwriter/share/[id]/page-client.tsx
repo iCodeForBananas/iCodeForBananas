@@ -4,7 +4,7 @@ import { useState, useEffect, use } from "react";
 import { Minus, Plus, Printer } from "lucide-react";
 import { Text } from "@radix-ui/themes";
 import { Button } from "@/app/components/ui/button";
-import { createClient } from "@/utils/backend/client";
+import { createClient } from "@/utils/supabase/client";
 import {
   type LeadSheet,
   type Section,

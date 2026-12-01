@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Copy } from "lucide-react";
-import { createClient } from "@/utils/backend/client";
+import { createClient } from "@/utils/supabase/client";
 import { useAuth } from "@/app/hooks/useAuth";
 import { Button } from "@/app/components/ui/button";
 import { forkRow, isForkable, type ForkSource } from "./sharing";
