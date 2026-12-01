@@ -40,6 +40,7 @@ import { useAuth } from "@/app/hooks/useAuth";
 import { insertSheet } from "@/app/songwriter/useLibrary";
 import { songFromProgression } from "@/app/songwriter/fromProgression";
 import PlayMode from "./PlayMode";
+import { shapeMidi, strum } from "@/app/lib/strum";
 import { ordinal } from "../GuitarSettingsPanel";
 
 /**
@@ -136,7 +137,13 @@ function ProgressionChordCard({
         {roman}
       </span>
       {shape ? (
-        <ChordDiagram shape={shape} label={label} useFlats={useFlats} tuning={tuning} />
+        <ChordDiagram
+          shape={shape}
+          label={label}
+          useFlats={useFlats}
+          tuning={tuning}
+          onPlay={() => strum(shapeMidi(shape.frets, tuning.midi))}
+        />
       ) : (
         <div className="flex flex-col items-center gap-1 py-4">
           <span className="text-sm font-semibold text-ink-primary">{label}</span>

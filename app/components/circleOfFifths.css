@@ -145,3 +145,10 @@
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
+
+/* A finger gets the key's chords in a panel beside the wheel instead. */
+@media (pointer: coarse) {
+  .chord-preview {
+    display: none;
+  }
+}

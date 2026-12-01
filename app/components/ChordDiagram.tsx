@@ -11,6 +11,11 @@ interface ChordDiagramProps {
   dotColor?: string;
   /** What the strings are tuned to, which decides the note each dot is named. */
   tuning?: GuitarTuning;
+  /**
+   * When given, tapping the diagram plays the chord, and favoriting moves to
+   * the heart beside its name.
+   */
+  onPlay?: () => void;
 }
 
 const STRING_ORDINALS = ["6th", "5th", "4th", "3rd", "2nd", "1st"];
@@ -29,6 +34,7 @@ export default function ChordDiagram({
   useFlats = false,
   dotColor = "var(--ds-color-primary-solid)",
   tuning = STANDARD_TUNING,
+  onPlay,
 }: ChordDiagramProps) {
   const { toggle, isFavorite } = useFavoriteChords();
   const noteNames = useFlats ? flatNotes : sharpNotes;
@@ -61,15 +67,49 @@ export default function ChordDiagram({
     : "Click to add this chord to your progression";
 
   return (
-    <div className="flex flex-col items-center cursor-pointer group" onClick={handleClick} title={diagramTitle}>
+    <div
+      className={`flex flex-col items-center cursor-pointer group${onPlay ? " select-none transition-transform active:scale-[0.97] motion-reduce:transition-none" : ""}`}
+      onClick={onPlay ?? handleClick}
+      title={onPlay ? `Tap to hear ${label ?? "this chord"}` : diagramTitle}
+      role={onPlay ? "button" : undefined}
+      aria-label={onPlay ? `Play ${label ?? "chord"}` : undefined}
+      tabIndex={onPlay ? 0 : undefined}
+      onKeyDown={
+        onPlay
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onPlay();
+              }
+            }
+          : undefined
+      }
+    >
       {label && (
         <h6 className="text-center mb-1 font-semibold text-sm flex items-center gap-1" style={{ color: "var(--chord-ink)" }}>
           {label}{" "}
-          <span
-            className={`text-10 ${favorited ? "text-primary-text" : "text-transparent group-hover:text-primary-text/50"}`}
-          >
-            ♥
-          </span>
+          {onPlay ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleClick();
+              }}
+              onKeyDown={(e) => e.stopPropagation()}
+              aria-label={favorited ? `Remove ${label} from favorites` : `Add ${label} to favorites`}
+              aria-pressed={favorited}
+              title={diagramTitle}
+              className={`-my-2 flex h-8 w-8 pointer-coarse:-my-3 pointer-coarse:h-10 pointer-coarse:w-10 items-center justify-center rounded-full text-sm ${favorited ? "text-primary-text" : "text-ink-muted/60 hover:text-primary-text/70"}`}
+            >
+              ♥
+            </button>
+          ) : (
+            <span
+              className={`text-10 ${favorited ? "text-primary-text" : "text-transparent group-hover:text-primary-text/50"}`}
+            >
+              ♥
+            </span>
+          )}
         </h6>
       )}
       <div className="relative" style={{ width: `${diagramWidth}px`, height: `${diagramHeight}px` }}>

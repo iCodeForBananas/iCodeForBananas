@@ -7,6 +7,7 @@ import type { GuitarTuning } from "@/app/lib/tunings";
 import ChordDiagram from "@/app/components/ChordDiagram";
 import { Button } from "@/app/components/ui/button";
 import { bestFit } from "./playFit";
+import { shapeMidi, strum } from "@/app/lib/strum";
 
 export interface PlayChord {
   roman: string;
@@ -156,12 +157,17 @@ export default function PlayMode({
           {chords.map((c, i) => (
             <div key={i} className='flex flex-col items-center' data-testid='play-chord'>
               {/* zoom, not transform: it scales the layout box too, so the grid
-                  sizes around the enlarged diagram. Taps are off so a finger on
-                  the stand cannot favorite a chord by accident. */}
-              <div className='pointer-events-none' style={{ zoom: fit.zoom }}>
+                  sizes around the enlarged diagram. A tap strums the chord. */}
+              <div style={{ zoom: fit.zoom }}>
                 <p className='mb-1 text-center text-12 font-semibold tracking-wider text-ink-muted'>{c.roman}</p>
                 {c.shape ? (
-                  <ChordDiagram shape={c.shape} label={c.label} useFlats={useFlats} tuning={tuning} />
+                  <ChordDiagram
+                    shape={c.shape}
+                    label={c.label}
+                    useFlats={useFlats}
+                    tuning={tuning}
+                    onPlay={() => c.shape && strum(shapeMidi(c.shape.frets, tuning.midi))}
+                  />
                 ) : (
                   <p className='px-4 py-8 text-center text-17 font-semibold'>{c.label}</p>
                 )}

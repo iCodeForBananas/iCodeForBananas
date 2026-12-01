@@ -189,9 +189,9 @@ export default function ScaleTool({ rootKey, tuning }: { rootKey: string; tuning
             Scale
           </span>
           <Select.Root value={scaleType} onValueChange={v => { setScaleType(v); localStorage.setItem("st-scale", v); }}>
-            <Select.Trigger title="Choose a scale type — Major sounds bright and happy, Minor sounds darker, Pentatonic is great for beginners and soloing" />
+            <Select.Trigger className="pointer-coarse:h-11 pointer-coarse:min-w-36 pointer-coarse:text-16" title="Choose a scale type — Major sounds bright and happy, Minor sounds darker, Pentatonic is great for beginners and soloing" />
             <Select.Content position="popper">
-              {Object.keys(SCALE_TYPES).map(s => <Select.Item key={s} value={s}>{s}</Select.Item>)}
+              {Object.keys(SCALE_TYPES).map(s => <Select.Item key={s} value={s} className="pointer-coarse:h-10 pointer-coarse:text-16">{s}</Select.Item>)}
             </Select.Content>
           </Select.Root>
         </label>
@@ -210,7 +210,8 @@ export default function ScaleTool({ rootKey, tuning }: { rootKey: string; tuning
             }}
             aria-label="Frets shown"
             title="Drag to show more or fewer frets on the neck — higher frets = higher pitch"
-            className="w-36"
+            size="3"
+            className="w-36 pointer-coarse:w-56 pointer-coarse:py-3"
           />
         </label>
 
@@ -227,6 +228,7 @@ export default function ScaleTool({ rootKey, tuning }: { rootKey: string; tuning
               variant={selectedShape === null ? "primary" : "secondary"}
               aria-pressed={selectedShape === null}
               onClick={() => chooseShape("all")}
+              className="pointer-coarse:h-11 pointer-coarse:px-4"
               title="Show every note of the scale on the whole neck, with the root note marked"
             >
               All
@@ -240,7 +242,7 @@ export default function ScaleTool({ rootKey, tuning }: { rootKey: string; tuning
                   type="button"
                   onClick={() => chooseShape(key)}
                   title={`${key} shape — ${CAGED_BLURB[key]}`}
-                  className="rounded-lg px-3 py-1 text-sm font-semibold cursor-pointer"
+                  className="rounded-lg px-3 py-1 text-sm font-semibold cursor-pointer pointer-coarse:h-11 pointer-coarse:min-w-11 pointer-coarse:text-base"
                   style={{
                     background: active ? colour.fill : "var(--ds-color-surface-base)",
                     color: active ? "var(--ds-color-text-on-primary)" : colour.fill,
@@ -505,7 +507,7 @@ export default function ScaleTool({ rootKey, tuning }: { rootKey: string; tuning
               type="button"
               onClick={() => chooseShape(selectedShape === key ? "all" : key)}
               title={`${key} shape — ${CAGED_BLURB[key]}`}
-              className="flex items-center gap-2 cursor-pointer text-left"
+              className="flex items-center gap-2 cursor-pointer text-left pointer-coarse:min-h-11"
               style={{ opacity: selectedShape === null || selectedShape === key ? 1 : 0.4 }}
             >
               <div
