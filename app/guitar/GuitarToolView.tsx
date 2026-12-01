@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { formatChordLabel } from "@/app/lib/chordVoicings";
 import { useGuitarSettings } from "@/app/lib/guitarSettings";
-import GuitarSettingsPanel from "./GuitarSettingsPanel";
+import GuitarSettingsPanel, { CompactGuitarSettings } from "./GuitarSettingsPanel";
 
 const PANEL_OPEN_KEY = "guitar-settings-panel-open";
 
@@ -61,13 +61,20 @@ export default function GuitarToolView({
           onClick={togglePanel}
           aria-expanded={panelOpen}
           title={panelOpen ? "Hide settings" : "Show settings"}
-          className="text-13 text-ink-muted hover:text-ink-primary"
+          className="text-13 text-ink-muted hover:text-ink-primary pointer-coarse:hidden"
         >
           {formatChordLabel(rootNote, chordType)} · {tuning.name} {panelOpen ? "▴" : "▾"}
         </button>
         {actions && <div className="ml-auto flex items-center gap-2 self-center">{actions}</div>}
       </header>
-      {panelOpen && <GuitarSettingsPanel />}
+      {/* A mouse gets the full grid of buttons, foldable; a touch screen gets
+          the same settings as one row of menus, always there. */}
+      {panelOpen && (
+        <div className="pointer-coarse:hidden">
+          <GuitarSettingsPanel />
+        </div>
+      )}
+      <CompactGuitarSettings className="hidden pointer-coarse:flex" />
       {children}
     </div>
   );

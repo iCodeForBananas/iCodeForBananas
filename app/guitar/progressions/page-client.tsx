@@ -145,7 +145,7 @@ function ProgressionChordCard({
       )}
       <div className="flex w-full max-w-[180px] flex-col gap-2">
         <Select.Root size="1" value={type} onValueChange={onTypeChange}>
-          <Select.Trigger aria-label="Chord type" title="Chord type for this chord" className="w-full" />
+          <Select.Trigger aria-label="Chord type" title="Chord type for this chord" className="w-full pointer-coarse:h-10" />
           <Select.Content position="popper">
             {typeOptions.map((t) => (
               <Select.Item key={t} value={t}>
@@ -163,7 +163,7 @@ function ProgressionChordCard({
               if (v) onPositionChange(v);
             }}
           >
-            <Select.Trigger aria-label="Position" title="Where on the neck to play this chord" className="w-full" />
+            <Select.Trigger aria-label="Position" title="Where on the neck to play this chord" className="w-full pointer-coarse:h-10" />
             <Select.Content position="popper">
               {voicings.map((v) => (
                 <Select.Item key={v.id} value={v.id}>
@@ -214,7 +214,7 @@ function EnergyMeter({ energy }: { energy: Energy }) {
 }
 
 const chipClass = (active: boolean) =>
-  `rounded-full border px-2.5 py-1 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+  `shrink-0 rounded-full border px-2.5 py-1 text-xs pointer-coarse:min-h-10 pointer-coarse:px-3.5 pointer-coarse:text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
     active
       ? "border-primary-solid bg-primary-solid/20 text-ink-primary"
       : "border-line-subtle text-ink-muted hover:bg-surface-overlay hover:text-ink-primary"
@@ -376,7 +376,13 @@ export default function ProgressionsTool() {
   // with how many progressions each has at the chosen energy and key.
   const filterBar = (
     <div className="flex shrink-0 flex-col gap-2">
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Feeling">
+      {/* On a touch screen the feelings are one row to swipe through rather
+          than five rows of small chips. */}
+      <div
+        className="flex flex-wrap gap-1.5 pointer-coarse:-mx-1 pointer-coarse:flex-nowrap pointer-coarse:overflow-x-auto pointer-coarse:px-1 pointer-coarse:pb-1 pointer-coarse:[scrollbar-width:none]"
+        role="group"
+        aria-label="Feeling"
+      >
         <button type="button" aria-pressed={feeling === null} onClick={() => setFeeling(null)} className={chipClass(feeling === null)}>
           All feelings <span className="opacity-60">{allCount}</span>
         </button>
@@ -428,7 +434,7 @@ export default function ProgressionsTool() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search style, name or chords"
           aria-label="Search progressions"
-          className="h-7 w-56 rounded-md border border-line-subtle bg-transparent px-2 text-xs text-ink-primary placeholder:text-ink-muted"
+          className="h-7 w-56 rounded-md border border-line-subtle bg-transparent px-2 text-xs text-ink-primary placeholder:text-ink-muted pointer-coarse:h-10 pointer-coarse:w-64 pointer-coarse:text-16"
         />
         <span className="text-xs text-ink-muted" aria-live="polite">
           {visible.length} {visible.length === 1 ? "progression" : "progressions"} in {selectedNote} {keyMode}
@@ -557,6 +563,7 @@ export default function ProgressionsTool() {
             <Button
               variant="secondary"
               size="sm"
+              className="pointer-coarse:h-10 pointer-coarse:px-4"
               onClick={startSong}
               disabled={sending}
               title={user ? "Start a new song with these chords" : "Sign in to save songs"}

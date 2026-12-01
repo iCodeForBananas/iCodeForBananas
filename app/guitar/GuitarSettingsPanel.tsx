@@ -11,6 +11,7 @@ import { MAX_POSITION, updateGuitarSettings, useGuitarSettings } from "@/app/lib
 import { TUNINGS } from "@/app/lib/tunings";
 import { Bento } from "@/app/components/ui/bento";
 import { ToggleButton } from "@/app/components/ui/toggle-button";
+import { Select } from "@radix-ui/themes";
 
 // Uniform, touch-friendly control button (≥44px tap target for iPad use)
 /** A 44px touch target for the note and chord-type pickers; `on` is the picked one. */
@@ -164,5 +165,89 @@ export default function GuitarSettingsPanel() {
       </div>
     </div>
   </Bento>
+  );
+}
+
+/**
+ * Every setting the full panel has, as one row of menus: what a tablet gets in
+ * its place. The full panel's button grid is quick with a mouse but takes most
+ * of an iPad screen; this keeps the tool itself in view and every target a
+ * fingertip tall.
+ */
+export function CompactGuitarSettings({ className }: { className?: string }) {
+  const { rootNote, chordType, useFlats, tuning, position } = useGuitarSettings();
+  const notes = useFlats ? flatNotes : sharpNotes;
+  const toggleFlats = () =>
+    updateGuitarSettings({
+      useFlats: !useFlats,
+      rootNote: (!useFlats ? sharpToFlat[rootNote] : flatToSharp[rootNote]) ?? rootNote,
+    });
+  const field = "flex flex-col gap-1";
+  const label = "text-12 font-semibold uppercase tracking-wider text-ink-muted";
+  return (
+    <div className={`flex flex-wrap items-end gap-3 ${className ?? ""}`} data-testid='compact-settings'>
+      <div className={field}>
+        <span className={label}>Key</span>
+        <div className='flex gap-1'>
+          <Select.Root value={notes.find((n) => (flatToSharp[n] ?? n) === (flatToSharp[rootNote] ?? rootNote)) ?? rootNote} onValueChange={(v) => updateGuitarSettings({ rootNote: v })}>
+            <Select.Trigger aria-label='Root note' className='h-11 min-w-20 text-16' />
+            <Select.Content position='popper'>
+              {notes.map((n) => (
+                <Select.Item key={n} value={n} className='h-10 text-16'>
+                  {n}
+                </Select.Item>
+              ))}
+            </Select.Content>
+          </Select.Root>
+          <ToggleButton size='lg' pressed={useFlats} onClick={toggleFlats} className='h-11' title='Spell notes with flats'>
+            ♭
+          </ToggleButton>
+        </div>
+      </div>
+      <div className={field}>
+        <span className={label}>Chord type</span>
+        <Select.Root value={chordType} onValueChange={(v) => updateGuitarSettings({ chordType: v as typeof chordType })}>
+          <Select.Trigger aria-label='Chord type setting' className='h-11 min-w-28 text-16' />
+          <Select.Content position='popper'>
+            {TYPE_GROUPS.map((g) => (
+              <Select.Group key={g.label}>
+                <Select.Label>{g.label}</Select.Label>
+                {g.types.map((t) => (
+                  <Select.Item key={t} value={t} className='h-10 text-16'>
+                    {t}
+                  </Select.Item>
+                ))}
+              </Select.Group>
+            ))}
+          </Select.Content>
+        </Select.Root>
+      </div>
+      <div className={field}>
+        <span className={label}>Tuning</span>
+        <Select.Root value={tuning.id} onValueChange={(v) => updateGuitarSettings({ tuningId: v })}>
+          <Select.Trigger aria-label='Tuning' className='h-11 min-w-32 text-16' />
+          <Select.Content position='popper'>
+            {TUNINGS.map((t) => (
+              <Select.Item key={t.id} value={t.id} className='h-10 text-16'>
+                {t.name}
+              </Select.Item>
+            ))}
+          </Select.Content>
+        </Select.Root>
+      </div>
+      <div className={field}>
+        <span className={label}>Position</span>
+        <Select.Root value={position === null ? "open" : String(position)} onValueChange={(v) => updateGuitarSettings({ position: v === "open" ? null : Number(v) })}>
+          <Select.Trigger aria-label='Position setting' className='h-11 min-w-24 text-16' />
+          <Select.Content position='popper'>
+            {POSITIONS.map((p) => (
+              <Select.Item key={String(p)} value={p === null ? "open" : String(p)} className='h-10 text-16'>
+                {p === null ? "Open" : ordinal(p)}
+              </Select.Item>
+            ))}
+          </Select.Content>
+        </Select.Root>
+      </div>
+    </div>
   );
 }
