@@ -3,21 +3,35 @@
 import { useState, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Plus, Trash2, Music, Eye, Pencil, Copy, Check, Link2, Star, Download } from "lucide-react";
+import {
+  Plus,
+  Trash2,
+  Music,
+  Pencil,
+  Copy,
+  Check,
+  Link2,
+  Star,
+  Download,
+  Search,
+  List,
+  LayoutGrid,
+  MoreHorizontal,
+  Lock,
+  Globe,
+} from "lucide-react";
 import type { LeadSheet } from "./shared";
 import { getPlainText, OfflineBadge } from "./shared";
 import TopBar from "./TopBar";
 import { useLeadSheetLibrary } from "./useLibrary";
 import { goTo } from "./offlineNav";
 import { useCommands } from "@/app/components/ui/command-palette";
-import { Input } from "@/app/components/ui/input";
 import { Button } from "@/app/components/ui/button";
-import { Bento } from "@/app/components/ui/bento";
-import { Select } from "@radix-ui/themes";
+import { DropdownMenu, Select } from "@radix-ui/themes";
 import { type SortOrder } from "./library";
-import { VisibilityPicker } from "./VisibilityPicker";
+import { VISIBILITIES, type Visibility } from "./sharing";
+import { timeAgo } from "@/app/lib/timeAgo";
 import { SongAttribution } from "./SongAttribution";
-import styles from "./songwriter.module.css";
 import { useSongbookPortal } from "./portal";
 import { track } from "@/app/lib/analytics";
 
@@ -131,155 +145,272 @@ export default function LeadSheetList() {
     );
   }
 
+  const gridView = density === "comfortable";
+
   return (
     <div className='flex flex-col flex-1 min-h-0'>
       {/* The library's not a drawer over a song here — it's its own full
-          page, the way it was reachable before the editor grew the
-          reference's inline drawer — so the toggle just points at itself;
-          there's nowhere else a click on it could usefully go. */}
+          page — so the toggle just points at itself. */}
       <TopBar onLibraryClick={() => {}} title='Songwriter' />
-      <div className='flex-1 overflow-auto p-4 sm:p-6 flex flex-col'>
-        {/* The reference's `.lib-top`: a heading with the count and the New
-            button, then search — just stretched to full-page width instead
-            of a 280px rail. */}
-        <div className='flex items-center justify-between gap-3 mb-3'>
-          <div className='flex items-center gap-2'>
-            <h1 className='text-sm font-bold uppercase tracking-widest text-ink-muted'>
-              Songs · {sheets.length}
-            </h1>
-            {offline && <OfflineBadge />}
-          </div>
-          <Button variant="primary" onClick={handleCreateSheet}>
-            <Plus className='w-4 h-4' />
-            New
-          </Button>
-        </div>
-
-        {favoriteError && (
-          <p className='mb-3 text-sm font-medium text-danger'>{favoriteError}</p>
-        )}
-        <div className='mb-3 flex items-center gap-2'>
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder='Search by title or artist'
-            aria-label='Search by title or artist'
-            data-testid='library-search'
-            className='max-w-xs'
-          />
-          <Button
-            variant='ghost'
-            size='sm'
-            onClick={() => setDensity(density === "compact" ? "comfortable" : "compact")}
-            aria-label={`Switch to ${density === "compact" ? "comfortable" : "compact"} density`}
-            data-testid='library-density'
-          >
-            {density === "compact" ? "Compact" : "Comfortable"}
-          </Button>
-          <Select.Root value={sortOrder} onValueChange={(v) => setSortOrder(v as SortOrder)}>
-            <Select.Trigger aria-label='Sort songs' title='Favorites stay at the top either way' data-testid='library-sort' />
-            <Select.Content container={portal}>
-              <Select.Item value='alphabetical'>A–Z</Select.Item>
-              <Select.Item value='recent'>Recently updated</Select.Item>
-            </Select.Content>
-          </Select.Root>
-        </div>
-
-        {sheets.length === 0 ? (
-          <div className='flex-1 flex flex-col items-center justify-center text-ink-muted'>
-            <Music className='w-12 h-12 mb-3 opacity-40' />
-            <p>No lead sheets yet. Create your first one!</p>
-          </div>
-        ) : (
-          <div className={density === "compact" ? "space-y-1" : "space-y-2"}>
-            {visibleSheets.map((sheet) => (
-              <Bento
-                key={sheet.id}
-                size={density === "compact" ? "1" : "2"}
-                variant='ghost'
-                className={`${styles.libraryRow} group cursor-pointer flex flex-col md:flex-row md:items-center md:justify-between gap-2 ${density === "compact" ? "py-2" : ""}`}
-                onClick={() => goTo(router, `/songwriter/${sheet.id}/preview`)}
+      <div className='flex-1 overflow-auto'>
+        {/* Laid out for a tablet held either way: two columns of cards in
+            portrait, three in landscape, every control at least 44px tall,
+            and nothing that only appears on hover. */}
+        <div className='sticky top-0 z-10 border-b border-line-subtle bg-surface-base/95 backdrop-blur-sm'>
+          <div className='mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4 sm:px-6'>
+            <div className='flex items-center justify-between gap-3'>
+              <div className='flex min-w-0 items-baseline gap-2'>
+                <h1 className='font-display text-24 font-semibold text-ink-primary'>Songs</h1>
+                <span className='text-15 text-ink-muted'>{sheets.length}</span>
+                {offline && <OfflineBadge />}
+              </div>
+              <Button variant='primary' size='lg' onClick={handleCreateSheet}>
+                <Plus className='h-5 w-5' />
+                New song
+              </Button>
+            </div>
+            <div className='flex items-center gap-2'>
+              <div className='relative min-w-0 flex-1'>
+                <Search className='pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted' />
+                <input
+                  type='search'
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder='Search by title or artist'
+                  aria-label='Search by title or artist'
+                  data-testid='library-search'
+                  className='h-11 w-full rounded-md border border-line-subtle bg-surface-raised pl-9 pr-3 text-16 text-ink-primary placeholder:text-ink-muted focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-focus'
+                />
+              </div>
+              <Select.Root value={sortOrder} onValueChange={(v) => setSortOrder(v as SortOrder)}>
+                <Select.Trigger
+                  aria-label='Sort songs'
+                  title='Favorites stay at the top either way'
+                  data-testid='library-sort'
+                  className='h-11 min-w-32'
+                />
+                <Select.Content container={portal}>
+                  <Select.Item value='alphabetical'>A–Z</Select.Item>
+                  <Select.Item value='recent'>Recently updated</Select.Item>
+                </Select.Content>
+              </Select.Root>
+              <Button
+                variant='secondary'
+                size='icon-lg'
+                onClick={() => setDensity(gridView ? "compact" : "comfortable")}
+                aria-label={`Switch to ${gridView ? "compact" : "comfortable"} density`}
+                title={gridView ? "Show as a list" : "Show as cards"}
+                data-testid='library-density'
+                className='h-11 w-11'
               >
-                <div className='flex flex-1 min-w-0 items-start gap-2'>
-                  <Button size="icon"
-                    variant='ghost'
-                    onClick={(e) => { e.stopPropagation(); toggleFavorite(sheet); }}
-                    title={sheet.metadata?.favorite ? "Remove from favorites" : "Keep this song at the top"}
-                    aria-label={sheet.metadata?.favorite ? "Remove from favorites" : "Add to favorites"}
-                    aria-pressed={!!sheet.metadata?.favorite}
-                    className={`shrink-0 ${sheet.metadata?.favorite ? "text-primary-text" : ""}`}
-                  >
-                    <Star className='w-5 h-5' fill={sheet.metadata?.favorite ? "currentColor" : "none"} />
-                  </Button>
-                  <div className='min-w-0'>
-                    <div className='font-semibold text-ink-primary'>
-                      {sheet.title || "Untitled"}
-                    </div>
-                    <SongAttribution song={sheet} />
-                    <div className='text-sm text-ink-muted flex flex-wrap gap-3 mt-1'>
-                      {sheet.key && <span>Key: {sheet.key}</span>}
-                      {sheet.artist && <span>{sheet.artist}</span>}
-                      {sheet.tempo && <span>{sheet.tempo} BPM</span>}
-                      <span>{sheet.sections?.length ?? 0} sections</span>
-                      <span>{new Date(sheet.updated_at).toLocaleDateString()}</span>
-                      {/* Redundant once the whole page is already showing the cached
-                          list — every row visible then is, by definition, cached. */}
-                      {!offline && cachedIds.has(sheet.id) && (
-                        <span className='inline-flex items-center gap-1 text-ink-muted'>
-                          <Download className='w-3.5 h-3.5' />
-                          Offline ready
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-                <div className='flex flex-wrap items-center gap-2 md:ml-3 shrink-0'>
-                  <Button size='sm' variant='secondary' onClick={(e) => { e.stopPropagation(); handleCopyText(sheet); }}>
-                    {copiedId === sheet.id ? <Check className='w-3.5 h-3.5' /> : <Copy className='w-3.5 h-3.5' />}
-                    {copiedId === sheet.id ? "Copied!" : "Copy Text"}
-                  </Button>
-                  {/* Share opens a private song up to unlisted on its own; the
-                      picker here is for dialing visibility back down or up to public. */}
-                  <span onClick={(e) => e.stopPropagation()}>
-                    <VisibilityPicker
-                      value={sheet.visibility ?? "private"}
-                      onChange={(next) => void setVisibility(sheet, next)}
-                    />
-                  </span>
-                  <Button size='sm' variant='secondary' onClick={(e) => { e.stopPropagation(); handleShare(sheet); }}>
-                    {sharedId === sheet.id ? <Check className='w-3.5 h-3.5' /> : <Link2 className='w-3.5 h-3.5' />}
-                    {sharedId === sheet.id ? "Copied!" : "Share"}
-                  </Button>
-                  <Button
-                    size='sm'
-                    variant='secondary'
-                    onClick={(e) => { e.stopPropagation(); goTo(router, `/songwriter/${sheet.id}/edit`); }}
-                  >
-                    <Pencil className='w-3.5 h-3.5' />
-                    Edit
-                  </Button>
-                  <Button variant="primary" size='sm' onClick={(e) => { e.stopPropagation(); goTo(router, `/songwriter/${sheet.id}/preview`); }}>
-                    <Eye className='w-3.5 h-3.5' />
-                    Preview
-                  </Button>
-                  <Button
-                    size='icon-sm'
-                    variant='danger'
-                    aria-label={`Delete ${sheet.title || "this song"}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (confirm(`Delete "${sheet.title}"?`)) deleteSheet(sheet.id);
-                    }}
-                    className='ml-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100'
-                  >
-                    <Trash2 className='w-4 h-4' />
-                  </Button>
-                </div>
-              </Bento>
-            ))}
+                {gridView ? <List className='h-5 w-5' /> : <LayoutGrid className='h-5 w-5' />}
+              </Button>
+            </div>
+            {favoriteError && <p className='text-sm font-medium text-danger'>{favoriteError}</p>}
           </div>
-        )}
+        </div>
+
+        <div className='mx-auto max-w-6xl px-4 py-4 sm:px-6 sm:py-6'>
+          {sheets.length === 0 ? (
+            <div className='flex flex-col items-center justify-center gap-4 py-24 text-center text-ink-muted'>
+              <Music className='h-12 w-12 opacity-40' />
+              <p className='text-16'>No songs yet.</p>
+              <Button variant='primary' size='lg' onClick={handleCreateSheet}>
+                <Plus className='h-5 w-5' />
+                Write your first song
+              </Button>
+            </div>
+          ) : visibleSheets.length === 0 ? (
+            <p className='py-16 text-center text-15 text-ink-muted'>No songs match &ldquo;{query}&rdquo;.</p>
+          ) : (
+            <ul
+              className={
+                gridView
+                  ? "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                  : "flex flex-col divide-y divide-line-subtle rounded-lg border border-line-subtle bg-surface-raised"
+              }
+            >
+              {visibleSheets.map((sheet) => (
+                <SongCard
+                  key={sheet.id}
+                  sheet={sheet}
+                  layout={gridView ? "card" : "row"}
+                  offlineReady={!offline && cachedIds.has(sheet.id)}
+                  copied={copiedId === sheet.id}
+                  shared={sharedId === sheet.id}
+                  portal={portal}
+                  onOpen={() => goTo(router, `/songwriter/${sheet.id}/preview`)}
+                  onEdit={() => goTo(router, `/songwriter/${sheet.id}/edit`)}
+                  onFavorite={() => toggleFavorite(sheet)}
+                  onCopy={() => handleCopyText(sheet)}
+                  onShare={() => handleShare(sheet)}
+                  onVisibility={(next) => void setVisibility(sheet, next)}
+                  onDelete={() => {
+                    if (confirm(`Delete "${sheet.title || "Untitled"}"?`)) deleteSheet(sheet.id);
+                  }}
+                />
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
     </div>
+  );
+}
+
+const VISIBILITY_ICONS = { private: Lock, unlisted: Link2, public: Globe } as const;
+
+function SongCard({
+  sheet,
+  layout,
+  offlineReady,
+  copied,
+  shared,
+  portal,
+  onOpen,
+  onEdit,
+  onFavorite,
+  onCopy,
+  onShare,
+  onVisibility,
+  onDelete,
+}: {
+  sheet: LeadSheet;
+  layout: "card" | "row";
+  offlineReady: boolean;
+  copied: boolean;
+  shared: boolean;
+  portal: HTMLElement | null | undefined;
+  onOpen: () => void;
+  onEdit: () => void;
+  onFavorite: () => void;
+  onCopy: () => void;
+  onShare: () => void;
+  onVisibility: (next: Visibility) => void;
+  onDelete: () => void;
+}) {
+  const favorite = !!sheet.metadata?.favorite;
+  const visibility = sheet.visibility ?? "private";
+  const VisIcon = VISIBILITY_ICONS[visibility];
+  const visLabel = VISIBILITIES.find((v) => v.value === visibility)?.label;
+  const card = layout === "card";
+
+  const meta = (
+    <div className='flex flex-wrap items-center gap-1.5 text-12 text-ink-muted'>
+      {sheet.key && <span className='rounded-sm bg-surface-overlay px-1.5 py-0.5 font-medium text-ink-primary'>{sheet.key}</span>}
+      {sheet.tempo && <span className='rounded-sm bg-surface-overlay px-1.5 py-0.5'>{sheet.tempo} BPM</span>}
+      <span className='inline-flex items-center gap-1 rounded-sm bg-surface-overlay px-1.5 py-0.5' title={`Visibility: ${visLabel}`}>
+        <VisIcon className='h-3 w-3' />
+        {visLabel}
+      </span>
+      {offlineReady && (
+        <span className='inline-flex items-center gap-1' title='Offline ready'>
+          <Download className='h-3 w-3' />
+          <span className='sr-only'>Offline ready</span>
+        </span>
+      )}
+    </div>
+  );
+
+  const star = (
+    <Button
+      size='icon-lg'
+      variant='ghost'
+      onClick={onFavorite}
+      title={favorite ? "Remove from favorites" : "Keep this song at the top"}
+      aria-label={favorite ? "Remove from favorites" : "Add to favorites"}
+      aria-pressed={favorite}
+      className={`h-11 w-11 shrink-0 ${favorite ? "text-primary-text" : ""}`}
+    >
+      <Star className='h-5 w-5' fill={favorite ? "currentColor" : "none"} />
+    </Button>
+  );
+
+  const actions = (
+    <div className='flex shrink-0 items-center gap-2'>
+      <Button variant='secondary' size='lg' onClick={onEdit} className='h-11'>
+        <Pencil className='h-4 w-4' />
+        Edit
+      </Button>
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger>
+          <Button variant='ghost' size='icon-lg' aria-label={`More for ${sheet.title || "this song"}`} className='h-11 w-11'>
+            <MoreHorizontal className='h-5 w-5' />
+          </Button>
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Content container={portal} align='end' size='2' className='min-w-56'>
+          <DropdownMenu.Item onSelect={onCopy} className='h-10'>
+            {copied ? <Check className='h-4 w-4' /> : <Copy className='h-4 w-4' />}
+            {copied ? "Copied!" : "Copy text"}
+          </DropdownMenu.Item>
+          <DropdownMenu.Item onSelect={onShare} className='h-10'>
+            {shared ? <Check className='h-4 w-4' /> : <Link2 className='h-4 w-4' />}
+            {shared ? "Link copied!" : "Copy share link"}
+          </DropdownMenu.Item>
+          <DropdownMenu.Sub>
+            <DropdownMenu.SubTrigger className='h-10'>
+              <VisIcon className='h-4 w-4' />
+              Visibility: {visLabel}
+            </DropdownMenu.SubTrigger>
+            <DropdownMenu.SubContent container={portal} className='min-w-72'>
+              {VISIBILITIES.map((option) => (
+                <DropdownMenu.Item key={option.value} onSelect={() => onVisibility(option.value)} className='h-auto py-2'>
+                  <span className='flex-1'>
+                    <span className='block'>{option.label}</span>
+                    <span className='block text-12 opacity-70'>{option.help}</span>
+                  </span>
+                  {option.value === visibility && <Check className='h-4 w-4' />}
+                </DropdownMenu.Item>
+              ))}
+            </DropdownMenu.SubContent>
+          </DropdownMenu.Sub>
+          <DropdownMenu.Separator />
+          <DropdownMenu.Item color='red' onSelect={onDelete} className='h-10'>
+            <Trash2 className='h-4 w-4' />
+            Delete
+          </DropdownMenu.Item>
+        </DropdownMenu.Content>
+      </DropdownMenu.Root>
+    </div>
+  );
+
+  // The title area is one big button: tapping a song opens it.
+  const body = (
+    <button
+      type='button'
+      onClick={onOpen}
+      className='flex min-w-0 flex-1 flex-col items-start gap-1.5 rounded-md text-left focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-focus'
+    >
+      <span className={`font-semibold text-ink-primary ${card ? "line-clamp-2 text-17" : "truncate text-16"} max-w-full`}>
+        {sheet.title || "Untitled"}
+      </span>
+      {sheet.artist && <span className='max-w-full truncate text-13 text-ink-muted'>{sheet.artist}</span>}
+      <SongAttribution song={sheet} />
+      {meta}
+    </button>
+  );
+
+  if (!card) {
+    return (
+      <li className='flex items-center gap-2 px-2 py-2 transition-colors hover:bg-surface-overlay active:bg-surface-overlay sm:px-3'>
+        {star}
+        {body}
+        <span className='hidden shrink-0 text-12 text-ink-muted md:inline'>{timeAgo(sheet.updated_at)}</span>
+        {actions}
+      </li>
+    );
+  }
+
+  return (
+    <li className='flex flex-col rounded-lg border border-line-subtle bg-surface-raised transition-colors hover:border-line-strong active:bg-surface-overlay'>
+      <div className='flex items-start gap-1 p-4 pr-2'>
+        {body}
+        {star}
+      </div>
+      <div className='mt-auto flex items-center justify-between gap-2 border-t border-line-subtle px-4 py-2.5'>
+        <span className='text-12 text-ink-muted'>Updated {timeAgo(sheet.updated_at)}</span>
+        {actions}
+      </div>
+    </li>
   );
 }
