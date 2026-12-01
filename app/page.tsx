@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Home from "./page-client";
 
 export const metadata: Metadata = {
-  title: "Dashboard",
-  description: "Your personal toolkit for music theory, trading, fitness, and more.",
-  keywords: ["dashboard", "music theory", "trading", "fitness", "guitar", "tools"],
+  title: "Music Tools",
+  description: "Write songs, record takes, and learn the guitar fretboard. Free music tools that run in the browser.",
+  keywords: ["songwriting", "lead sheets", "recorder", "music theory", "guitar", "chord progressions"],
   openGraph: {
-    title: "Dashboard",
-    description: "Your personal toolkit for music theory, trading, fitness, and more.",
+    title: "Music Tools",
+    description: "Write songs, record takes, and learn the guitar fretboard. Free music tools that run in the browser.",
     type: "website",
   },
 };
