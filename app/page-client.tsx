@@ -3,8 +3,6 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { ArrowRight, Compass, ListMusic, Mic, PenLine, Search, Waves } from "lucide-react";
-import { useAuth } from "@/app/hooks/useAuth";
-import { LINKS } from "./components/Header";
 import { Button } from "@/app/components/ui/button";
 import { track } from "@/app/lib/analytics";
 import { cn } from "@/app/lib/utils";
@@ -120,10 +118,6 @@ function FretboardMotif() {
 }
 
 export default function Home() {
-  const { user } = useAuth();
-  const featuredHrefs = new Set([...FEATURED, ...GUITAR].map((t) => t.href));
-  const more = LINKS.filter((l) => (!l.auth || !!user) && !featuredHrefs.has(l.href));
-
   return (
     <main className='flex-1 bg-surface-base'>
       {/* Hero */}
@@ -218,23 +212,6 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Everything else stays one click away. */}
-        {more.length > 0 && (
-          <section aria-labelledby='more-heading' className='flex flex-col gap-3 border-t border-line-subtle pt-8'>
-            <h2 id='more-heading' className='text-12 font-semibold uppercase tracking-[0.14em] text-ink-muted'>
-              Also on the site
-            </h2>
-            <div className='flex flex-wrap gap-2'>
-              {more.map(({ href, text }) => (
-                <Button key={href} asChild variant='ghost' size='sm'>
-                  <Link href={href} onClick={() => trackTool(href)}>
-                    {text}
-                  </Link>
-                </Button>
-              ))}
-            </div>
-          </section>
-        )}
       </div>
     </main>
   );
