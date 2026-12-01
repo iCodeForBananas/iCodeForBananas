@@ -669,7 +669,7 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
 
         {songState && (
           <div className='order-2 lg:order-none lg:sticky lg:top-4 lg:col-start-2 lg:row-span-4 lg:row-start-1'>
-            <LyricsPanel state={songState} />
+            <LyricsPanel state={songState} songId={songId!} recording={isRecording} />
           </div>
         )}
 

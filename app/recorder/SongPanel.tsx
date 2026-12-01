@@ -1,14 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Pencil } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, Minus, Pencil, Plus } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 import { Button } from "@/app/components/ui/button";
 import { ChordProSong } from "@/app/songwriter/ChordProSong";
 import { sheetToSong } from "@/app/songwriter/song";
 import { getCachedSheet } from "@/app/songwriter/offlineCache";
 import type { LeadSheet } from "@/app/songwriter/shared";
+import { useAutoscroll } from "@/app/songwriter/useAutoscroll";
+import { ToggleButton } from "@/app/components/ui/toggle-button";
+
+const AUTOSCROLL_KEY = "recorder-autoscroll";
+
+function loadAutoscroll(): boolean {
+  try {
+    return localStorage.getItem(AUTOSCROLL_KEY) !== "false";
+  } catch {
+    return true;
+  }
+}
 
 export type SongState =
   | { status: "loading" }
@@ -71,21 +83,74 @@ export function SongBar({ songId, state }: { songId: string; state: SongState })
   );
 }
 
-/** The words and chords to read from while the take runs. */
-export function LyricsPanel({ state }: { state: SongState }) {
+/**
+ * The words and chords to read from while the take runs. With auto-scroll on,
+ * starting a take goes back to the top and scrolls at the song's own speed
+ * (the one the performance view uses); stopping the take stops the scroll.
+ */
+export function LyricsPanel({ state, songId, recording }: { state: SongState; songId: string; recording: boolean }) {
   const song = useMemo(() => (state.status === "ready" ? sheetToSong(state.sheet) : null), [state]);
+  const scroller = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const { running, setRunning, speed, faster, slower } = useAutoscroll(scroller, content, songId);
+  const [follow, setFollow] = useState(loadAutoscroll);
+
+  useEffect(() => {
+    if (recording && follow) {
+      if (scroller.current) scroller.current.scrollTop = 0;
+      setRunning(true);
+    } else {
+      setRunning(false);
+    }
+  }, [recording, follow, setRunning]);
+
+  const toggleFollow = () => {
+    const next = !follow;
+    setFollow(next);
+    try {
+      localStorage.setItem(AUTOSCROLL_KEY, String(next));
+    } catch {
+      // Storage blocked: the choice lasts for this page.
+    }
+  };
+
   return (
     <section
       aria-label='Lyrics'
       className='flex max-h-[70dvh] min-h-0 flex-col rounded-lg border border-line-subtle bg-surface-raised lg:max-h-[calc(100dvh-8rem)]'
     >
-      <h2 className='shrink-0 border-b border-line-subtle px-4 py-3 text-15 font-semibold'>Lyrics</h2>
-      <div className='min-h-0 flex-1 overflow-y-auto px-4 py-4' data-testid='recording-lyrics'>
-        {state.status === "loading" && <p className='text-ink-muted'>Loading…</p>}
-        {state.status === "missing" && (
-          <p className='text-ink-muted'>This song could not be loaded. Sign in, or check the link.</p>
-        )}
-        {song && <ChordProSong song={song} />}
+      <div className='flex shrink-0 flex-wrap items-center gap-2 border-b border-line-subtle px-4 py-2'>
+        <h2 className='mr-auto text-15 font-semibold'>Lyrics</h2>
+        <ToggleButton
+          size='lg'
+          pressed={follow}
+          onClick={toggleFollow}
+          title='Scroll the lyrics while a take records'
+          data-testid='lyrics-autoscroll'
+        >
+          Auto-scroll
+          {running && <span className='h-2 w-2 rounded-full bg-danger' aria-hidden />}
+        </ToggleButton>
+        <Button variant='secondary' size='icon-lg' onClick={slower} aria-label='Scroll slower' disabled={!follow}>
+          <Minus className='h-4 w-4' />
+        </Button>
+        <span className='w-10 text-center text-13 tabular-nums text-ink-muted' title='Scroll speed, pixels per second'>
+          {speed}
+        </span>
+        <Button variant='secondary' size='icon-lg' onClick={faster} aria-label='Scroll faster' disabled={!follow}>
+          <Plus className='h-4 w-4' />
+        </Button>
+      </div>
+      <div ref={scroller} className='min-h-0 flex-1 overflow-y-auto px-4 py-4' data-testid='recording-lyrics'>
+        <div ref={content}>
+          {state.status === "loading" && <p className='text-ink-muted'>Loading…</p>}
+          {state.status === "missing" && (
+            <p className='text-ink-muted'>This song could not be loaded. Sign in, or check the link.</p>
+          )}
+          {song && <ChordProSong song={song} />}
+          {/* Room for the last line to scroll up to eye level. */}
+          {song && <div className='h-[30vh]' aria-hidden />}
+        </div>
       </div>
     </section>
   );

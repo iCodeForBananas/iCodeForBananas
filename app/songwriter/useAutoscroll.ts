@@ -95,5 +95,5 @@ export function useAutoscroll(
     };
   }, [running, container, content]);
 
-  return { running, speed, toggle, faster, slower, setSpeed };
+  return { running, setRunning, speed, toggle, faster, slower, setSpeed };
 }
