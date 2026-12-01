@@ -1495,7 +1495,7 @@ export default function AlgoBacktestPage() {
                 </>
               )}
 
-              <div className='grid grid-cols-[minmax(0,1fr)] gap-3 lg:h-[calc(100dvh-2rem)] lg:min-h-[560px] lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)]'>
+              <div className='grid grid-cols-[minmax(0,1fr)] gap-3 lg:h-[calc(100dvh-5rem)] lg:min-h-[560px] lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)]'>
                 <div className='h-[50dvh] min-h-0 lg:h-auto'>
                   <ResultsBrowser
                     meta={runMeta}

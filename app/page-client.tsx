@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Fragment, useCallback, useState } from "react";
 import { useAuth } from "@/app/hooks/useAuth";
-import { LINKS } from "./components/Sidebar";
+import { LINKS } from "./components/Header";
 import BentoPageLayout from "./components/BentoPageLayout";
 import { Button } from "@/app/components/ui/button";
 import { track } from "@/app/lib/analytics";

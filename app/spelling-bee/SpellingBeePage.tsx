@@ -403,7 +403,7 @@ export default function SpellingBeePage() {
   const promptCta = currentQuestion.kind === "letter" ? `Find the ${currentQuestion.letter}` : null;
 
   return (
-    <div className='h-screen h-[100dvh] bg-surface-base flex flex-col items-center p-2 md:p-8 font-sans overflow-hidden selection:bg-primary-solid/30 relative'>
+    <div className='flex-1 min-h-0 bg-surface-base flex flex-col items-center p-2 md:p-8 font-sans overflow-hidden selection:bg-primary-solid/30 relative'>
       <div className='fixed inset-0 pointer-events-none'>
         <div className='absolute top-10 right-10 w-24 h-24 bg-surface-overlay rounded-full blur-sm opacity-80 shadow-overlay' />
         <div className='absolute top-20 left-[10%] w-2 h-2 bg-primary-solid rounded-full blur-[2px] shadow-raised animate-pulse' />

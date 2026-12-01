@@ -1,0 +1,196 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { DropdownMenu } from "@radix-ui/themes";
+import { ChevronDown, LogIn, LogOut, Menu, X } from "lucide-react";
+import { Button } from "@/app/components/ui/button";
+import { useAuth } from "@/app/hooks/useAuth";
+import { cn } from "@/app/lib/utils";
+
+export type Category = "Music" | "Guitar" | "Trading" | "Tools" | "Education" | "Experiments";
+
+const CATEGORIES: Category[] = ["Music", "Guitar", "Trading", "Tools", "Education", "Experiments"];
+
+export const LINKS: { href: string; text: string; category: Category; auth?: boolean }[] = [
+  // Music
+  { href: "/songwriter", text: "Songwriter", category: "Music" },
+  { href: "/recorder", text: "Recorder", category: "Music" },
+  // Guitar
+  { href: "/guitar/settings", text: "Settings", category: "Guitar" },
+  { href: "/guitar/circle-of-fifths", text: "Circle of Fifths", category: "Guitar" },
+  { href: "/guitar/scale-tool", text: "Scale Tool", category: "Guitar" },
+  { href: "/guitar/chord-finder", text: "Chord Finder", category: "Guitar" },
+  { href: "/guitar/progressions", text: "Progressions", category: "Guitar" },
+  { href: "/fretboard-quiz", text: "Fretboard Quiz", category: "Guitar" },
+  // Trading
+  { href: "/algo-backtest", text: "Backtester", category: "Trading" },
+  { href: "/trading-leaderboard", text: "Leaderboard", category: "Trading", auth: true },
+  // Tools
+  { href: "/workout-tracker", text: "Workout", category: "Tools", auth: true },
+  // Experiments
+];
+
+const focusRing =
+  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus";
+
+/**
+ * The site's navigation, across the top of every page. It replaced a 16rem
+ * sidebar that cost every tool that much width. On desktop each category is a
+ * menu; below lg the whole list folds into one panel under the bar.
+ */
+export default function Header() {
+  const pathname = usePathname();
+  const { user, signOut } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  // Close the mobile panel whenever the page changes, back/forward included.
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
+    setMenuOpen(false);
+  }
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
+
+  if (pathname.startsWith("/songwriter/share/")) return null;
+
+  const groups = CATEGORIES.map((category) => ({
+    category,
+    items: LINKS.filter((link) => link.category === category && (!link.auth || !!user)),
+  })).filter((g) => g.items.length > 0);
+
+  const authButton =
+    user ? (
+      <Button variant='ghost' onClick={signOut} aria-label='Sign out'>
+        <LogOut className='h-4 w-4' />
+        Sign out
+      </Button>
+    ) : (
+      <Button asChild variant='ghost'>
+        <Link href='/login' aria-label='Sign in'>
+          <LogIn className='h-4 w-4' />
+          Sign in
+        </Link>
+      </Button>
+    );
+
+  return (
+    <header className='relative z-40 shrink-0 border-b border-line-subtle bg-surface-sunken text-ink-primary print:hidden'>
+      <div className='flex h-12 items-center gap-2 px-3 sm:px-4'>
+        <Link
+          href='/'
+          className={cn(
+            "mr-2 shrink-0 font-display text-14 font-semibold uppercase tracking-[0.18em] text-primary-text",
+            focusRing
+          )}
+        >
+          iCodeForBananas
+        </Link>
+
+        <nav className='hidden lg:flex items-center gap-1' aria-label='Main'>
+          {groups.map(({ category, items }) => {
+            const active = items.some((i) => i.href === pathname);
+            return (
+              <DropdownMenu.Root key={category}>
+                <DropdownMenu.Trigger>
+                  <button
+                    type='button'
+                    className={cn(
+                      "flex h-8 items-center gap-1 rounded-md px-3 text-13 font-medium",
+                      "transition-colors duration-120 ease-ui motion-reduce:transition-none",
+                      focusRing,
+                      active
+                        ? "bg-surface-overlay text-ink-primary"
+                        : "text-ink-muted hover:bg-surface-overlay hover:text-ink-primary"
+                    )}
+                  >
+                    {category}
+                    <ChevronDown className='h-3.5 w-3.5' aria-hidden />
+                  </button>
+                </DropdownMenu.Trigger>
+                <DropdownMenu.Content align='start' className='min-w-48'>
+                  {items.map(({ href, text }) => (
+                    <DropdownMenu.Item key={href} asChild>
+                      <Link
+                        href={href}
+                        aria-current={pathname === href ? "page" : undefined}
+                        className={cn(pathname === href && "font-semibold")}
+                      >
+                        {text}
+                      </Link>
+                    </DropdownMenu.Item>
+                  ))}
+                </DropdownMenu.Content>
+              </DropdownMenu.Root>
+            );
+          })}
+        </nav>
+
+        <div className='ml-auto flex items-center gap-1'>
+          <div className='hidden lg:block'>{authButton}</div>
+          <Button
+            variant='ghost'
+            size='icon'
+            className='lg:hidden'
+            onClick={() => setMenuOpen((o) => !o)}
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+            aria-controls='mobile-nav'
+          >
+            {menuOpen ? <X className='h-5 w-5' /> : <Menu className='h-5 w-5' />}
+          </Button>
+        </div>
+      </div>
+
+      {menuOpen && (
+        <>
+          <div
+            className='fixed inset-x-0 top-12 bottom-0 bg-surface-sunken/70 lg:hidden'
+            onClick={() => setMenuOpen(false)}
+            aria-hidden
+          />
+          <nav
+            id='mobile-nav'
+            aria-label='Main'
+            className='absolute inset-x-0 top-full max-h-[calc(100dvh-3rem)] overflow-y-auto border-b border-line-subtle bg-surface-sunken p-4 shadow-overlay lg:hidden'
+          >
+            <div className='grid grid-cols-2 gap-x-4 gap-y-5'>
+              {groups.map(({ category, items }) => (
+                <div key={category} className='flex flex-col'>
+                  <p className='px-3 mb-1 text-10 font-semibold uppercase tracking-wider text-ink-muted'>
+                    {category}
+                  </p>
+                  {items.map(({ href, text }) => (
+                    <Link
+                      key={href}
+                      href={href}
+                      onClick={() => setMenuOpen(false)}
+                      aria-current={pathname === href ? "page" : undefined}
+                      className={cn(
+                        "rounded-md px-3 py-2 text-13 font-medium",
+                        focusRing,
+                        pathname === href
+                          ? "bg-primary-solid text-ink-on-primary"
+                          : "text-ink-muted hover:bg-surface-overlay hover:text-ink-primary"
+                      )}
+                    >
+                      {text}
+                    </Link>
+                  ))}
+                </div>
+              ))}
+            </div>
+            <div className='mt-4 border-t border-line-subtle pt-4'>{authButton}</div>
+          </nav>
+        </>
+      )}
+    </header>
+  );
+}

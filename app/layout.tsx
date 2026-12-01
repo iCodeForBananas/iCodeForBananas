@@ -9,7 +9,7 @@ import "./components/fretboard.css";
 import { Theme } from "@radix-ui/themes";
 import { ThemeProvider } from "./lib/ThemeContext";
 import { FavoriteChordsProvider } from "./lib/FavoriteChordsContext";
-import Sidebar from "./components/Sidebar";
+import Header from "./components/Header";
 import MusicFavoritesBar from "./components/MusicFavoritesBar";
 import PathnameTitleSync from "./components/PathnameTitleSync";
 import CopyPageHandler from "./components/CopyPageHandler";
@@ -127,8 +127,8 @@ export default function RootLayout({
               cursors are bound to the brand tokens in globals.css. */}
           <Theme appearance='inherit' accentColor='amber' grayColor='slate' radius='medium' panelBackground='solid' hasBackground={false}>
             <FavoriteChordsProvider>
-              <div id='app-shell' className='flex h-dvh overflow-hidden bg-surface-base font-sans text-ink-primary'>
-                <Sidebar />
+              <div id='app-shell' className='flex flex-col h-dvh overflow-hidden bg-surface-base font-sans text-ink-primary'>
+                <Header />
                 <div id='main-content' className='flex-1 min-w-0 overflow-y-auto flex flex-col bg-surface-base'>
                   <MusicFavoritesBar />
                   {children}

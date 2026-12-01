@@ -52,7 +52,7 @@ export default function GuitarToolView({
 
   return (
     <div className="flex flex-col gap-4 p-4 sm:p-6">
-      <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1 pl-10 lg:pl-0">
+      <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h1 className="font-display text-20 font-semibold text-ink-primary" title={tooltip}>
           {title}
         </h1>

@@ -385,8 +385,9 @@
   font-variant-ligatures: none;
 }
 
+/* 100% of #main-content, which is the viewport less the header. */
 main {
-  min-height: 100vh;
+  min-height: 100%;
 }
 
 /* The page is the base plane, in both themes: the scheme's Background slot. */

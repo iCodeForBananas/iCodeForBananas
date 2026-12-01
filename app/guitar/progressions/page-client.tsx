@@ -391,7 +391,7 @@ export default function ProgressionsTool() {
       tooltip="Progressions grouped by genre and by feeling, in your key. A minor Chord Type shows minor-key progressions and a major one shows major-key progressions. Each chord card has its own Chord Type and Position dropdowns, so you can build the progression chord by chord; they start from the settings."
     >
       {/* A fixed height so the list and the chords scroll side by side. */}
-      <div className="md:h-[calc(100dvh-9rem)]">{progressionContent}</div>
+      <div className="md:h-[calc(100dvh-12rem)]">{progressionContent}</div>
     </GuitarToolView>
   );
 }

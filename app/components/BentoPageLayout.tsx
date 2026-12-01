@@ -41,8 +41,7 @@ export default function BentoPageLayout({
                   : "px-4 pt-2 pb-2 sm:px-6 sm:pt-3 sm:pb-3"
               }
             >
-              {/* Below lg the sidebar collapses to a fixed hamburger button in the top-left corner; clear it. */}
-              <div className='flex flex-col gap-1 min-w-0 pl-8 lg:pl-0'>
+              <div className='flex flex-col gap-1 min-w-0'>
                 {breadcrumbs && breadcrumbs.length > 0 && <Breadcrumbs items={breadcrumbs} className='-ml-2' />}
                 <div className='flex items-center gap-3'>
                   <Heading as='h1' size={{ initial: "5", sm: "6" }} weight='bold' className={titleClassName}>
