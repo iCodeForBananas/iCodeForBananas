@@ -28,7 +28,7 @@ export const LINKS: {
   { href: "/guitar/circle-of-fifths", text: "Circle of Fifths", category: "Guitar" },
   { href: "/guitar/scale-tool", text: "Scale Tool", category: "Guitar" },
   { href: "/guitar/chord-finder", text: "Chord Finder", category: "Guitar" },
-  { href: "/guitar/progressions", text: "Progressions", category: "Guitar" },
+  { href: "/guitar/progressions", text: "Progressions", category: "Guitar", topLevel: true },
   // Trading
   { href: "/algo-backtest", text: "Backtester", category: "Trading" },
   { href: "/trading-leaderboard", text: "Leaderboard", category: "Trading" },
