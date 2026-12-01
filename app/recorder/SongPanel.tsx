@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Minus, Pencil, Plus } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 import { Button } from "@/app/components/ui/button";
@@ -90,14 +90,35 @@ export function SongBar({ songId, state }: { songId: string; state: SongState })
  */
 export function LyricsPanel({ state, songId, recording }: { state: SongState; songId: string; recording: boolean }) {
   const song = useMemo(() => (state.status === "ready" ? sheetToSong(state.sheet) : null), [state]);
-  const scroller = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
+  // What auto-scroll moves. On a wide screen the panel scrolls by itself
+  // beside the controls; narrower it is part of the page, which scrolls as
+  // one, so the page's own scroller is moved instead. Never one inside the other.
+  const scroller = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const el = inner.current;
+    if (!el) return;
+    const wide = window.matchMedia("(min-width: 1024px)").matches;
+    let target: HTMLElement | null = el;
+    if (!wide) {
+      target = el.parentElement;
+      while (target && !/(auto|scroll)/.test(getComputedStyle(target).overflowY)) target = target.parentElement;
+    }
+    scroller.current = target ?? el;
+  }, []);
   const { running, setRunning, speed, faster, slower } = useAutoscroll(scroller, content, songId);
   const [follow, setFollow] = useState(loadAutoscroll);
 
   useEffect(() => {
     if (recording && follow) {
-      if (scroller.current) scroller.current.scrollTop = 0;
+      const box = scroller.current;
+      const lyrics = inner.current;
+      if (box && lyrics) {
+        // Back to the first line: the panel's top, or where the lyrics start on the page.
+        box.scrollTop =
+          box === lyrics ? 0 : lyrics.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 8;
+      }
       setRunning(true);
     } else {
       setRunning(false);
@@ -117,7 +138,7 @@ export function LyricsPanel({ state, songId, recording }: { state: SongState; so
   return (
     <section
       aria-label='Lyrics'
-      className='flex max-h-[70dvh] min-h-0 flex-col rounded-lg border border-line-subtle bg-surface-raised lg:max-h-[calc(100dvh-8rem)]'
+      className='flex min-h-0 flex-col rounded-lg border border-line-subtle bg-surface-raised lg:h-full'
     >
       <div className='flex shrink-0 flex-wrap items-center gap-2 border-b border-line-subtle px-4 py-2'>
         <h2 className='mr-auto text-15 font-semibold'>Lyrics</h2>
@@ -141,7 +162,7 @@ export function LyricsPanel({ state, songId, recording }: { state: SongState; so
           <Plus className='h-4 w-4' />
         </Button>
       </div>
-      <div ref={scroller} className='min-h-0 flex-1 overflow-y-auto px-4 py-4' data-testid='recording-lyrics'>
+      <div ref={inner} className='min-h-0 flex-1 px-4 py-4 lg:overflow-y-auto' data-testid='recording-lyrics'>
         <div ref={content}>
           {state.status === "loading" && <p className='text-ink-muted'>Loading…</p>}
           {state.status === "missing" && (

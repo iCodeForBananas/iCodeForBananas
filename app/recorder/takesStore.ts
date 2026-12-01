@@ -63,3 +63,13 @@ export async function deleteTake(id: string): Promise<void> {
 export async function listTakesForSong(songId: string): Promise<Take[]> {
   return (await listTakes()).filter((t) => t.songId === songId);
 }
+
+/** The file extension for a take's file: WAV from the Recorder, whatever the browser gave a sketch. */
+export function takeFileExtension(blob: Blob): string {
+  const t = blob.type;
+  if (t.includes("wav")) return "wav";
+  if (t.includes("mp4") || t.includes("aac")) return "m4a";
+  if (t.includes("ogg")) return "ogg";
+  if (t.includes("webm")) return "webm";
+  return "wav";
+}

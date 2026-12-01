@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Download, Mic } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
-import { listTakesForSong, type Take } from "@/app/recorder/takesStore";
+import { listTakesForSong, takeFileExtension, type Take } from "@/app/recorder/takesStore";
 import { formatDuration, safeFileName } from "@/app/recorder/wav";
 import { timeAgo } from "@/app/lib/timeAgo";
 
@@ -75,7 +75,7 @@ function TakeItem({ take }: { take: Take }) {
           <Button asChild variant='ghost' size='icon-lg' className='h-11 w-11 shrink-0'>
             <a
               href={urls[i]}
-              download={`${safeFileName(take.name)}${take.files.length > 1 ? ` - ${f.label}` : ""}.wav`}
+              download={`${safeFileName(take.name)}${take.files.length > 1 ? ` - ${f.label}` : ""}.${takeFileExtension(f.blob)}`}
               aria-label={`Download ${take.name}${take.files.length > 1 ? `, ${f.label}` : ""}`}
             >
               <Download className='h-4 w-4' />

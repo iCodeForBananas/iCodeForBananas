@@ -10,7 +10,7 @@ import { Button } from "@/app/components/ui/button";
 import { ToggleButton } from "@/app/components/ui/toggle-button";
 import { cn } from "@/app/lib/utils";
 import { BIT_DEPTHS, type BitDepth, concatChunks, encodeWav, formatDuration, meterPosition, safeFileName } from "./wav";
-import { deleteTake, listTakes, saveTake, type Take, type TakeFile } from "./takesStore";
+import { deleteTake, listTakes, saveTake, takeFileExtension, type Take, type TakeFile } from "./takesStore";
 import { LyricsPanel, SongBar, useRecordingSong } from "./SongPanel";
 
 /**
@@ -467,15 +467,26 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
   return (
     <BentoPageLayout title='Recorder' maxWidth={songId ? "max-w-7xl w-full" : "max-w-4xl w-full"}>
       {songId && songState && (
-        <div className='px-4 pb-4 sm:px-6'>
+        <div className='shrink-0 px-4 pb-4 sm:px-6'>
           <SongBar songId={songId} state={songState} />
         </div>
       )}
       {/* With a song, two columns on a wide screen: the controls on the left,
           the lyrics on the right for the whole page. Narrower, the lyrics come
           straight after the record button. */}
-      <div className={songId ? "grid gap-4 px-4 pb-8 sm:px-6 lg:grid-cols-2 lg:items-start" : "flex flex-col gap-4 px-4 pb-8 sm:px-6"}>
-        <div className={songId ? "order-4 lg:order-none lg:col-start-1" : undefined}>
+      <div
+        className={
+          songId
+            ? "grid gap-4 px-4 pb-8 sm:px-6 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:grid-rows-1 lg:pb-4"
+            : "flex flex-col gap-4 px-4 pb-8 sm:px-6"
+        }
+      >
+        {/* The controls. On a wide screen they are one column that scrolls by
+            itself beside the lyrics, so the page never scrolls around a
+            scrolling panel; narrower, `contents` lets each card take its own
+            place in the page's single column (record first, setup last). */}
+        <div className={songId ? "contents lg:flex lg:min-h-0 lg:flex-col lg:gap-4 lg:overflow-y-auto lg:pr-1" : "contents"}>
+        <div className={songId ? "order-4 lg:order-none" : undefined}>
         <Bento title='Input'>
           {!connected && status !== "opening" ? (
             <div className='flex flex-col items-start gap-3'>
@@ -530,7 +541,7 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
 
         </div>
 
-        <div className={songId ? "order-5 lg:order-none lg:col-start-1" : undefined}>
+        <div className={songId ? "order-5 lg:order-none" : undefined}>
         <Bento title='Levels'>
           <div className='flex flex-col gap-4'>
             {([0, 1] as const).map((ch) => (
@@ -598,7 +609,7 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
 
         </div>
 
-        <div className={songId ? "order-1 lg:order-none lg:col-start-1" : undefined}>
+        <div className={songId ? "order-1 lg:order-none" : undefined}>
         <Bento title='Record'>
           <div className='flex flex-col items-center gap-4 py-2'>
             {songId && !connected && status !== "opening" && (
@@ -667,13 +678,7 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
 
         </div>
 
-        {songState && (
-          <div className='order-2 lg:order-none lg:sticky lg:top-4 lg:col-start-2 lg:row-span-4 lg:row-start-1'>
-            <LyricsPanel state={songState} songId={songId!} recording={isRecording} />
-          </div>
-        )}
-
-        <div className={songId ? "order-3 lg:order-none lg:col-start-1" : undefined}>
+        <div className={songId ? "order-3 lg:order-none" : undefined}>
         <Bento title={`Takes${takes.length ? ` (${takes.length})` : ""}`}>
           {takes.length === 0 ? (
             <Text size='2' className='text-ink-muted'>
@@ -688,6 +693,26 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
           )}
         </Bento>
         </div>
+        </div>
+
+        {songState && (
+          <div className='order-2 lg:order-none lg:min-h-0'>
+            <LyricsPanel state={songState} songId={songId!} recording={isRecording} />
+          </div>
+        )}
+        {/* Narrow screens scroll the page with the lyrics, which takes the
+            record button out of view; this keeps a way to stop on screen. */}
+        {songId && isRecording && (
+          <button
+            type='button'
+            onClick={stop}
+            className='fixed bottom-6 left-1/2 z-40 flex h-14 -translate-x-1/2 items-center gap-3 rounded-full bg-danger px-6 text-17 font-semibold text-ink-on-primary shadow-xl lg:hidden'
+            data-testid='floating-stop'
+          >
+            <span className='h-4 w-4 rounded-sm bg-ink-on-primary' aria-hidden />
+            Stop · <span className='font-mono tabular-nums'>{formatDuration(elapsed)}</span>
+          </button>
+        )}
       </div>
     </BentoPageLayout>
   );
@@ -710,7 +735,8 @@ function TakeRow({ take, onRename, onDelete }: { take: Take; onRename: (name: st
     else setName(take.name);
   };
 
-  const fileName = (f: TakeFile) => `${safeFileName(take.name)}${take.files.length > 1 ? ` - ${f.label}` : ""}.wav`;
+  const fileName = (f: TakeFile) => `${safeFileName(take.name)}${take.files.length > 1 ? ` - ${f.label}` : ""}.${takeFileExtension(f.blob)}`;
+  const sketch = take.bitDepth === 0;
 
   return (
     <li className='flex flex-col gap-2 py-3 first:pt-0 last:pb-0'>
@@ -730,7 +756,8 @@ function TakeRow({ take, onRename, onDelete }: { take: Take; onRename: (name: st
         </Button>
       </div>
       <Text size='1' className='text-ink-muted tabular-nums'>
-        {formatDuration(take.durationSec)} · {take.bitDepth === 32 ? "32-bit float" : `${take.bitDepth}-bit`} · {(take.sampleRate / 1000).toLocaleString()} kHz ·{" "}
+        {formatDuration(take.durationSec)} ·{" "}
+        {sketch ? "Sketch from the home page" : `${take.bitDepth === 32 ? "32-bit float" : `${take.bitDepth}-bit`} · ${(take.sampleRate / 1000).toLocaleString()} kHz`} ·{" "}
         {new Date(take.createdAt).toLocaleString()}
       </Text>
       {take.files.map((f, i) => (
@@ -743,7 +770,7 @@ function TakeRow({ take, onRename, onDelete }: { take: Take; onRename: (name: st
           <audio controls preload='metadata' src={urls[i]} className='w-full sm:flex-1 h-9' />
           <Button asChild variant='secondary'>
             <a href={urls[i]} download={fileName(f)}>
-              <Download size={16} /> {take.files.length > 1 ? f.label : "WAV"}
+              <Download size={16} /> {take.files.length > 1 ? f.label : takeFileExtension(f.blob).toUpperCase()}
             </a>
           </Button>
         </div>
