@@ -1,4 +1,5 @@
 import { progressionKeyMode, type KeyMode, type ProgressionDef, type ProgressionGroup } from "./chordProgressions";
+import { MORE_PROGRESSIONS } from "./progressionCatalogMore";
 
 // ── Progressions by feeling ─────────────────────────────────────────────────
 //
@@ -458,9 +459,9 @@ const CATALOG: { feeling: FeelingId; items: Entry[] }[] = [
   },
 ];
 
-/** Every progression, in feeling order. */
+/** Every progression, in feeling order: this file's entries, then the longer list in progressionCatalogMore.ts. */
 export const PROGRESSIONS: FeelingProgression[] = CATALOG.flatMap((g) =>
-  g.items.map((p) => ({ ...p, feeling: g.feeling }))
+  [...g.items, ...MORE_PROGRESSIONS[g.feeling]].map((p) => ({ ...p, feeling: g.feeling }))
 );
 
 // ── Browsing ────────────────────────────────────────────────────────────────

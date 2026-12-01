@@ -9,6 +9,7 @@ import {
   filterProgressions,
   groupByFeeling,
 } from "./progressionCatalog";
+import { MORE_PROGRESSIONS } from "./progressionCatalogMore";
 
 describe("catalog by feeling", () => {
   it("files every progression under a known feeling with an energy and a style", () => {
@@ -45,6 +46,22 @@ describe("catalog by feeling", () => {
     expect(popular).toContain("Four Chords");
   });
 
+  it("keeps the added progressions between three and eight chords, mostly long ones", () => {
+    const lengths = Object.values(MORE_PROGRESSIONS).flatMap((items) =>
+      items.map((p) => parseRomanPattern(p.pattern).length)
+    );
+    expect(Math.min(...lengths)).toBeGreaterThanOrEqual(3);
+    expect(Math.max(...lengths)).toBe(8);
+    expect(lengths.filter((n) => n >= 6).length).toBeGreaterThan(lengths.length / 2);
+  });
+
+  it("holds well over five hundred progressions, at least fifteen per feeling", () => {
+    expect(PROGRESSIONS.length).toBeGreaterThan(500);
+    for (const f of FEELINGS) {
+      expect(PROGRESSIONS.filter((p) => p.feeling === f.id).length, f.label).toBeGreaterThanOrEqual(15);
+    }
+  });
+
   it("parses every chord to a degree inside the octave", () => {
     for (const p of PROGRESSIONS) {
       for (const c of parseRomanPattern(p.pattern)) {
@@ -58,6 +75,8 @@ describe("catalog by feeling", () => {
 describe("filterProgressions", () => {
   it("narrows by feeling, energy and key together", () => {
     const hits = filterProgressions(PROGRESSIONS, { feeling: "heartbroken", energy: "high", mode: "minor" });
+    // The longer list fills the gap the first one left: loud heartbreak in a major key.
+    expect(filterProgressions(PROGRESSIONS, { feeling: "heartbroken", energy: "high", mode: "major" }).length).toBeGreaterThan(0);
     expect(hits.length).toBeGreaterThan(0);
     for (const p of hits) {
       expect(p.feeling).toBe("heartbroken");
