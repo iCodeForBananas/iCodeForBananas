@@ -58,3 +58,8 @@ export async function saveTake(take: Take): Promise<void> {
 export async function deleteTake(id: string): Promise<void> {
   await (await db()).delete("takes", id);
 }
+
+/** Takes recorded against one song, newest first. */
+export async function listTakesForSong(songId: string): Promise<Take[]> {
+  return (await listTakes()).filter((t) => t.songId === songId);
+}

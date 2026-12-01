@@ -21,6 +21,7 @@ import { cacheSheet, getCachedSheet } from "../../offlineCache";
 import { goTo } from "../../offlineNav";
 import { useCommands } from "@/app/components/ui/command-palette";
 import { PerformanceView } from "../../PerformanceView";
+import { SongTakes } from "../../SongTakes";
 import { sheetToSong } from "../../song";
 import InlineLineInput from "../../InlineLineInput";
 import SectionEditor from "../../SectionEditor";
@@ -1338,6 +1339,8 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
                       />
                     </LineDndProvider>
                   </div>
+                  {/* Outside sheetRef so auto-fit sizes the song alone. */}
+                  {!editMode && <SongTakes songId={id} />}
                   {playbackOpen && <div className='h-44' />}
                 </div>
               </div>
