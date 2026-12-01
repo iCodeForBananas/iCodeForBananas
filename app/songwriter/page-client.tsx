@@ -36,13 +36,9 @@ import { useSongbookPortal } from "./portal";
 import { track } from "@/app/lib/analytics";
 
 /**
- * The full-page library — reachable from the app's own sidebar link, not
- * from the editor's topbar any more (that opens the reference's inline
- * drawer instead; see LibraryDrawer.tsx). This is where the per-row
- * management actions the reference's own `.song-item` has no room for live:
- * favorite, copy text, visibility, share, delete. Reads the same
- * useLeadSheetLibrary hook the drawer does, so the two can never disagree
- * about what's in the library.
+ * The full-page library, reached from the header link and from "Back to
+ * songs" on a song. This is where the per-song management actions live:
+ * favorite, copy text, visibility, share, delete.
  */
 export default function LeadSheetList() {
   const portal = useSongbookPortal();
@@ -122,7 +118,7 @@ export default function LeadSheetList() {
   if (authLoading) {
     return (
       <div className='flex flex-col flex-1 min-h-0'>
-        <TopBar onLibraryClick={() => {}} title='Songwriter' />
+        <TopBar title='Songwriter' />
         <div className='flex-1 flex items-center justify-center text-ink-muted'>Loading...</div>
       </div>
     );
@@ -131,7 +127,7 @@ export default function LeadSheetList() {
   if (!user) {
     return (
       <div className='flex flex-col flex-1 min-h-0'>
-        <TopBar onLibraryClick={() => {}} title='Songwriter' />
+        <TopBar title='Songwriter' />
         <div className='flex-1 flex flex-col items-center justify-center text-center'>
           <p className='text-ink-muted mb-6'>Sign in to create and manage your lead sheets.</p>
           <Link
@@ -151,7 +147,7 @@ export default function LeadSheetList() {
     <div className='flex flex-col flex-1 min-h-0'>
       {/* The library's not a drawer over a song here — it's its own full
           page — so the toggle just points at itself. */}
-      <TopBar onLibraryClick={() => {}} title='Songwriter' />
+      <TopBar title='Songwriter' />
       <div className='flex-1 overflow-auto'>
         {/* Laid out for a tablet held either way: two columns of cards in
             portrait, three in landscape, every control at least 44px tall,
@@ -194,17 +190,35 @@ export default function LeadSheetList() {
                   <Select.Item value='recent'>Recently updated</Select.Item>
                 </Select.Content>
               </Select.Root>
-              <Button
-                variant='secondary'
-                size='icon-lg'
-                onClick={() => setDensity(gridView ? "compact" : "comfortable")}
-                aria-label={`Switch to ${gridView ? "compact" : "comfortable"} density`}
-                title={gridView ? "Show as a list" : "Show as cards"}
+              <div
+                role='group'
+                aria-label='View'
                 data-testid='library-density'
-                className='h-11 w-11'
+                className='flex h-11 shrink-0 rounded-md border border-line-subtle bg-surface-raised p-0.5'
               >
-                {gridView ? <List className='h-5 w-5' /> : <LayoutGrid className='h-5 w-5' />}
-              </Button>
+                {(
+                  [
+                    { value: "comfortable", label: "Cards", Icon: LayoutGrid },
+                    { value: "compact", label: "List", Icon: List },
+                  ] as const
+                ).map(({ value, label, Icon }) => (
+                  <button
+                    key={value}
+                    type='button'
+                    aria-pressed={density === value}
+                    onClick={() => setDensity(value)}
+                    className={`flex items-center gap-1.5 rounded-sm px-3 text-15 font-medium transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-focus ${
+                      density === value
+                        ? "bg-surface-overlay text-ink-primary"
+                        : "text-ink-muted hover:text-ink-primary"
+                    }`}
+                  >
+                    <Icon className='h-4 w-4' />
+                    <span className='hidden sm:inline'>{label}</span>
+                    <span className='sr-only sm:hidden'>{label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
             {favoriteError && <p className='text-sm font-medium text-danger'>{favoriteError}</p>}
           </div>

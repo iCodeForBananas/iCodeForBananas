@@ -52,8 +52,6 @@ import { DEFAULT_KIT, kitFromMetadata, kitToMetadata, type KitSettings } from ".
 import { KitPlayer } from "../../KitPlayer";
 import styles from "../../songwriter.module.css";
 import TopBar from "../../TopBar";
-import LibraryDrawer from "../../LibraryDrawer";
-import { useLeadSheetLibrary } from "../../useLibrary";
 import { useAutoFit } from "../../useAutoFit";
 import { readPanelOpen, writePanelOpen } from "../../panelStorage";
 import { track } from "@/app/lib/analytics";
@@ -403,19 +401,6 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
   const { id } = use(params);
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
-  // Fetched here, on the page's own mount, rather than inside the drawer —
-  // the drawer only exists in the tree once it's open, and a hook inside it
-  // wouldn't fire until then. This is what makes opening the drawer instant:
-  // the list (and its IndexedDB copy, for offline) is already in hand.
-  const {
-    sheets: librarySheets,
-    visibleSheets: libraryVisibleSheets,
-    offline: libraryOffline,
-    cachedIds: libraryCachedIds,
-    query: libraryQuery,
-    setQuery: setLibraryQuery,
-    createSheet,
-  } = useLeadSheetLibrary();
   const [sheet, setSheet] = useState<LeadSheet | null>(null);
   const [loading, setLoading] = useState(true);
   const [offline, setOffline] = useState(false);
@@ -488,12 +473,10 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
     editErrorTimer.current = setTimeout(() => setEditError(null), 5000);
   };
   const [playbackOpen, setPlaybackOpen] = useState(false);
-  // Both panels default open on a wide screen and closed on a narrow one —
-  // the reference's own `showLib`/`showDrums: window.innerWidth > 820` —
-  // but only for a first-time visitor with nothing stored yet. Starts false
+  // The drums panel defaults open on a wide screen and closed on a narrow
+  // one, but only for a first-time visitor with nothing stored yet. Starts false
   // (SSR-safe; matches whatever the server rendered) and is corrected in the
   // mount effect below, which also restores a stored preference.
-  const [libraryOpen, setLibraryOpen] = useState(false);
   const [drumsOpen, setDrumsOpen] = useState(false);
   // Auto-fit on by default, matching the reference — the text size stepper
   // only takes over once A-/A+ is pressed.
@@ -538,48 +521,21 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
   // panels themselves first render (they're gated behind the sheet's own
   // async load), so there's no flash of the wrong state to suppress.
   useEffect(() => {
-    const wide = window.matchMedia("(min-width: 821px)").matches;
-    const nextLibrary = readPanelOpen("library") ?? wide;
-    let nextDrums = readPanelOpen("drums") ?? wide;
-    // Both restoring open on a narrow screen would stack two near-full-width
-    // overlays on top of each other — the same clash the toggle handlers
-    // below already prevent by closing one when the other opens. This is a
-    // one-time adjustment for this render, not a preference change, so it's
-    // never written back — reopening on a wide screen still restores both.
-    if (!wide && nextLibrary && nextDrums) nextDrums = false;
-    setLibraryOpen(nextLibrary);
-    setDrumsOpen(nextDrums);
+    // Open beside the sheet only where it gets its own column (see .sidePanel);
+    // on a tablet in portrait it would cover the song, so it starts closed.
+    const wide = window.matchMedia("(min-width: 1101px)").matches;
+    setDrumsOpen(readPanelOpen("drums") ?? wide);
   }, []);
 
-  // Mutually exclusive on a narrow screen — opening one closes the other,
-  // the reference's own toggleLib/toggleDrums. Wide enough for both to have
-  // their own column and this is a no-op. Only the panel Michael actually
-  // asked to open or close is written to storage; the other one's forced
-  // close here is a transient side effect of screen width, not a changed
-  // preference, so its own stored value is left exactly as it was.
-  const narrow = () => !window.matchMedia("(min-width: 821px)").matches;
-  const toggleLibrary = () => {
-    setLibraryOpen((open) => {
-      const next = !open;
-      writePanelOpen("library", next);
-      if (next && narrow()) setDrumsOpen(false);
-      return next;
-    });
-  };
   const toggleDrums = () => {
     setDrumsOpen((open) => {
       const next = !open;
       writePanelOpen("drums", next);
-      if (next && narrow()) setLibraryOpen(false);
       return next;
     });
   };
   // The backdrop click that dismisses an overlay drawer on a narrow screen —
   // a deliberate close same as the toggle button, so it persists too.
-  const closeLibrary = () => {
-    setLibraryOpen(false);
-    writePanelOpen("library", false);
-  };
   const closeDrums = () => {
     setDrumsOpen(false);
     writePanelOpen("drums", false);
@@ -603,7 +559,7 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
       updateFontScale(scale);
       updateColumnCount(cols);
     },
-    deps: [sheet?.id, sheet?.sections, transposeSteps, libraryOpen, drumsOpen],
+    deps: [sheet?.id, sheet?.sections, transposeSteps, drumsOpen],
   });
 
   // ─── Timed playback ─────────────────────────────────────────────────────────
@@ -1242,23 +1198,6 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
     />
   );
 
-  const libraryPanel = libraryOpen && (
-    <LibraryDrawer
-      activeId={id}
-      // Auto-closes after picking a song on a narrow screen so the sheet
-      // isn't left hidden behind the drawer — a side effect of the pick,
-      // not a "keep this closed" statement, so it doesn't persist.
-      onNavigate={() => { if (narrow()) setLibraryOpen(false); }}
-      onClose={closeLibrary}
-      sheets={librarySheets}
-      visibleSheets={libraryVisibleSheets}
-      query={libraryQuery}
-      onQueryChange={setLibraryQuery}
-      offline={libraryOffline}
-      cachedIds={libraryCachedIds}
-      onCreateSheet={createSheet}
-    />
-  );
 
   // Left out of fullscreen on purpose: that mode's job is to clear every
   // bit of chrome but the sheet (both panels are still one tap away there
@@ -1266,8 +1205,6 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
   // minimal exit affordance below).
   const topBar = (
     <TopBar
-      onLibraryClick={toggleLibrary}
-      libraryOpen={libraryOpen}
       mode={editMode ? "lines" : "play"}
       onModeChange={(next) => {
         if (next === "free") {
@@ -1347,8 +1284,8 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
                       onAddSection={editMode ? setSectionAfter : undefined}
                       onEditSection={editMode ? setSectionEdit : undefined}
                       fullscreen
-                      columnCount={columnCount}
-                      columnWidthVw={columnWidthVw}
+                      columnCount={editMode ? undefined : columnCount}
+                      columnWidthVw={editMode ? undefined : columnWidthVw}
                       transposeSteps={transposeSteps}
                       timeline={playbackOpen ? timeline : undefined}
                       activeCueIndex={activeCueIndex}
@@ -1366,12 +1303,11 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
         ) : (
           <div className='flex flex-col flex-1 min-h-0'>
             {topBar}
-            {/* The reference's `.body`: the library and drums panels sit beside
-                the sheet as their own flex columns above 820px, and as
+            {/* The reference's `.body`: the drums panel sits beside
+                the sheet as its own flex column above 1100px, and as
                 absolutely-positioned overlay drawers below it (see
                 `.sidePanel` in the CSS module). */}
             <div className='relative flex flex-1 min-h-0 overflow-hidden'>
-              {libraryPanel}
               <div className='flex flex-col flex-1 min-w-0'>
                 {editMode && <EditModeBanner onDone={leaveEditMode} className='px-6 sm:px-8' />}
                 {/* Scrollable content — the reference's `.stage`. The scrollbar's
@@ -1388,8 +1324,10 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
                         onAddSection={editMode ? setSectionAfter : undefined}
                         onEditSection={editMode ? setSectionEdit : undefined}
                         fullscreen={false}
-                        columnCount={columnCount}
-                        columnWidthVw={autoFit ? undefined : columnWidthVw}
+                        // One column while editing lines: split into columns,
+                        // each line's input is too narrow to read on a tablet.
+                        columnCount={editMode ? undefined : columnCount}
+                        columnWidthVw={autoFit || editMode ? undefined : columnWidthVw}
                         transposeSteps={transposeSteps}
                         timeline={playbackOpen ? timeline : undefined}
                         activeCueIndex={activeCueIndex}

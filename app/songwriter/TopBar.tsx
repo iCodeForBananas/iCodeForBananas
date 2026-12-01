@@ -1,6 +1,6 @@
 "use client";
 
-import { AlignLeft, ArrowLeft, Drum, Eye, Menu, PencilLine } from "lucide-react";
+import { AlignLeft, ArrowLeft, Drum, Eye, PencilLine } from "lucide-react";
 import { ToggleButton } from "@/app/components/ui/toggle-button";
 import { Button } from "@/app/components/ui/button";
 import styles from "./songwriter.module.css";
@@ -15,14 +15,12 @@ const MODES: { id: EditorMode; label: string; icon: React.ReactNode }[] = [
 
 /**
  * The bar every songwriter page shares — the reference's `.topbar`:
- * on a song, a "Back to songs" button first; then a library toggle, the
+ * on a song, a "Back to songs" button first; then the
  * song's name (when given), the Play / Edit Lines / Freeform switch, then (on Play) the text-size stepper, then the Drums toggle.
  * Present in the same place whether you're reading the sheet, tapping
  * lines, or in the raw text editor.
  */
 export default function TopBar({
-  onLibraryClick,
-  libraryOpen,
   title,
   mode,
   onModeChange,
@@ -32,9 +30,6 @@ export default function TopBar({
   drumsPlaying,
   onBackToSongs,
 }: {
-  /** Opens the song library. Takes its own confirm-before-discard guard where needed. */
-  onLibraryClick: () => void;
-  libraryOpen?: boolean;
   /** Left out where the page shows the title itself (the song view's sheet bar). */
   title?: string;
   /** Omit entirely on the library page — there's no song open to switch modes on. */
@@ -67,18 +62,11 @@ export default function TopBar({
             }}
           >
             <ArrowLeft className='w-5 h-5' aria-hidden='true' />
-            Back to songs
+            <span className={styles.hideSm}>Back to songs</span>
+            <span className={styles.showSm}>Songs</span>
           </a>
         </Button>
       )}
-      <ToggleButton size='lg' pressed={!!libraryOpen}
-        onClick={onLibraryClick}
-        aria-label='Song library'
-      >
-        <Menu className='w-5 h-5' />
-        {/* "Back to songs" already says "Songs"; don't say it twice. */}
-        {!onBackToSongs && <span className={styles.hideSm}>Songs</span>}
-      </ToggleButton>
       {title && <span className={`${styles.brand} ${styles.hideSm}`} title={title}>{title}</span>}
 
       {mode && onModeChange && (
@@ -88,9 +76,12 @@ export default function TopBar({
               key={m.id}
               onClick={() => onModeChange(m.id)}
               aria-pressed={mode === m.id}
+              aria-label={m.label}
+              title={m.label}
             >
               {m.icon}
-              {m.label}
+              {/* Icons alone on a tablet in portrait, so the bar stays one row. */}
+              <span className={styles.hideSm}>{m.label}</span>
             </Button>
           ))}
         </div>

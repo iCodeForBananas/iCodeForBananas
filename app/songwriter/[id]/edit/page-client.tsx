@@ -694,7 +694,6 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
       <main className="flex flex-col flex-1 min-h-0 p-2 sm:p-4">
         <div className="flex flex-col flex-1 min-h-0 rounded-none border-none bg-surface-base overflow-hidden">
           <TopBar
-            onLibraryClick={handleLibraryClick}
             onBackToSongs={handleLibraryClick}
             title={songTitle}
             mode="free"
