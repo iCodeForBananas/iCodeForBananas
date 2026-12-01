@@ -336,7 +336,7 @@ export default function PreviewSidebar(props: PreviewSidebarProps) {
           ))}
         </div>
 
-        <KitPresetSelect kit={kit} onChange={onKitChange} onBpmChange={onBpmChange} />
+        <KitPresetSelect kit={kit} onChange={onKitChange} />
 
         <div className={styles.group}>
           <h3 className={styles.panelH}>Tempo</h3>

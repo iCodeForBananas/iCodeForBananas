@@ -57,17 +57,15 @@ const CUSTOM_KIT = "__custom";
 
 /**
  * Which kit to play, as one dropdown. Picking a preset sets the beat, the
- * voices, the layers and the tempo it was written for, all at once; editing
- * anything after that is what the controls under it are for.
+ * voices and the layers all at once; editing anything after that is what the
+ * controls under it are for. The tempo is the song's and stays as it was.
  */
 export function KitPresetSelect({
   kit,
   onChange,
-  onBpmChange,
 }: {
   kit: KitSettings;
   onChange: (next: KitSettings) => void;
-  onBpmChange: (bpm: number) => void;
 }) {
   const portal = useSongbookPortal();
   const edited = kit.preset !== null && !matchesPreset(kit);
@@ -80,7 +78,6 @@ export function KitPresetSelect({
           const preset = KIT_PRESETS.find((p) => p.name === name);
           if (!preset) return;
           onChange(applyPreset(preset, kit));
-          onBpmChange(preset.bpm);
         }}
       >
         <Select.Trigger aria-label='Kit' className='w-full' />
