@@ -16,7 +16,7 @@ import type { Section } from "./shared";
 // A clock marker is a fixed moment; a beat marker is a place in the music, so
 // reading it back at a different tempo moves it. A song timed against a
 // recording wants the clock — the recording isn't going to change speed — and
-// anything played to a click wants beats, which is what the arranger writes.
+// anything played to a click wants beats.
 //
 // A marker claims every line after it until the next marker, so marking just
 // the first line of a section highlights that whole section. Lines before the
@@ -88,7 +88,7 @@ function toSeconds(raw: string, bpm: number): number {
   return parseInt(mins, 10) * 60 + parseFloat(secs);
 }
 
-/** Beats a moment falls on — the arranger's half of the beat parser. */
+/** Beats a moment falls on — the writing half of the beat parser. */
 export function toBeats(seconds: number, bpm: number): number {
   return (Math.max(0, seconds) * Math.max(1, bpm)) / 60;
 }

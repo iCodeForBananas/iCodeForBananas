@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo, useRef, use } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 import { useAuth } from "@/app/hooks/useAuth";
-import { Save, Replace, X, Sparkles, Play, Timer, TimerOff, Clock, HelpCircle, SlidersHorizontal, ChevronDown } from "lucide-react";
+import { Save, Replace, X, Sparkles, Play, Timer, TimerOff, Clock, HelpCircle, ChevronDown } from "lucide-react";
 import { DropdownMenu, Select, Text, TextField } from "@radix-ui/themes";
 import { Button } from "@/app/components/ui/button";
 import TopBar from "../../TopBar";
@@ -44,7 +44,6 @@ import {
   stripDrumSettings,
 } from "../../DrumMachine";
 import TapTiming from "../../TapTiming";
-import TrackEditor from "../../TrackEditor";
 import SyntaxHelp from "../../SyntaxHelp";
 import { useSongbookPortal } from "../../portal";
 import { track } from "@/app/lib/analytics";
@@ -207,8 +206,7 @@ Performance notes (capo, feel, strumming pattern)...
 [Chorus]
 @0:24 [G]Take me [D]somewhere [Em]new
 
-Start a line with @m:ss to say when it comes in — hit Play to follow along, or
-open Arrange to drag every line and drum hit around on tracks.
+Start a line with @m:ss to say when it comes in — hit Play to follow along.
 Mark a stamped line [drum] to start the drum machine there, [/drum] to stop it — Help
 in the toolbar lists everything a song can carry.
 Paste a YouTube link anywhere in the song and Play rides the recording instead of a
@@ -233,12 +231,6 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
   const [replaceWith, setReplaceWith] = useState("");
   const [replaceResult, setReplaceResult] = useState("");
   const [tapOpen, setTapOpen] = useState(false);
-  // ?arrange=1 opens straight into the arranger — where Preview's Arrange
-  // button lands, so recording and laying out a song are the same door.
-  const [arrangeOpen, setArrangeOpen] = useState(false);
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("arrange")) setArrangeOpen(true);
-  }, []);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   // The reference's Capo field — a structured value, unlike Title/Key/Tempo
@@ -775,9 +767,6 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
                   <DropdownMenu.Item onSelect={() => (replaceOpen ? closeReplace() : openReplace())}>
                     <Replace className="w-4 h-4" /> Replace Chord
                   </DropdownMenu.Item>
-                  <DropdownMenu.Item onSelect={() => setArrangeOpen(true)}>
-                    <SlidersHorizontal className="w-4 h-4" /> Arrange
-                  </DropdownMenu.Item>
                   <DropdownMenu.Item onSelect={() => setTapOpen(true)}>
                     <Timer className="w-4 h-4" /> Tap Timing
                   </DropdownMenu.Item>
@@ -941,17 +930,6 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
 
       {tapOpen && (
         <TapTiming rawText={rawText} onApply={handleChange} onClose={() => setTapOpen(false)} />
-      )}
-
-      {arrangeOpen && (
-        <TrackEditor
-          rawText={rawText}
-          onApply={handleChange}
-          onClose={() => setArrangeOpen(false)}
-          sheetId={sheetId}
-          userId={user?.id ?? null}
-          songTitle={parseText(rawText).title || "arrangement"}
-        />
       )}
 
       {historyOpen && sheetId && (

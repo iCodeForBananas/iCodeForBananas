@@ -1084,7 +1084,7 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
    * stage gets the same beat, the same bass and the same voices.
    *
    * Written back under the four keys it was read from, which is what keeps the
-   * arranger and the `Drums:` line in the song text working unchanged. Debounced
+   * `Drums:` line in the song text working unchanged. Debounced
    * like the tempo, because a level slider fires on every pixel of a drag.
    */
   const updateKit = (next: KitSettings) => {
@@ -1179,7 +1179,6 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
       // overlay on a narrow screen. A real close, so it persists.
       onOpenChange={() => closeDrums()}
       offline={offline}
-      onArrange={() => goTo(router, `/songwriter/${id}/edit?arrange=1`)}
       fullscreen={fullscreen}
       onFullscreenChange={setFullscreen}
       hasTiming={hasTiming}

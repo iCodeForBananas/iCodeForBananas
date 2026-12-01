@@ -9,8 +9,8 @@
  * same levels are written onto an OfflineAudioContext, so the file is what the
  * designer's play button gives you and it arrives faster than real time.
  * Nothing about the song's own structure is in here — no cues, no sections, no
- * transitions — because a bed is a loop, and the arranger is what turns a loop
- * into an arrangement.
+ * transitions — because a bed is a loop, and the song's cues are what
+ * turn a loop into a performance.
  */
 import { drumTail, encodeWav, scheduleDrums } from "./DrumMachine";
 import { droneRelease, resolveDroneKey, scheduleDrone } from "./Drone";

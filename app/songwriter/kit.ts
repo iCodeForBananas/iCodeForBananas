@@ -34,7 +34,7 @@ import {
 /**
  * The parts that can be playing, in the order they read on screen.
  *
- * These names are the same strings the arranger's cue layers use, so a kit
+ * These names are the same strings the song text's cue layers use, so a kit
  * switched on here and a `[drum]` cue in the song text mean the same thing.
  */
 export const KIT_LAYERS = ["drum", "claps", "shimmer", "drone"] as const;
@@ -105,8 +105,8 @@ export function kitFromMetadata(metadata: Record<string, unknown> | null | undef
  * The kit as the patch to write back onto a sheet's metadata.
  *
  * Split across the two keys it was read from rather than nested under one: the
- * arranger, the WAV render and the `Drums:` line all still read
- * `metadata.drums`, and moving it would break every one of them for a gain of
+ * WAV render and the `Drums:` line both still read
+ * `metadata.drums`, and moving it would break both of them for a gain of
  * nothing.
  */
 export function kitToMetadata(kit: KitSettings): Record<string, unknown> {

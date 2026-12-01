@@ -1334,7 +1334,7 @@ const TICK_MS   = 22;    // scheduler polling interval
 /**
  * `drumsEnabled` is what the kit itself does while the loop runs: turn it off
  * and the claps or the shimmer can carry a section on their own, which is how
- * the arranger plays a claps-only chorus.
+ * a cue plays a claps-only chorus.
  */
 export function useDrumScheduler(
   bpm: number,

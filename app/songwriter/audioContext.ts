@@ -3,8 +3,8 @@
  *
  * iOS Safari keeps a context suspended unless it is created or resumed while a
  * tap is being handled, and the kit starts from effects, a render or several
- * removed from the tap that asked for it (the arranger's drums start when the
- * playhead reaches their clip). So rather than make a context when the music
+ * removed from the tap that asked for it (a cue's drums start when
+ * playback reaches its line). So rather than make a context when the music
  * starts, this makes one on the first touch, click or key anywhere on the page,
  * and resumes it on every one after — which also brings it back after iOS
  * interrupts it for a call. By the time anything plays it is already running.

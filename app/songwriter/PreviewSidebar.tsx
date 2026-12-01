@@ -8,7 +8,6 @@ import {
   Copy,
   Link2,
   Maximize2,
-  Mic,
   Minimize2,
   Minus,
   Play,
@@ -215,7 +214,6 @@ export interface PreviewSidebarProps {
   offline: boolean;
 
   // Song
-  onArrange: () => void;
   fullscreen: boolean;
   onFullscreenChange: (next: boolean) => void;
 
@@ -381,9 +379,6 @@ export default function PreviewSidebar(props: PreviewSidebarProps) {
                   <Maximize2 className='w-4 h-4' /> Fullscreen
                 </>
               )}
-            </RowButton>
-            <RowButton onClick={props.onArrange} title='Lay the song out on tracks and record takes onto them'>
-              <Mic className='w-4 h-4' /> Arrange
             </RowButton>
           </ExtraSection>
 

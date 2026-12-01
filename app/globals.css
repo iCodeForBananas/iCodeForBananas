@@ -196,7 +196,7 @@
 
 /* Radix portals its menus, selects, popovers, tooltips and dialogs to the end
    of <body> with no z-index, so anything opened from inside one of the app's
-   own fixed overlays (the arranger is z-[70], the drag ghost z-[90]) would
+   own fixed overlays (the drag ghost is z-[90]) would
    open behind it. Radix copies the content's z-index onto the positioning
    wrapper it creates, so setting it on the content is enough. Above every
    z-index the app uses. */

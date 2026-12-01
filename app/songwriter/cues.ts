@@ -116,7 +116,7 @@ export function getCueTagInfo(line: string): { label: string; isStop: boolean } 
   return { label: `${layers.map(layerLabel).join(", ")} ${isStop ? "out" : "in"}`, isStop };
 }
 
-/** The tag as it is written into a sheet — the arranger's half of the parser. */
+/** The tag as it is written into a sheet — the writing half of the parser. */
 export function formatCueTag(layers: string[], stop: boolean, fade: boolean): string {
   const words = layers.map((layer) => (stop ? `/${layer}` : layer));
   if (fade) words.push(stop ? "fade-out" : "fade-in");

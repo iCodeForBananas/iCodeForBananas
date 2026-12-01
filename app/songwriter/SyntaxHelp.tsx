@@ -58,7 +58,6 @@ const ENTRIES: Entry[] = [
       "@0:18-0:24 sets an explicit end, leaving a gap after the line instead of running into the next one.",
       "Lines above the first stamp are a pre-roll and never light up.",
       "Tap Timing stamps the whole song by ear; Clear Times wipes every stamp.",
-      "Arrange opens the whole song as tracks — drag a line to move its stamp instead of typing one.",
     ],
   },
   {
@@ -77,7 +76,6 @@ const ENTRIES: Entry[] = [
       "Chords are safe: only the known sound names count as tags, so [G] and [Am7/C] stay chords.",
       "Tags are stripped out of the previewed and printed sheet, so a tag on its own line reads as blank on the page.",
       "Only playback moves the sounds. Open a sheet without pressing Play and the toggles stay under your own control.",
-      "Arrange in the toolbar draws these tags as clips you can slide and stretch, and writes them back for you.",
     ],
   },
   {
@@ -115,7 +113,6 @@ const TAG_REFERENCE: { tag: string; does: string }[] = [
   { tag: "> note", does: "A performance note on the section" },
   { tag: "[Chorus]", does: "A line that is only a name starts a section" },
   { tag: "[G]", does: "A chord, right before the syllable it lands on" },
-  { tag: "Arrange", does: "The toolbar button that lays all of this out on draggable tracks" },
 ];
 
 // ─── Modal ────────────────────────────────────────────────────────────────────
