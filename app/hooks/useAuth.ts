@@ -5,8 +5,19 @@ import { useSessionStore } from '@aws-amplifygen3/auth-js/react';
 import type { User } from '@aws-amplifygen3/auth-js';
 import { createClient } from '@/utils/backend/client';
 
+// useSessionStore is useSyncExternalStore underneath: `get` must hand back the
+// same object every call, or React sees a new snapshot each render and throws
+// "Maximum update depth exceeded" (#185).
+const SIGNED_OUT_SNAPSHOT = Object.freeze({
+  data: null,
+  isPending: false,
+  isRefetching: false,
+  error: null,
+  likelySignedIn: false,
+});
+
 const STATIC_SIGNED_OUT = {
-  get: () => ({ data: null, isPending: false, isRefetching: false, error: null, likelySignedIn: false }),
+  get: () => SIGNED_OUT_SNAPSHOT,
   set: () => {},
   subscribe: () => () => {},
 };
