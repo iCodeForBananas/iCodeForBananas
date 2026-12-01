@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { ArrowRight, Compass, ListMusic, Mic, PenLine, Search, Waves } from "lucide-react";
+import { ArrowRight, Compass, Gauge, ListMusic, Mic, PenLine, Search, Waves } from "lucide-react";
 import HomeHero from "./components/songPath/HomeHero";
 import { track } from "@/app/lib/analytics";
 import { cn } from "@/app/lib/utils";
@@ -41,7 +41,7 @@ const GUITAR: Tool[] = [
   },
   {
     href: "/guitar/scale-tool",
-    title: "Scale Tool",
+    title: "Scales",
     blurb: "Any scale across the whole fretboard, with CAGED positions.",
     icon: Waves,
   },
@@ -50,6 +50,12 @@ const GUITAR: Tool[] = [
     title: "Circle of Fifths",
     blurb: "The circle of fifths, with a chord diagram for every key.",
     icon: Compass,
+  },
+  {
+    href: "/guitar/tuner",
+    title: "Tuner",
+    blurb: "Play a string and see how sharp or flat it is, in any tuning.",
+    icon: Gauge,
   },
 ];
 
@@ -112,7 +118,7 @@ export default function Home() {
         {/* Guitar */}
         <section aria-labelledby='guitar-heading' className='flex flex-col gap-5'>
           <SectionHeading id='guitar-heading' eyebrow='Learn the guitar' title='Theory on the fretboard' />
-          <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+          <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-5'>
             {GUITAR.map(({ href, title, blurb, icon: Icon }) => (
               <Link
                 key={href}

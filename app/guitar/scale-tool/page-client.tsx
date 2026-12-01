@@ -10,7 +10,7 @@ export default function ScaleToolView() {
 
   return (
     <GuitarToolView
-      title="Scale Tool"
+      title="Scales"
       tooltip="Every note of a scale laid out across all six strings and every fret. Pick a CAGED shape to narrow it to one position. The scale is built on the Root Note in Settings."
     >
       <ScaleTool rootKey={flatToSharp[rootNote] ?? rootNote} tuning={tuning.notes} />
