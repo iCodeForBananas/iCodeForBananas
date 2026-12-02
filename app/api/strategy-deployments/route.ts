@@ -1,6 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { cookies } from "next/headers";
-import { createClient } from "@/utils/supabase/server";
+import { getRequestUser } from "@/utils/backend/server";
 import { DEPLOYMENTS } from "@/trading/deployments";
 import { deploymentToRow, rowToDeployment, validateAppDeployment, type AppDeploymentInput } from "@/trading/runtime/app-deployments";
 
@@ -19,9 +18,8 @@ const COLUMNS =
 const fail = (status: number, error: string, details?: string[]) => NextResponse.json({ error, details }, { status });
 
 async function client() {
-  const supabase = createClient(await cookies());
-  const { data } = await supabase.auth.getUser();
-  return { supabase, user: data.user };
+  const { client: supabase, user } = await getRequestUser();
+  return { supabase, user };
 }
 
 /** A unique-index violation on an enabled symbol reads better as the rule it enforces. */

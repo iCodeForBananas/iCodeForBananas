@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { createClient as createAmplifyClient } from "@aws-amplifygen3/backend-client-js";
+import { createServerAdmin, defaultChainCredentialsProvider } from "@aws-amplifygen3/auth-js/server";
+import { amplifyBackendUrl, usesAmplify } from "@/utils/backend/config";
 import type { EquityCurveRow } from "@/app/lib/tradingEquity";
 import { filterDeployments, tradingStats } from "@/app/lib/tradingStats";
 
@@ -41,6 +44,40 @@ const CORS_HEADERS = {
 // doesn't require it, so the tool keeps returning only its owner's songs if
 // this ever stops being a single-user app.
 const OWNER_USER_ID = "9d9c360a-9c84-4afb-9fc8-fbbe3cd766ae"; // icodeforbananas@gmail.com — the only user this project has
+
+// On Amplify the server signs with the deployment's own AWS role (SigV4,
+// amplifygen3:Connect) for service_role: no key to store. User ids there are
+// Amplify's, so the owner is found by email.
+const OWNER_EMAIL = "icodeforbananas@gmail.com";
+let amplifyOwnerId: Promise<string> | null = null;
+
+function resolveAmplifyOwnerId(): Promise<string> {
+  amplifyOwnerId ??= createServerAdmin({ baseUrl: `${amplifyBackendUrl}/auth` })
+    .listUsers({ search: { field: "email", value: OWNER_EMAIL } })
+    .then(({ data, error }) => {
+      if (error) throw error;
+      const owner = data?.users.find((u) => u.email?.toLowerCase() === OWNER_EMAIL);
+      if (!owner) throw new Error(`No Amplify account for ${OWNER_EMAIL}`);
+      return owner.id;
+    })
+    .catch((err) => {
+      amplifyOwnerId = null;
+      throw err;
+    });
+  return amplifyOwnerId;
+}
+
+type DataClient = ReturnType<typeof getSupabase>;
+
+async function getBackend(): Promise<{ supabase: DataClient; ownerId: string }> {
+  if (usesAmplify) {
+    const client = createAmplifyClient(amplifyBackendUrl, {
+      awsCredentialsProvider: defaultChainCredentialsProvider("mcp"),
+    });
+    return { supabase: client as unknown as DataClient, ownerId: await resolveAmplifyOwnerId() };
+  }
+  return { supabase: getSupabase(), ownerId: OWNER_USER_ID };
+}
 
 function getSupabase() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -126,13 +163,13 @@ const TOOLS = [
 ];
 
 async function callTool(name: string, args: Record<string, unknown>): Promise<unknown> {
-  const supabase = getSupabase();
+  const { supabase, ownerId } = await getBackend();
 
   if (name === "get_songs") {
     const { data, error } = await supabase
       .from("lead_sheets")
       .select("id, title, key, tempo")
-      .eq("user_id", OWNER_USER_ID)
+      .eq("user_id", ownerId)
       .order("title", { ascending: true });
     if (error) throw error;
     return data ?? [];
@@ -145,7 +182,7 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
       .from("lead_sheets")
       .select("id, title, key, tempo, general_notes, sections, created_at, updated_at")
       .eq("id", id)
-      .eq("user_id", OWNER_USER_ID)
+      .eq("user_id", ownerId)
       .single();
     if (error) throw error;
     return data;
@@ -163,7 +200,7 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
     let query = supabase
       .from("workout_logs")
       .select("id, exercise, date, weight, created_at")
-      .eq("user_id", OWNER_USER_ID)
+      .eq("user_id", ownerId)
       // date is the day it was performed; created_at breaks ties within a day
       .order("date", { ascending: false })
       .order("created_at", { ascending: false })
@@ -184,7 +221,7 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
     // The same RPC /trading-leaderboard reads: one row per deployment that
     // reported in the last 7 days, with its equity curve. Signed-in callers
     // get their own; the service role has no session, so it names the owner.
-    const { data, error } = await supabase.rpc("trading_equity_curves", { p_user_id: OWNER_USER_ID });
+    const { data, error } = await supabase.rpc("trading_equity_curves", { p_user_id: ownerId });
     if (error) throw error;
     const deployment = typeof args.deployment === "string" ? args.deployment : undefined;
     const rows = filterDeployments((data ?? []) as EquityCurveRow[], deployment);

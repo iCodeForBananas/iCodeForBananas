@@ -1,6 +1,14 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // An Amplify deployment injects these at build time; inline them for
+  // browser code so it talks to the Amplify backend (utils/backend/config.ts).
+  // Unset elsewhere, which keeps the app on Supabase. The publishable key is
+  // meant for browsers: it only grants anon or the signed-in user's role.
+  env: {
+    AMPLIFY_BACKEND_URL: process.env.AMPLIFY_BACKEND_URL ?? "",
+    AMPLIFY_BACKEND_PUBLISHABLE_KEY: process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY ?? "",
+  },
   // The project itself, not a parent folder: in a git worktree (.claude/worktrees/*)
   // Next otherwise picks the main checkout's lockfile as the workspace root and
   // builds files from there.

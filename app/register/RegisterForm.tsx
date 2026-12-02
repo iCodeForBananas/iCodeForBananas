@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import { createClient } from "@/utils/supabase/client";
+import { signUp } from "@/utils/backend/auth";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/app/components/ui/button";
 import { Input } from "@/app/components/ui/input";
@@ -21,11 +21,6 @@ export default function RegisterForm() {
   const [checkEmail, setCheckEmail] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
-  const supabaseRef = useRef<ReturnType<typeof createClient> | null>(null);
-  const getSupabase = () => {
-    if (!supabaseRef.current) supabaseRef.current = createClient();
-    return supabaseRef.current;
-  };
 
   const returnTo = searchParams.get("returnTo");
   const safeReturnTo = returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : null;
@@ -47,20 +42,8 @@ export default function RegisterForm() {
     }
     setLoading(true);
     track("register_submit");
-    const sb = getSupabase();
-    if (!sb) {
-      setError("Supabase is not configured.");
-      setLoading(false);
-      return;
-    }
     const next = safeReturnTo ?? "/workout-tracker";
-    const { data, error } = await sb.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
-      },
-    });
+    const { signedIn, error } = await signUp(email, password, next);
     if (error) {
       track("register_failed", { reason: error.message });
       setError(error.message);
@@ -68,7 +51,7 @@ export default function RegisterForm() {
       return;
     }
     track("sign_up", { method: "password" });
-    if (!data.session) {
+    if (!signedIn) {
       // Email confirmation is on: the account exists but isn't signed in yet.
       setCheckEmail(true);
       setLoading(false);

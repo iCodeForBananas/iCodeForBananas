@@ -10,7 +10,9 @@ export async function GET(request: NextRequest) {
   const nextParam = searchParams.get("next");
   const next = nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/workout-tracker";
 
-  if (code) {
+  // Supabase only: Amplify's links return to the page itself and the browser
+  // client exchanges their code (AuthLinkHandler).
+  if (code && process.env.NEXT_PUBLIC_SUPABASE_URL) {
     const supabase = createClient(await cookies());
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) return NextResponse.redirect(`${origin}${next}`);

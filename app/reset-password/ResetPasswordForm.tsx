@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { createClient } from "@/utils/supabase/client";
+import { getStoredUser, onUserChange, requestPasswordReset, setNewPassword } from "@/utils/backend/auth";
+import { backendConfigured } from "@/utils/backend/config";
 import { parseAuthLinkHash } from "@/app/lib/authLinkHash";
 import { Button } from "@/app/components/ui/button";
 import { Input } from "@/app/components/ui/input";
@@ -19,34 +20,37 @@ type Step = "checking" | "request" | "set";
  * Two steps on one page. Signed out: ask for the email and send the reset
  * link. The link signs the visitor in (through /auth/callback for links the
  * app sends, AuthLinkHandler for ones sent from the Supabase dashboard) and
- * comes back here, where a session means: pick the new password.
+ * comes back here, where a session means: pick the new password. On
+ * Amplify the link opens this page with `?token=`, which the new password is
+ * set with instead of a session.
  */
 export default function ResetPasswordForm() {
-  const expiredParam = useSearchParams().get("expired") !== null;
-  const [step, setStep] = useState<Step>("checking");
+  const params = useSearchParams();
+  const expiredParam = params.get("expired") !== null || params.get("error") !== null;
+  const token = params.get("token");
+  const [step, setStep] = useState<Step>(token ? "set" : "checking");
   const [linkError, setLinkError] = useState(expiredParam ? EXPIRED : "");
 
   useEffect(() => {
     const link = parseAuthLinkHash(window.location.hash);
     if (link?.kind === "error") window.history.replaceState(null, "", window.location.pathname);
 
-    const supabase = createClient();
+    if (token) return;
     // AuthLinkHandler may still be turning a fragment into a session, so a
     // session that shows up later moves the page on too.
-    const subscription = supabase?.auth.onAuthStateChange((_event, session) => {
-      if (session) setStep("set");
-    }).data.subscription;
-    const current = supabase ? supabase.auth.getSession().then(({ data }) => data.session) : Promise.resolve(null);
-    current.then((session) => {
-      if (link?.kind === "error") setLinkError(EXPIRED);
-      if (session) setStep("set");
-      else if (link?.kind !== "session" || !supabase) setStep("request");
+    const unsubscribe = onUserChange((user) => {
+      if (user) setStep("set");
     });
-    return () => subscription?.unsubscribe();
-  }, []);
+    getStoredUser().then((user) => {
+      if (link?.kind === "error") setLinkError(EXPIRED);
+      if (user) setStep("set");
+      else if (link?.kind !== "session" || !backendConfigured) setStep("request");
+    });
+    return unsubscribe;
+  }, [token]);
 
   if (step === "checking") return <Card title='Reset your password'><p className='text-14 text-ink-muted'>Checking your link…</p></Card>;
-  if (step === "set") return <NewPassword />;
+  if (step === "set") return <NewPassword token={token} />;
   return <RequestLink initialError={linkError} />;
 }
 
@@ -72,15 +76,8 @@ function RequestLink({ initialError }: { initialError: string }) {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    const supabase = createClient();
-    if (!supabase) {
-      setError("Supabase is not configured.");
-      return;
-    }
     setLoading(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent("/reset-password")}`,
-    });
+    const { error } = await requestPasswordReset(email);
     setLoading(false);
     if (error) {
       setError(error.message);
@@ -123,12 +120,12 @@ function RequestLink({ initialError }: { initialError: string }) {
   );
 }
 
-function NewPassword() {
+function NewPassword({ token }: { token: string | null }) {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<"signed-in" | "signed-out" | null>(null);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -141,33 +138,30 @@ function NewPassword() {
       setError("Passwords don't match.");
       return;
     }
-    const supabase = createClient();
-    if (!supabase) {
-      setError("Supabase is not configured.");
-      return;
-    }
     setLoading(true);
-    const { error } = await supabase.auth.updateUser({ password });
+    const { error, signedIn } = await setNewPassword(password, token);
     setLoading(false);
     if (error) {
       setError(
         error.code === "same_password"
           ? "That's your current password. Pick a different one."
-          : error.code === "session_not_found" || error.status === 401 || error.status === 403
+          : error.code === "session_not_found" || error.code === "INVALID_TOKEN" || error.status === 401 || error.status === 403
             ? EXPIRED
             : error.message,
       );
       return;
     }
-    setDone(true);
+    setDone(signedIn ? "signed-in" : "signed-out");
   };
 
   if (done) {
     return (
       <Card title='Password updated'>
-        <p className='text-14 text-ink-muted'>Your new password is set and you&apos;re signed in.</p>
+        <p className='text-14 text-ink-muted'>
+          {done === "signed-in" ? <>Your new password is set and you&apos;re signed in.</> : "Your new password is set."}
+        </p>
         <Button asChild variant='primary' size='lg' className='mt-5 w-full'>
-          <Link href='/'>Continue</Link>
+          {done === "signed-in" ? <Link href='/'>Continue</Link> : <Link href='/login'>Sign in</Link>}
         </Button>
       </Card>
     );

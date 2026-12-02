@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import { createClient } from "@/utils/supabase/client";
+import { signIn } from "@/utils/backend/auth";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/app/components/ui/button";
 import { Input } from "@/app/components/ui/input";
@@ -17,11 +17,6 @@ export default function LoginForm() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
-  const supabaseRef = useRef<ReturnType<typeof createClient> | null>(null);
-  const getSupabase = () => {
-    if (!supabaseRef.current) supabaseRef.current = createClient();
-    return supabaseRef.current;
-  };
 
   useEffect(() => {
     track("login_view");
@@ -32,13 +27,7 @@ export default function LoginForm() {
     setLoading(true);
     setError("");
     track("login_submit");
-    const sb = getSupabase();
-    if (!sb) {
-      setError("Supabase is not configured.");
-      setLoading(false);
-      return;
-    }
-    const { error } = await sb.auth.signInWithPassword({ email, password });
+    const { error } = await signIn(email, password);
     if (error) {
       track("login_failed", { reason: error.message });
       setError(error.message);

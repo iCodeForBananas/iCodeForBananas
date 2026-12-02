@@ -2,7 +2,8 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/utils/supabase/client";
+import { amplifyBackend, createClient } from "@/utils/supabase/client";
+import { usesAmplify } from "@/utils/backend/config";
 import { parseAuthLinkHash } from "@/app/lib/authLinkHash";
 
 /**
@@ -10,12 +11,20 @@ import { parseAuthLinkHash } from "@/app/lib/authLinkHash";
  * with the session in the URL fragment, which the app's PKCE client won't
  * read (see authLinkHash.ts). A password-reset link then goes on to
  * /reset-password to pick the new password.
+ *
+ * On Amplify, an emailed link (sign-up confirmation) returns to the site with
+ * a one-time code that the backend client exchanges when it is created, so
+ * every page creates it here.
  */
 export default function AuthLinkHandler() {
   const router = useRouter();
 
   // Only the URL the visitor arrived on can carry a link; `router` is stable.
   useEffect(() => {
+    if (usesAmplify) {
+      amplifyBackend();
+      return;
+    }
     const link = parseAuthLinkHash(window.location.hash);
     if (link?.kind !== "session") return;
     const supabase = createClient();

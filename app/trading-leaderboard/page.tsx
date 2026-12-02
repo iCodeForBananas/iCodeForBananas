@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
-import { createClient } from "@/utils/supabase/server";
+import { getRequestUser } from "@/utils/backend/server";
+import { backendConfigured } from "@/utils/backend/config";
 import type { DeploymentConfig } from "@/app/lib/deploymentDetails";
 import TradingLeaderboardContent from "./TradingLeaderboardContent";
 
@@ -33,7 +33,7 @@ interface ConfigRow {
   teardown_requested_at?: string | null;
 }
 
-type Supabase = ReturnType<typeof createClient>;
+type Supabase = Awaited<ReturnType<typeof getRequestUser>>["client"];
 
 async function loadConfigs(supabase: Supabase): Promise<DeploymentConfig[]> {
   try {
@@ -57,11 +57,8 @@ async function loadConfigs(supabase: Supabase): Promise<DeploymentConfig[]> {
 }
 
 export default async function TradingLeaderboardPage() {
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
-    return <TradingLeaderboardContent signedIn={false} />;
-  }
-  const supabase = createClient(await cookies());
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) return <TradingLeaderboardContent signedIn={false} />;
+  if (!backendConfigured) return <TradingLeaderboardContent signedIn={false} />;
+  const { client: supabase, user } = await getRequestUser();
+  if (!user) return <TradingLeaderboardContent signedIn={false} />;
   return <TradingLeaderboardContent signedIn deploymentConfigs={await loadConfigs(supabase)} />;
 }

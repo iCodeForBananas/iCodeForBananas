@@ -1,11 +1,17 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
+import { usesAmplify } from "@/utils/backend/config";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
+
+  // Amplify: the browser client keeps its session cookie current itself
+  // (sessionStore: 'cookie'), and the AWS SDK behind createServerAuth can't
+  // run in Edge middleware, so there is nothing to refresh here.
+  if (usesAmplify) return supabaseResponse;
 
   if (!supabaseUrl || !supabaseKey) return supabaseResponse;
 
