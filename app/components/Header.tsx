@@ -30,8 +30,8 @@ export const LINKS: {
   { href: "/guitar/circle-of-fifths", text: "Circle of Fifths", category: "Guitar", topLevel: true },
   { href: "/guitar/chord-finder", text: "Chord Finder", category: "Guitar", topLevel: true },
   { href: "/guitar/scale-tool", text: "Scales", category: "Guitar", topLevel: true },
+  { href: "/guitar/tuner", text: "Tuner", category: "Guitar", topLevel: true },
   // Tools
-  { href: "/guitar/tuner", text: "Tuner", category: "Tools" },
   { href: "/algo-backtest", text: "Backtester", category: "Tools" },
   { href: "/trading-leaderboard", text: "Leaderboard", category: "Tools" },
   { href: "/workout-tracker", text: "Workout", category: "Tools", auth: true },

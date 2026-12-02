@@ -35,24 +35,9 @@ export function chordsInKey(pattern: string, root: string, preferFlats = false):
 export const keyLabel = (pattern: string, root: string): string =>
   `${root}${progressionKeyMode(pattern) === "minor" ? "m" : ""}`;
 
-/**
- * A few progressions for a feeling, popular ones first and then a stable
- * shuffle: the same seed gives the same picks, so "Shuffle" is a new seed and
- * a reload does not reshuffle under someone reading.
- */
-export function pickProgressions(
-  all: FeelingProgression[],
-  feeling: string,
-  seed: number,
-  count = 3
-): FeelingProgression[] {
-  const pool = all.filter((p) => p.feeling === feeling);
-  const rank = (name: string) => {
-    let h = seed >>> 0;
-    for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 2654435761) >>> 0;
-    return h;
-  };
-  return [...pool].sort((a, b) => rank(a.name) - rank(b.name)).slice(0, count);
+/** Every progression for a feeling, in catalog order (popular ones first). */
+export function progressionsFor(all: FeelingProgression[], feeling: string): FeelingProgression[] {
+  return all.filter((p) => p.feeling === feeling);
 }
 
 const wordsOf = (line: string): string[] => line.trim().split(/\s+/).filter(Boolean);

@@ -2,8 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { GeistMono } from "geist/font/mono";
 import { Roboto } from "next/font/google";
 import Script from "next/script";
-import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 import "./components/fretboard.css";
 import { Theme } from "@radix-ui/themes";
@@ -144,8 +142,6 @@ export default function RootLayout({
             <UpdateAvailable />
           </Theme>
         </ThemeProvider>
-        <Analytics />
-        <SpeedInsights />
         <PathnameTitleSync />
         <CopyPageHandler />
         <AuthLinkHandler />

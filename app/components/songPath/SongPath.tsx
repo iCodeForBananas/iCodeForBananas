@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Mic, Play, RotateCcw, Save, Shuffle, Square, Trash2 } from "lucide-react";
+import { Check, Mic, Play, RotateCcw, Save, Square, Trash2 } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { cn } from "@/app/lib/utils";
 import { useAuth } from "@/app/hooks/useAuth";
 import { track } from "@/app/lib/analytics";
 import { FEELINGS, PROGRESSIONS, type FeelingProgression } from "@/app/lib/progressionCatalog";
-import { chordsInKey, keyLabel, pickProgressions, verseText } from "@/app/lib/songPath";
+import { chordsInKey, keyLabel, progressionsFor, verseText } from "@/app/lib/songPath";
 import { updateGuitarSettings, useGuitarSettings } from "@/app/lib/guitarSettings";
 import { insertSheet } from "@/app/songwriter/useLibrary";
 import { makeSection } from "@/app/songwriter/shared";
@@ -24,7 +24,6 @@ const DRAFT_KEY = "song-path-draft";
 
 interface Draft {
   feeling: string | null;
-  seed: number;
   progression: string | null;
   title: string;
   lyrics: string;
@@ -32,7 +31,7 @@ interface Draft {
   placements: Record<string, number[]>;
 }
 
-const EMPTY: Draft = { feeling: null, seed: 1, progression: null, title: "", lyrics: "", placements: {} };
+const EMPTY: Draft = { feeling: null, progression: null, title: "", lyrics: "", placements: {} };
 
 function loadDraft(): Draft {
   try {
@@ -73,8 +72,8 @@ export default function SongPath({ onDone }: { onDone?: () => void } = {}) {
   const update = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
 
   const options = useMemo(
-    () => (draft.feeling ? pickProgressions(PROGRESSIONS, draft.feeling, draft.seed) : []),
-    [draft.feeling, draft.seed]
+    () => (draft.feeling ? progressionsFor(PROGRESSIONS, draft.feeling) : []),
+    [draft.feeling]
   );
   const progression: FeelingProgression | undefined = options.find((p) => p.name === draft.progression);
   const chords = useMemo(
@@ -154,7 +153,7 @@ export default function SongPath({ onDone }: { onDone?: () => void } = {}) {
   const reset = () => {
     stopPlay.current?.();
     rec.discard();
-    setDraft({ ...EMPTY, seed: draft.seed + 1 });
+    setDraft(EMPTY);
   };
 
   const step2 = !!draft.feeling;
@@ -205,10 +204,6 @@ export default function SongPath({ onDone }: { onDone?: () => void } = {}) {
                   ))}
                 </select>
               </label>
-              <Button variant='ghost' size='lg' onClick={() => update({ seed: draft.seed + 1, progression: null })}>
-                <Shuffle className='h-4 w-4' />
-                Shuffle
-              </Button>
             </div>
             <div className='grid gap-2 sm:grid-cols-3'>
               {options.map((p) => {

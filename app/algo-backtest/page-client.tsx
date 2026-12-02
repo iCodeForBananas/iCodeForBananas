@@ -284,7 +284,7 @@ export default function AlgoBacktestPage() {
   }, []);
 
   // Web Worker — owns all backtest compute. Replaces /api/backtest, which was
-  // OOMing on Vercel (1.8 GB lambda heap) under multi-strategy / wide sweeps.
+  // OOMing on a server function's heap under multi-strategy / wide sweeps.
   const {
     run: runBacktestWorker,
     detail: runBacktestDetail,
@@ -485,7 +485,7 @@ export default function AlgoBacktestPage() {
   // Compute happens in a Web Worker on the user's machine (see backtest.worker.ts).
   // The worker fetches CSVs from /data (static files) and runs the entire indicator + backtest
   // pipeline off the main thread, so the UI stays responsive and we don't hit
-  // Vercel's lambda memory/time limits.
+  // server function memory/time limits.
   const runBatchBacktest = useCallback(async () => {
     if (selectedFiles.length === 0 || selectedStrategyIds.length === 0) return;
     setIsRunningBatch(true);

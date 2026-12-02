@@ -49,4 +49,4 @@ Uninstalls a Windows app with its own uninstaller, then finds what it left behin
 - **Framework**: Next.js 16.1.1, React 19, TypeScript 5.9, App Router
 - **Backend**: Amplify (`@aws-amplifygen3/backend-client-js`), schema in `migrations/`
 - **AI**: Google Gemini (`@google/genai`)
-- **Deployment**: Vercel
+- **Deployment**: AWS Amplify

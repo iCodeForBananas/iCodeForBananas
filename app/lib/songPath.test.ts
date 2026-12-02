@@ -6,7 +6,7 @@ import {
   defaultPlacement,
   keyLabel,
   moveChord,
-  pickProgressions,
+  progressionsFor,
   pipeline,
   placeChords,
   stageOf,
@@ -30,16 +30,11 @@ describe("chordsInKey", () => {
   });
 });
 
-describe("pickProgressions", () => {
-  it("offers only the chosen feeling, the same picks for the same seed", () => {
-    const a = pickProgressions(PROGRESSIONS, "melancholy", 1);
-    expect(a).toHaveLength(3);
-    expect(a.every((p) => p.feeling === "melancholy")).toBe(true);
-    expect(pickProgressions(PROGRESSIONS, "melancholy", 1)).toEqual(a);
-  });
-  it("gives a different set for another seed", () => {
-    const seen = new Set([1, 2, 3, 4, 5].map((s) => pickProgressions(PROGRESSIONS, "joyful", s).map((p) => p.name).join()));
-    expect(seen.size).toBeGreaterThan(1);
+describe("progressionsFor", () => {
+  it("offers every progression for the chosen feeling and nothing else", () => {
+    const a = progressionsFor(PROGRESSIONS, "melancholy");
+    expect(a).toEqual(PROGRESSIONS.filter((p) => p.feeling === "melancholy"));
+    expect(a.length).toBeGreaterThan(3);
   });
 });
 

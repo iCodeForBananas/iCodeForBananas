@@ -4,7 +4,15 @@
    This statement has to come first; the first @layer declaration fixes order. */
 @layer theme, base, radix, components, utilities;
 @import "tailwindcss";
-@import "@radix-ui/themes/styles.css" layer(radix);
+/* Radix's tokens.css carries all 26 hue scales, which the overrides below
+   replace with the scheme's colors, so only the base wiring and the gray
+   scales <Theme> names (gray, slate) load. styles.css is tokens.css plus
+   these two. */
+@import "@radix-ui/themes/tokens/base.css" layer(radix);
+@import "@radix-ui/themes/tokens/colors/gray.css" layer(radix);
+@import "@radix-ui/themes/tokens/colors/slate.css" layer(radix);
+@import "@radix-ui/themes/components.css" layer(radix);
+@import "@radix-ui/themes/utilities.css" layer(radix);
 @import "./tokens.css";
 
 /* ── Radix Themes, bound to the iTerm schemes ────────────────────────────

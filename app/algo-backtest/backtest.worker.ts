@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-// Web Worker that runs the entire backtest off the main thread (and off Vercel's
+// Web Worker that runs the entire backtest off the main thread (and off the server's
 // 60s/1.8GB lambda). The page sends one job; the worker fetches CSVs, runs
 // indicator + backtest passes, and writes the results to IndexedDB as it goes
 // (see runStore.ts). Memory stays bounded by one dataset's bars plus the

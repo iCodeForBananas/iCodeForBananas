@@ -1,7 +1,7 @@
 /**
  * Where the backtester's datasets live, and the list of them the page reads.
  *
- * The CSVs sit in public/data so Vercel serves them as static assets from its
+ * The CSVs sit in public/data so the host serves them as static assets from its
  * CDN. They used to be read by an API route out of a bundled data/ folder, which
  * cannot carry a year of 1-minute bars: those files are about 6 MB each against
  * a 4.5 MB response cap on functions, and the whole folder is past 240 MB

@@ -54,9 +54,7 @@ export default function Pipeline({
       </div>
 
       {starting && (
-        <div className='rounded-xl border border-primary-solid/40 bg-surface-base p-3 sm:p-4'>
-          <SongPath onDone={() => setStarting(false)} />
-        </div>
+        <SongPath onDone={() => setStarting(false)} />
       )}
 
       <div className='grid gap-3 md:grid-cols-3'>
