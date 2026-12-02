@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { getStoredUser, onUserChange, requestPasswordReset, setNewPassword } from "@/utils/backend/auth";
-import { backendConfigured } from "@/utils/backend/config";
-import { parseAuthLinkHash } from "@/app/lib/authLinkHash";
+import { requestPasswordReset, setNewPassword } from "@/utils/backend/auth";
 import { Button } from "@/app/components/ui/button";
 import { Input } from "@/app/components/ui/input";
 import { Bento } from "@/app/components/ui/bento";
@@ -14,44 +12,17 @@ import { Heading } from "@radix-ui/themes";
 const MIN_PASSWORD_LENGTH = 8;
 const EXPIRED = "That reset link has expired or was already used. Send yourself a new one.";
 
-type Step = "checking" | "request" | "set";
-
 /**
- * Two steps on one page. Signed out: ask for the email and send the reset
- * link. The link signs the visitor in (through /auth/callback for links the
- * app sends, AuthLinkHandler for ones sent from the Supabase dashboard) and
- * comes back here, where a session means: pick the new password. On
- * Amplify the link opens this page with `?token=`, which the new password is
- * set with instead of a session.
+ * Two steps on one page. Without a link: ask for the email and send the reset
+ * link. The link opens this page with `?token=`, which the new password is
+ * set with.
  */
 export default function ResetPasswordForm() {
   const params = useSearchParams();
-  const expiredParam = params.get("expired") !== null || params.get("error") !== null;
+  const expired = params.get("expired") !== null || params.get("error") !== null;
   const token = params.get("token");
-  const [step, setStep] = useState<Step>(token ? "set" : "checking");
-  const [linkError, setLinkError] = useState(expiredParam ? EXPIRED : "");
-
-  useEffect(() => {
-    const link = parseAuthLinkHash(window.location.hash);
-    if (link?.kind === "error") window.history.replaceState(null, "", window.location.pathname);
-
-    if (token) return;
-    // AuthLinkHandler may still be turning a fragment into a session, so a
-    // session that shows up later moves the page on too.
-    const unsubscribe = onUserChange((user) => {
-      if (user) setStep("set");
-    });
-    getStoredUser().then((user) => {
-      if (link?.kind === "error") setLinkError(EXPIRED);
-      if (user) setStep("set");
-      else if (link?.kind !== "session" || !backendConfigured) setStep("request");
-    });
-    return unsubscribe;
-  }, [token]);
-
-  if (step === "checking") return <Card title='Reset your password'><p className='text-14 text-ink-muted'>Checking your link…</p></Card>;
-  if (step === "set") return <NewPassword token={token} />;
-  return <RequestLink initialError={linkError} />;
+  if (token) return <NewPassword token={token} />;
+  return <RequestLink initialError={expired ? EXPIRED : ""} />;
 }
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Minus, Pencil, Plus } from "lucide-react";
-import { createClient } from "@/utils/supabase/client";
+import { createClient } from "@/utils/backend/client";
 import { Button } from "@/app/components/ui/button";
 import type { Song } from "@/app/lib/chordPro";
 import { sheetToSong } from "@/app/songwriter/song";

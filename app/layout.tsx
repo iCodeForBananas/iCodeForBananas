@@ -109,8 +109,10 @@ export default function RootLayout({
             __html: `(function(){try{window.__installPromptEvent=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__installPromptEvent=e;window.dispatchEvent(new Event('installpromptready'))});window.addEventListener('appinstalled',function(){window.__installPromptEvent=null})}catch(e){}})()`,
           }}
         />
-        <Script async src='https://www.googletagmanager.com/gtag/js?id=G-P12WB5Q85R' strategy='afterInteractive' />
-        <Script id='google-analytics' strategy='afterInteractive'>
+        <Script async src='https://www.googletagmanager.com/gtag/js?id=G-P12WB5Q85R' strategy='lazyOnload' />
+        {/* lazyOnload: gtag.js is ~180 KB gzipped and only reports, so it waits
+            until the page has loaded instead of competing with hydration. */}
+        <Script id='google-analytics' strategy='lazyOnload'>
           {`
             window.dataLayer = window.dataLayer || [];
             function gtag(){dataLayer.push(arguments);}

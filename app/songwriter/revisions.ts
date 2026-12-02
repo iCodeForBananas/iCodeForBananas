@@ -1,4 +1,4 @@
-import type { createClient } from "@/utils/supabase/client";
+import type { createClient } from "@/utils/backend/client";
 
 type Client = NonNullable<ReturnType<typeof createClient>>;
 

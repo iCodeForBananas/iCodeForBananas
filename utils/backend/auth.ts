@@ -1,12 +1,8 @@
 "use client";
 
-// Browser sign-in and session calls for whichever backend this build uses.
-// Supabase and Amplify's auth APIs differ (signInWithPassword vs
-// signIn.email, onAuthStateChange vs a store), so pages call these instead
-// of `client.auth` directly.
+// Browser sign-in and session calls against the Amplify backend's auth API.
 
-import { amplifyBackend, createClient } from "@/utils/supabase/client";
-import { usesAmplify } from "@/utils/backend/config";
+import { backendConfigured } from "@/utils/backend/config";
 
 export interface AppUser {
   id: string;
@@ -21,24 +17,29 @@ export interface AuthFailure {
 
 const NOT_CONFIGURED: AuthFailure = { message: "Sign-in is not configured for this site." };
 
+/**
+ * The backend SDK loads on first use rather than with the page. The header
+ * asks for the session on every route, so a static import would put it in
+ * every page's initial bundle.
+ */
+const backend = async () => {
+  if (!backendConfigured) return null;
+  const { createClient } = await import("@/utils/backend/client");
+  return createClient();
+};
+
 const toUser = (u: { id: string; email?: string | null } | null | undefined): AppUser | null =>
   u ? { id: u.id, email: u.email ?? null } : null;
 
 const toFailure = (e: { message: string; code?: string; status?: number } | null | undefined): AuthFailure | null =>
   e ? { message: e.message, code: e.code ?? undefined, status: e.status ?? undefined } : null;
 
-/** The stored session's user, read without a round trip where the backend allows. */
+/** The stored session's user. */
 export async function getStoredUser(): Promise<AppUser | null> {
-  if (usesAmplify) {
-    const backend = amplifyBackend();
-    if (!backend) return null;
-    const { data } = await backend.auth.getSession();
-    return toUser(data?.session?.user);
-  }
-  const sb = createClient();
-  if (!sb) return null;
-  const { data } = await sb.auth.getSession();
-  return toUser(data.session?.user);
+  const b = await backend();
+  if (!b) return null;
+  const { data } = await b.auth.getSession();
+  return toUser(data?.session?.user);
 }
 
 /**
@@ -46,44 +47,33 @@ export async function getStoredUser(): Promise<AppUser | null> {
  * reached, so the caller should keep what it has.
  */
 export async function confirmUser(): Promise<{ user: AppUser | null; offline: boolean }> {
-  if (usesAmplify) {
-    const backend = amplifyBackend();
-    if (!backend) return { user: null, offline: false };
-    const { data, error } = await backend.auth.getSession();
-    return { user: toUser(data?.session?.user), offline: error?.status === 0 };
-  }
-  const sb = createClient();
-  if (!sb) return { user: null, offline: false };
-  const { data, error } = await sb.auth.getUser();
-  return { user: toUser(data.user), offline: Boolean(error && !data.user && error.name === "AuthRetryableFetchError") };
+  const b = await backend();
+  if (!b) return { user: null, offline: false };
+  const { data, error } = await b.auth.getSession();
+  return { user: toUser(data?.session?.user), offline: error?.status === 0 };
 }
 
 /** Calls `listener` whenever the signed-in user may have changed. Returns an unsubscribe. */
 export function onUserChange(listener: (user: AppUser | null) => void): () => void {
-  if (usesAmplify) {
-    const backend = amplifyBackend();
-    if (!backend) return () => {};
-    return backend.auth.$store.subscribe((state) => {
+  let unsubscribe: (() => void) | null = null;
+  let stopped = false;
+  void backend().then((b) => {
+    if (stopped || !b) return;
+    unsubscribe = b.auth.$store.subscribe((state) => {
       if (state.isPending) return;
       listener(toUser(state.data?.user));
     });
-  }
-  const sb = createClient();
-  if (!sb) return () => {};
-  const { data } = sb.auth.onAuthStateChange((_e, session) => listener(toUser(session?.user)));
-  return () => data.subscription.unsubscribe();
+  });
+  return () => {
+    stopped = true;
+    unsubscribe?.();
+  };
 }
 
 export async function signIn(email: string, password: string): Promise<{ error: AuthFailure | null }> {
-  if (usesAmplify) {
-    const backend = amplifyBackend();
-    if (!backend) return { error: NOT_CONFIGURED };
-    const { error } = await backend.auth.signIn.email({ email, password });
-    return { error: toFailure(error) };
-  }
-  const sb = createClient();
-  if (!sb) return { error: NOT_CONFIGURED };
-  const { error } = await sb.auth.signInWithPassword({ email, password });
+  const b = await backend();
+  if (!b) return { error: NOT_CONFIGURED };
+  const { error } = await b.auth.signIn.email({ email, password });
   return { error: toFailure(error) };
 }
 
@@ -93,79 +83,43 @@ export async function signUp(
   password: string,
   next: string,
 ): Promise<{ error: AuthFailure | null; signedIn: boolean }> {
-  if (usesAmplify) {
-    const backend = amplifyBackend();
-    if (!backend) return { error: NOT_CONFIGURED, signedIn: false };
-    const { data, error } = await backend.auth.signUp.email({
-      email,
-      password,
-      name: email.split("@")[0],
-      callbackURL: `${window.location.origin}${next}`,
-    });
-    return { error: toFailure(error), signedIn: Boolean(data?.session) };
-  }
-  const sb = createClient();
-  if (!sb) return { error: NOT_CONFIGURED, signedIn: false };
-  const { data, error } = await sb.auth.signUp({
+  const b = await backend();
+  if (!b) return { error: NOT_CONFIGURED, signedIn: false };
+  const { data, error } = await b.auth.signUp.email({
     email,
     password,
-    options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}` },
+    name: email.split("@")[0],
+    callbackURL: `${window.location.origin}${next}`,
   });
-  return { error: toFailure(error), signedIn: Boolean(data.session) };
+  return { error: toFailure(error), signedIn: Boolean(data?.session) };
 }
 
 export async function signOut(): Promise<{ error: AuthFailure | null }> {
-  if (usesAmplify) {
-    const backend = amplifyBackend();
-    if (!backend) return { error: null };
-    const { error } = await backend.auth.signOut();
-    return { error: toFailure(error) };
-  }
-  const sb = createClient();
-  if (!sb) return { error: null };
-  const { error } = await sb.auth.signOut();
+  const b = await backend();
+  if (!b) return { error: null };
+  const { error } = await b.auth.signOut();
   return { error: toFailure(error) };
 }
 
-/**
- * Emails a reset link. Supabase's goes through /auth/callback and arrives
- * signed in; Amplify's opens /reset-password?token=...
- */
+/** Emails a reset link, which opens /reset-password?token=... */
 export async function requestPasswordReset(email: string): Promise<{ error: AuthFailure | null }> {
-  if (usesAmplify) {
-    const backend = amplifyBackend();
-    if (!backend) return { error: NOT_CONFIGURED };
-    const { error } = await backend.auth.requestPasswordReset({
-      email,
-      redirectTo: `${window.location.origin}/reset-password`,
-    });
-    return { error: toFailure(error) };
-  }
-  const sb = createClient();
-  if (!sb) return { error: NOT_CONFIGURED };
-  const { error } = await sb.auth.resetPasswordForEmail(email, {
-    redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent("/reset-password")}`,
+  const b = await backend();
+  if (!b) return { error: NOT_CONFIGURED };
+  const { error } = await b.auth.requestPasswordReset({
+    email,
+    redirectTo: `${window.location.origin}/reset-password`,
   });
   return { error: toFailure(error) };
 }
 
-/**
- * Sets the new password. Amplify needs the link's `token` and leaves the
- * user signed out; Supabase uses the session the link created.
- */
+/** Sets the new password with the link's `token`. Leaves the user signed out. */
 export async function setNewPassword(
   password: string,
   token: string | null,
 ): Promise<{ error: AuthFailure | null; signedIn: boolean }> {
-  if (usesAmplify) {
-    const backend = amplifyBackend();
-    if (!backend) return { error: NOT_CONFIGURED, signedIn: false };
-    if (!token) return { error: { message: "Missing reset token.", code: "session_not_found" }, signedIn: false };
-    const { error } = await backend.auth.resetPassword({ token, newPassword: password });
-    return { error: toFailure(error), signedIn: false };
-  }
-  const sb = createClient();
-  if (!sb) return { error: NOT_CONFIGURED, signedIn: false };
-  const { error } = await sb.auth.updateUser({ password });
-  return { error: toFailure(error), signedIn: !error };
+  const b = await backend();
+  if (!b) return { error: NOT_CONFIGURED, signedIn: false };
+  if (!token) return { error: { message: "Missing reset token.", code: "session_not_found" }, signedIn: false };
+  const { error } = await b.auth.resetPassword({ token, newPassword: password });
+  return { error: toFailure(error), signedIn: false };
 }

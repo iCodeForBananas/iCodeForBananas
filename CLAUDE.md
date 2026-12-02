@@ -62,7 +62,7 @@ Chromium (`/opt/pw-browsers/chromium`, driven by the globally installed
 `playwright` at `/opt/node22/lib/node_modules/playwright`) and assert on what
 actually rendered rather than only reading the diff.
 
-Supabase is not authorized in remote sessions, so routes that load a sheet or a
+The backend is not configured in remote sessions, so routes that load a sheet or a
 song can't be reached. To exercise a component behind one, mount it on a
 temporary route, verify, then delete the route before committing.
 

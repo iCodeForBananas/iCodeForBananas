@@ -33,11 +33,11 @@ interface ConfigRow {
   teardown_requested_at?: string | null;
 }
 
-type Supabase = Awaited<ReturnType<typeof getRequestUser>>["client"];
+type DataClient = Awaited<ReturnType<typeof getRequestUser>>["client"];
 
-async function loadConfigs(supabase: Supabase): Promise<DeploymentConfig[]> {
+async function loadConfigs(db: DataClient): Promise<DeploymentConfig[]> {
   try {
-    const { data, error } = await supabase.rpc("strategy_deployment_configs");
+    const { data, error } = await db.rpc("strategy_deployment_configs");
     if (error || !data) return [];
     const rows = data as ConfigRow[];
     return rows.map((r) => ({
@@ -58,7 +58,7 @@ async function loadConfigs(supabase: Supabase): Promise<DeploymentConfig[]> {
 
 export default async function TradingLeaderboardPage() {
   if (!backendConfigured) return <TradingLeaderboardContent signedIn={false} />;
-  const { client: supabase, user } = await getRequestUser();
+  const { client: db, user } = await getRequestUser();
   if (!user) return <TradingLeaderboardContent signedIn={false} />;
-  return <TradingLeaderboardContent signedIn deploymentConfigs={await loadConfigs(supabase)} />;
+  return <TradingLeaderboardContent signedIn deploymentConfigs={await loadConfigs(db)} />;
 }

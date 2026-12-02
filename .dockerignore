@@ -7,6 +7,5 @@ public/
 data/
 scripts/
 docs/
-supabase/
 utils/
 *.log

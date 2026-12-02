@@ -8,8 +8,7 @@ export interface StorageStackProps extends StackProps {
 }
 
 /**
- * The bucket for Songwriter arrangement audio, which used to live in
- * Supabase Storage's `arrangements` bucket. Objects are keyed
+ * The bucket for Songwriter arrangement audio. Objects are keyed
  * `<user id>/<sheet id>/<track id>.<ext>`; the app's /api/arrangement-audio
  * route signs URLs only under the signed-in user's own prefix, and the
  * browser uploads and downloads with them directly.

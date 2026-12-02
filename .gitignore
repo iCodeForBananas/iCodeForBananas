@@ -44,8 +44,6 @@ next-env.d.ts
 .claude/settings.local.json
 .claude/worktrees/
 
-# Supabase CLI local state
-supabase/.temp/
 /.amplify/
 
 .secrets/

@@ -2,7 +2,7 @@ import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import type { LeadSheet } from "./shared";
 
 /**
- * An edit that hasn't reached Supabase yet — the Freeform editor's
+ * An edit that hasn't reached the backend yet — the Freeform editor's
  * continuous autosave, queued locally the moment it's made rather than
  * only after a write succeeds. This is what survives a closed tab or a
  * dropped connection: the editor reads this back before it ever shows a
@@ -56,7 +56,7 @@ function getDb(): Promise<IDBPDatabase<LeadSheetCacheDB>> | null {
   return dbPromise;
 }
 
-// Supabase is always the source of truth — these helpers only exist so the
+// The backend is always the source of truth — these helpers only exist so the
 // editor can still open songs while offline.
 
 export async function cacheSheet(sheet: LeadSheet): Promise<void> {
@@ -129,7 +129,7 @@ export async function clearPendingEdit(id: string): Promise<void> {
   await db.delete("pending", id);
 }
 
-/** Every song with edits that haven't reached Supabase yet. */
+/** Every song with edits that haven't reached the backend yet. */
 export async function getAllPendingEdits(): Promise<PendingEdit[]> {
   const db = await getDb();
   if (!db) return [];

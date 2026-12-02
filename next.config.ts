@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // An Amplify deployment injects these at build time; inline them for
   // browser code so it talks to the Amplify backend (utils/backend/config.ts).
-  // Unset elsewhere, which keeps the app on Supabase. The publishable key is
+  // Unset elsewhere, sign-in and saved data are off. The publishable key is
   // meant for browsers: it only grants anon or the signed-in user's role.
   env: {
     AMPLIFY_BACKEND_URL: process.env.AMPLIFY_BACKEND_URL ?? "",
@@ -30,6 +30,8 @@ const nextConfig: NextConfig = {
       { source: "/fretboard-quiz", destination: "/guitar/scale-tool", permanent: true },
       // Trading Equity became the Trading Leaderboard.
       { source: "/trading-equity", destination: "/trading-leaderboard", permanent: true },
+      // Old email links landed here; the backend's links open the page itself.
+      { source: "/auth/callback", destination: "/login", permanent: false },
     ];
   },
   async rewrites() {

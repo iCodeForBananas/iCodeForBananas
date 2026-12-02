@@ -1,6 +1,6 @@
 # iCodeForBananas
 
-Personal exploration app built with Next.js 16, React 19, TypeScript, Supabase, and Vercel.
+Personal exploration app built with Next.js 16, React 19, TypeScript, and an Amplify backend.
 
 ## Page Context Copier
 
@@ -47,6 +47,6 @@ Uninstalls a Windows app with its own uninstaller, then finds what it left behin
 ## Tech Stack
 
 - **Framework**: Next.js 16.1.1, React 19, TypeScript 5.9, App Router
-- **Backend**: Supabase (`@supabase/supabase-js`, `@supabase/ssr`)
+- **Backend**: Amplify (`@aws-amplifygen3/backend-client-js`), schema in `migrations/`
 - **AI**: Google Gemini (`@google/genai`)
 - **Deployment**: Vercel
