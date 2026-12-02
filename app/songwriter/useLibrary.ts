@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createClient } from "@/utils/backend/client";
 import { useAuth } from "@/app/hooks/useAuth";
 import { track } from "@/app/lib/analytics";
 import type { LeadSheet } from "./shared";
@@ -18,6 +17,9 @@ import {
   type SortOrder,
 } from "./library";
 import type { Visibility } from "./sharing";
+
+/** The backend SDK loads on first use, so the home page draws before it arrives. */
+const loadClient = async () => (await import("@/utils/backend/client")).createClient();
 
 /**
  * The song library's data and the actions that mutate it — one place, so the
@@ -60,7 +62,7 @@ export function useLeadSheetLibrary() {
     saveSortOrder(next);
   };
 
-  const getSb = () => createClient()!;
+  const getSb = async () => (await loadClient())!;
 
   async function loadSheets() {
     if (!user) return;
@@ -77,7 +79,7 @@ export function useLeadSheetLibrary() {
       }
     }
     try {
-      const { data, error } = await getSb()
+      const { data, error } = await (await getSb())
         .from("lead_sheets")
         .select("*")
         .eq("user_id", user.id)
@@ -116,7 +118,7 @@ export function useLeadSheetLibrary() {
   }
 
   async function setVisibility(sheet: LeadSheet, visibility: Visibility) {
-    const { error } = await getSb().from("lead_sheets").update({ visibility }).eq("id", sheet.id);
+    const { error } = await (await getSb()).from("lead_sheets").update({ visibility }).eq("id", sheet.id);
     if (error) {
       setFavoriteError("Could not change who can see that song.");
       return;
@@ -129,7 +131,7 @@ export function useLeadSheetLibrary() {
     const metadata = { ...(sheet.metadata ?? {}), finished };
     setSheets((prev) => prev.map((s) => (s.id === sheet.id ? { ...s, metadata } : s)));
     try {
-      const { error } = await getSb().from("lead_sheets").update({ metadata }).eq("id", sheet.id);
+      const { error } = await (await getSb()).from("lead_sheets").update({ metadata }).eq("id", sheet.id);
       if (error) throw error;
       await cacheSheet({ ...sheet, metadata });
     } catch {
@@ -144,7 +146,7 @@ export function useLeadSheetLibrary() {
     setFavoriteError(null);
     setSheets((prev) => prev.map((s) => (s.id === sheet.id ? { ...s, metadata } : s)));
     try {
-      const { error } = await getSb().from("lead_sheets").update({ metadata }).eq("id", sheet.id);
+      const { error } = await (await getSb()).from("lead_sheets").update({ metadata }).eq("id", sheet.id);
       if (error) throw error;
       await cacheSheet({ ...sheet, metadata });
     } catch {
@@ -154,7 +156,7 @@ export function useLeadSheetLibrary() {
   }
 
   async function deleteSheet(id: string) {
-    await getSb().from("lead_sheets").delete().eq("id", id);
+    await (await getSb()).from("lead_sheets").delete().eq("id", id);
     setSheets((prev) => prev.filter((s) => s.id !== id));
   }
 
@@ -195,7 +197,7 @@ export async function insertSheet(
   init: Partial<Pick<LeadSheet, "title" | "key" | "general_notes" | "sections">> = {},
   source = "library"
 ): Promise<string | null> {
-  const sb = createClient();
+  const sb = await loadClient();
   if (!sb) return null;
   const { data } = await sb
     .from("lead_sheets")

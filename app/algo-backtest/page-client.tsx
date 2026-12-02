@@ -1,8 +1,12 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import BacktestChart from "../components/BacktestChart";
-import EquityCurveChart from "../components/EquityCurveChart";
+import dynamic from "next/dynamic";
+
+// Both draw only once a result is open, and lightweight-charts is the bulk of
+// this route's JavaScript, so they load then rather than with the controls.
+const BacktestChart = dynamic(() => import("../components/BacktestChart"), { ssr: false });
+const EquityCurveChart = dynamic(() => import("../components/EquityCurveChart"), { ssr: false });
 import BentoPageLayout from "../components/BentoPageLayout";
 import { Bento } from "../components/ui/bento";
 import { Badge, Box, Callout, Checkbox, CheckboxGroup, Code, Flex, Grid, SegmentedControl, Strong, Switch, Table, Text, TextField } from "@radix-ui/themes";

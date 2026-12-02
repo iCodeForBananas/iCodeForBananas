@@ -5,11 +5,15 @@
 // give a page loaded with no connection something better than the browser's
 // dinosaur.
 //
-// Two things get cached, both scoped so the rest of the site keeps the
+// Three things get cached, all scoped so the rest of the site keeps the
 // original "network only" behavior:
 //   - /_next/static/* — Next names these by content hash, so a cached copy
 //     can never go stale; a new build gets new filenames instead of new
-//     content at an old one.
+//     content at an old one. Kept in their own cache, trimmed to the newest
+//     STATIC_MAX entries so old builds' chunks don't pile up forever.
+//   - /data/*.csv — the backtester's datasets, several MB each. Served from
+//     cache straight away and refreshed in the background, so a repeat run
+//     doesn't download them again. Trimmed to DATA_MAX files.
 //   - anything under /songwriter — network-first, falling back to
 //     whatever was last fetched successfully. This is what lets a song
 //     you've opened before stay reachable with no connection: the page shell
@@ -19,7 +23,12 @@
 // Bump CACHE whenever this strategy changes, or after a deploy you want
 // offline users to pick up right away — activate() drops every other cache,
 // same as the plain offline-page version this replaced.
-const CACHE = "icfb-shell-v4";
+const CACHE = "icfb-shell-v5";
+const STATIC_CACHE = "icfb-static-v1";
+const DATA_CACHE = "icfb-data-v1";
+const KEEP = [CACHE, STATIC_CACHE, DATA_CACHE];
+const STATIC_MAX = 400;
+const DATA_MAX = 40;
 const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {
@@ -35,19 +44,43 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter((key) => !KEEP.includes(key)).map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
 
+/** Drops the oldest entries (keys() is in insertion order) past `max`. */
+async function trim(cache, max) {
+  const keys = await cache.keys();
+  await Promise.all(keys.slice(0, Math.max(0, keys.length - max)).map((key) => cache.delete(key)));
+}
+
 /** Hashed and immutable: whatever's cached is correct forever, so check first. */
 async function cacheFirst(request) {
-  const cache = await caches.open(CACHE);
+  const cache = await caches.open(STATIC_CACHE);
   const cached = await cache.match(request);
   if (cached) return cached;
   const response = await fetch(request);
-  if (response.ok) cache.put(request, response.clone());
+  if (response.ok) cache.put(request, response.clone()).then(() => trim(cache, STATIC_MAX));
   return response;
+}
+
+/** The cached copy now if there is one, and a fresh one fetched for next time. */
+async function staleWhileRevalidate(event, request) {
+  const cache = await caches.open(DATA_CACHE);
+  const cached = await cache.match(request);
+  const fresh = fetch(request).then(async (response) => {
+    if (response.ok) {
+      await cache.put(request, response.clone());
+      await trim(cache, DATA_MAX);
+    }
+    return response;
+  });
+  if (cached) {
+    event.waitUntil(fresh.catch(() => {}));
+    return cached;
+  }
+  return fresh;
 }
 
 /**
@@ -95,6 +128,11 @@ self.addEventListener("fetch", (event) => {
 
   if (url.pathname.startsWith("/_next/static/")) {
     event.respondWith(cacheFirst(request));
+    return;
+  }
+
+  if (url.pathname.startsWith("/data/") && url.pathname.endsWith(".csv")) {
+    event.respondWith(staleWhileRevalidate(event, request));
     return;
   }
 

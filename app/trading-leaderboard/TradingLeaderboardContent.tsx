@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import dynamic from "next/dynamic";
 import { Skeleton } from "@radix-ui/themes";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, Check, LineChart as LineChartIcon, MessageSquareText, RotateCw } from "lucide-react";
@@ -9,7 +9,7 @@ import ClientOnly from "@/app/lib/ClientOnly";
 import BentoPageLayout from "@/app/components/BentoPageLayout";
 import { Bento } from "@/app/components/ui/bento";
 import { Button } from "@/app/components/ui/button";
-import { STARTING_CAPITAL, formatAge, mergeCurves, niceScale, summarize, type EquityCurveRow, type EquitySummary } from "@/app/lib/tradingEquity";
+import { STARTING_CAPITAL, formatAge, summarize, type EquityCurveRow, type EquitySummary } from "@/app/lib/tradingEquity";
 import { deploymentDetails, type DeploymentConfig } from "@/app/lib/deploymentDetails";
 import { tradingStats } from "@/app/lib/tradingStats";
 import { backtestReference, correlations, parsePriceCsv, type BacktestReference } from "@/app/lib/backtestReference";
@@ -17,134 +17,23 @@ import { buildLeaderboardPrompt } from "@/app/lib/leaderboardPrompt";
 import { SAMPLE } from "@/app/lib/tradeStats";
 import { CLAUDE_NEW_CHAT, claudePrefillUrl } from "@/app/lib/claudeLink";
 import { DivergenceChip, SampleChip, fmt, fmtSignedPct, goLiveFor, sampleText, type GoLive, type LedgerRow } from "./goLive";
-import { DeploymentPanel } from "./DeploymentPanel";
 import { DeploymentMenu } from "./DeploymentMenu";
 import { DEFAULT_SORT, nextSort, sortCurves, type Sort, type SortKey } from "./leaderboardSort";
 import { loadEquityCurves, loadSnapshotPnl, loadTradeLedgers } from "@/app/lib/tradingHistorySource";
+import { colorAt, dashAt, money } from "./series";
+
+// Recharts is most of this page's JavaScript; it loads while the curves are fetched.
+const EquityChart = dynamic(() => import("./EquityChart"), { ssr: false });
+// Opens on a row click and carries its own chart.
+const DeploymentPanel = dynamic(() => import("./DeploymentPanel").then((m) => m.DeploymentPanel), { ssr: false });
 
 const REFRESH_MS = 30_000;
 
-/**
- * One color per deployment, in this order so that no two neighbors in the
- * legend are confusable under color-blindness (checked with the dataviz
- * validator in both themes). Past eight the hues come round again, drawn
- * dashed in the chart and as a ring in the table, so no two deployments look
- * the same (the design system has six identity colors; see color.track).
- */
-const SERIES_COLORS = [
-  "var(--ds-color-track-4)",
-  "var(--ds-color-track-6)",
-  "var(--ds-color-track-2)",
-  "var(--ds-color-accent-solid)",
-  "var(--ds-color-track-3)",
-  "var(--ds-color-ansi-bright-yellow)",
-  "var(--ds-color-track-1)",
-  "var(--ds-color-track-5)",
-];
-const colorAt = (i: number) => SERIES_COLORS[i % SERIES_COLORS.length];
-/** Past the eighth deployment the hues repeat, so the repeats are dashed to stay told apart. */
-const dashAt = (i: number) => (i < SERIES_COLORS.length ? undefined : "6 3");
-
-const money = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 // Rounded before the sign is chosen, so -0.001 reads +0.00% rather than −0.00%.
 const signedPct = (n: number) => {
   const r = Math.round(n * 100) / 100;
   return `${r >= 0 ? "+" : "−"}${Math.abs(r).toFixed(2)}%`;
 };
-
-const ET: Intl.DateTimeFormatOptions = { timeZone: "America/New_York" };
-const dayFormat = new Intl.DateTimeFormat("en-US", { ...ET, month: "short", day: "numeric" });
-const timeFormat = new Intl.DateTimeFormat("en-US", { ...ET, hour: "numeric" });
-const fullFormat = new Intl.DateTimeFormat("en-US", { ...ET, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-
-const DAY_MS = 86_400_000;
-function axisTime(t: number, spanMs: number): string {
-  if (spanMs <= DAY_MS) return timeFormat.format(t);
-  if (spanMs <= 7 * DAY_MS) return `${dayFormat.format(t)}, ${timeFormat.format(t)}`;
-  return dayFormat.format(t);
-}
-
-interface TooltipEntry {
-  dataKey?: unknown;
-  value?: unknown;
-  color?: string;
-}
-
-function EquityTooltip({ active, label, payload, labels }: { active?: boolean; label?: unknown; payload?: readonly TooltipEntry[]; labels: Map<string, string> }) {
-  if (!active || !payload?.length || typeof label !== "number") return null;
-  const rows = [...payload].sort((a, b) => Number(b.value) - Number(a.value));
-  return (
-    <div className="rounded-lg border border-line-strong bg-surface-overlay px-3 py-2 text-xs shadow-lg">
-      <div className="mb-1 text-ink-muted">{fullFormat.format(label)} ET</div>
-      {rows.map((r) => (
-        <div key={String(r.dataKey)} className="flex items-center gap-2 py-1">
-          <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: r.color }} />
-          <span className="text-ink-primary">{labels.get(String(r.dataKey))}</span>
-          <span className="ml-auto pl-4 font-medium tabular-nums text-ink-primary">{money(Number(r.value))}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function EquityChart({ curves, highlight }: { curves: EquitySummary[]; highlight: string | null }) {
-  const data = useMemo(() => mergeCurves(curves), [curves]);
-  const labels = useMemo(() => new Map(curves.map((c) => [c.id, c.label])), [curves]);
-  const scale = useMemo(() => niceScale([STARTING_CAPITAL, ...curves.flatMap((c) => c.points.map(([, v]) => v))]), [curves]);
-
-  if (data.length < 2) {
-    return <p className="flex h-full items-center justify-center text-sm text-ink-muted">The curves start once a second bar has been reported.</p>;
-  }
-  const span = data[data.length - 1].t - data[0].t;
-
-  return (
-    <ResponsiveContainer width="100%" height="100%">
-      <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-        <CartesianGrid vertical={false} stroke="var(--ds-color-border-subtle)" />
-        <XAxis
-          dataKey="t"
-          type="number"
-          domain={["dataMin", "dataMax"]}
-          tickFormatter={(t: number) => axisTime(t, span)}
-          minTickGap={56}
-          tick={{ fill: "var(--ds-color-text-muted)", fontSize: 12 }}
-          stroke="var(--ds-color-border-strong)"
-          tickLine={false}
-        />
-        <YAxis
-          domain={scale.domain}
-          ticks={scale.ticks}
-          tickFormatter={money}
-          width={62}
-          tick={{ fill: "var(--ds-color-text-muted)", fontSize: 12 }}
-          axisLine={false}
-          tickLine={false}
-        />
-        <ReferenceLine y={STARTING_CAPITAL} stroke="var(--ds-color-text-muted)" strokeDasharray="4 4" />
-        <Tooltip
-          cursor={{ stroke: "var(--ds-color-border-strong)" }}
-          isAnimationActive={false}
-          content={(props) => <EquityTooltip active={props.active} label={props.label} payload={props.payload as readonly TooltipEntry[] | undefined} labels={labels} />}
-        />
-        {curves.map((c, i) => [c, i] as const).sort(([a], [b]) => Number(a.id === highlight) - Number(b.id === highlight)).map(([c, i]) => (
-          <Line
-            key={c.id}
-            dataKey={c.id}
-            name={c.label}
-            stroke={colorAt(i)}
-            strokeDasharray={dashAt(i)}
-            strokeWidth={highlight === c.id ? 2.5 : 1.5}
-            strokeOpacity={highlight === null || highlight === c.id ? 1 : 0.15}
-            dot={false}
-            activeDot={{ r: 4 }}
-            type="linear"
-            isAnimationActive={false}
-          />
-        ))}
-      </LineChart>
-    </ResponsiveContainer>
-  );
-}
 
 /** The chart's height limits while dragging its handle, in px. */
 const CHART_MIN = 200;

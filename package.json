@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "cross-env NODE_OPTIONS=--max-old-space-size=4096 next dev",
-    "prebuild": "node scripts/build-data-manifest.mjs",
+    "prebuild": "node scripts/build-data-manifest.mjs && node scripts/build-radix-css.mjs",
     "build": "cross-env NODE_OPTIONS=--max-old-space-size=4096 next build",
     "start": "next start",
     "lint": "eslint",
@@ -15,20 +15,17 @@
     "data:manifest": "node scripts/build-data-manifest.mjs",
     "tokens:build": "node scripts/build-tokens.mjs",
     "tokens:check": "node scripts/contrast-check.mjs",
-    "type:check": "node scripts/typography-check.mjs"
+    "type:check": "node scripts/typography-check.mjs",
+    "radix:css": "node scripts/build-radix-css.mjs",
+    "predev": "node scripts/build-radix-css.mjs"
   },
   "dependencies": {
     "@aws-amplifygen3/auth-js": "^1.0.0",
     "@aws-amplifygen3/backend-client-js": "^1.0.0",
-    "@aws-amplifygen3/db-js": "^1.0.0",
-    "@aws-amplifygen3/postgrest-js": "^1.0.0",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@radix-ui/themes": "^3.3.0",
-    "@types/canvas-confetti": "^1.9.0",
-    "@types/uuid": "^10.0.0",
-    "canvas-confetti": "^1.9.4",
     "clsx": "^2.1.1",
     "geist": "^1.7.0",
     "idb": "^8.0.3",
@@ -39,8 +36,7 @@
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "recharts": "^3.7.0",
-    "tailwind-merge": "^3.5.0",
-    "uuid": "^13.0.0"
+    "tailwind-merge": "^3.5.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
@@ -50,7 +46,7 @@
     "cross-env": "^10.1.0",
     "eslint": "^9",
     "eslint-config-next": "16.1.1",
-    "pg": "^8.23.1",
+    "postcss": "^8.5.28",
     "style-dictionary": "^4.4.0",
     "tailwindcss": "^4",
     "tsx": "^4.23.13",

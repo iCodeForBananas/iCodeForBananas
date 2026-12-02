@@ -15,6 +15,7 @@
      fields, menus and dialogs need it re-pointed here too. */
   --ds-font-sans: var(--font-atkinson), system-ui, sans-serif;
   --ds-font-display: var(--ds-font-sans);
+  --ds-font-sans-italic: var(--ds-font-sans);
   --default-font-family: var(--ds-font-sans);
   --heading-font-family: var(--ds-font-sans);
 

@@ -1,8 +1,13 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useLeadSheetLibrary } from "@/app/songwriter/useLibrary";
-import Pipeline from "./Pipeline";
-import SongPath from "./SongPath";
+
+// Neither renders until auth has answered, so their code (and the progression
+// catalog SongPath carries) loads alongside that check instead of with the page.
+const holdSpace = () => <div className='min-h-[28rem]' aria-busy='true' />;
+const Pipeline = dynamic(() => import("./Pipeline"), { loading: holdSpace });
+const SongPath = dynamic(() => import("./SongPath"), { loading: holdSpace });
 
 /**
  * The top of the home page. A songwriter with songs sees them as a pipeline;

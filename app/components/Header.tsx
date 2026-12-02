@@ -3,11 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { DropdownMenu } from "@radix-ui/themes";
 import { ChevronDown, LogIn, LogOut, Menu, UserPlus, X } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { useAuth } from "@/app/hooks/useAuth";
 import { cn } from "@/app/lib/utils";
+
+type HeaderMenuModule = typeof import("./HeaderMenu");
+/** The dropdown loads on first use; hovering a trigger starts it early. */
+const loadHeaderMenu = (): Promise<HeaderMenuModule> => import("./HeaderMenu");
 
 export type Category = "Music" | "Guitar" | "Trading" | "Tools" | "Education" | "Experiments";
 
@@ -50,6 +53,8 @@ export default function Header() {
   const pathname = usePathname();
   const { user, loading: authLoading, signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [MenuComponent, setMenuComponent] = useState<HeaderMenuModule["default"] | null>(null);
+  const [firstOpen, setFirstOpen] = useState<Category | null>(null);
 
   // Close the mobile panel whenever the page changes, back/forward included.
   const [menuPath, setMenuPath] = useState(pathname);
@@ -124,38 +129,40 @@ export default function Header() {
           ))}
           {groups.map(({ category, items }) => {
             const active = items.some((i) => i.href === pathname);
+            const triggerClassName = cn(
+              "flex h-8 items-center gap-1 rounded-md px-3 text-13 font-medium",
+              "transition-colors duration-120 ease-ui motion-reduce:transition-none",
+              focusRing,
+              active ? "bg-surface-overlay text-ink-primary" : "text-ink-muted hover:bg-surface-overlay hover:text-ink-primary"
+            );
+            if (MenuComponent) {
+              return (
+                <MenuComponent
+                  key={category}
+                  category={category}
+                  items={items}
+                  pathname={pathname}
+                  triggerClassName={triggerClassName}
+                  defaultOpen={firstOpen === category}
+                />
+              );
+            }
             return (
-              <DropdownMenu.Root key={category}>
-                <DropdownMenu.Trigger>
-                  <button
-                    type='button'
-                    className={cn(
-                      "flex h-8 items-center gap-1 rounded-md px-3 text-13 font-medium",
-                      "transition-colors duration-120 ease-ui motion-reduce:transition-none",
-                      focusRing,
-                      active
-                        ? "bg-surface-overlay text-ink-primary"
-                        : "text-ink-muted hover:bg-surface-overlay hover:text-ink-primary"
-                    )}
-                  >
-                    {category}
-                    <ChevronDown className='h-3.5 w-3.5' aria-hidden />
-                  </button>
-                </DropdownMenu.Trigger>
-                <DropdownMenu.Content align='start' className='min-w-48'>
-                  {items.map(({ href, text }) => (
-                    <DropdownMenu.Item key={href} asChild>
-                      <Link
-                        href={href}
-                        aria-current={pathname === href ? "page" : undefined}
-                        className={cn(pathname === href && "font-semibold")}
-                      >
-                        {text}
-                      </Link>
-                    </DropdownMenu.Item>
-                  ))}
-                </DropdownMenu.Content>
-              </DropdownMenu.Root>
+              <button
+                key={category}
+                type='button'
+                aria-haspopup='menu'
+                aria-expanded={false}
+                className={triggerClassName}
+                onPointerEnter={() => void loadHeaderMenu()}
+                onClick={() => {
+                  setFirstOpen(category);
+                  void loadHeaderMenu().then((m) => setMenuComponent(() => m.default));
+                }}
+              >
+                {category}
+                <ChevronDown className='h-3.5 w-3.5' aria-hidden />
+              </button>
             );
           })}
         </nav>

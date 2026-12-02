@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from "recharts";
+import dynamic from "next/dynamic";
 import ClientOnly from "@/app/lib/ClientOnly";
 import { createClient } from "@/utils/backend/client";
 import { useAuth } from "@/app/hooks/useAuth";
@@ -13,6 +13,10 @@ import { X } from "lucide-react";
 import Link from "next/link";
 import { PERCENTILE_LIFTS, latestWeights, percentileBand, populationPercentile } from "./percentile";
 import { liftCoverage } from "./coverage";
+
+// Recharts is most of this page's JavaScript and the chart only shows once
+// there are logs, so it loads then.
+const WeightChart = dynamic(() => import("./WeightChart"), { ssr: false });
 
 interface LogEntry {
   id: string;
@@ -430,49 +434,14 @@ export default function WorkoutTrackerContent() {
         >
           <div ref={chartRef} className='h-[300px] sm:h-[480px]'>
             <ClientOnly>
-              <ResponsiveContainer width='100%' height='100%'>
-                <LineChart data={chartData}>
-                  <CartesianGrid strokeDasharray='3 3' stroke='var(--ds-color-border-subtle)' />
-                  <XAxis
-                    dataKey='t'
-                    type='number'
-                    scale='time'
-                    domain={["dataMin", "dataMax"]}
-                    ticks={chartTicks}
-                    fontSize={narrowChart ? 10 : 11}
-                    tickFormatter={(t) => {
-                      const dt = new Date(t);
-                      return `${dt.getMonth() + 1}/${dt.getDate()}`;
-                    }}
-                  />
-                  <YAxis fontSize={narrowChart ? 10 : 11} unit=' lbs' />
-                  <Tooltip
-                    labelFormatter={(t) =>
-                      new Date(t).toLocaleDateString("en-US", {
-                        weekday: "short",
-                        month: "short",
-                        day: "numeric",
-                      })
-                    }
-                  />
-                  <Legend
-                    wrapperStyle={{ fontSize: "12px", cursor: "pointer" }}
-                    onClick={(e) => setFocusedExercise((prev) => (prev === e.value ? null : (e.value as string)))}
-                  />
-                  {exercisesWithLogs.map((ex, i) => (
-                    <Line
-                      key={ex.name}
-                      type='monotone'
-                      dataKey={ex.name}
-                      stroke={COLORS[i % COLORS.length]}
-                      strokeWidth={2}
-                      dot={{ r: 3 }}
-                      connectNulls
-                      hide={focusedExercise != null && focusedExercise !== ex.name}
-                    />
-                  ))}
-                </LineChart>
-              </ResponsiveContainer>
+              <WeightChart
+                data={chartData}
+                ticks={chartTicks}
+                narrow={narrowChart}
+                exercises={exercisesWithLogs.map((ex, i) => ({ name: ex.name, color: COLORS[i % COLORS.length] }))}
+                focused={focusedExercise}
+                onToggle={(name) => setFocusedExercise((prev) => (prev === name ? null : name))}
+              />
             </ClientOnly>
           </div>
         </Bento>
