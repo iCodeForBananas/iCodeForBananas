@@ -4,7 +4,8 @@ import { OUTPUT, buildRadixCss } from "./radix-css.mjs";
 
 describe("app/radix.css", () => {
   it("is up to date with the components and props the app uses (run `npm run radix:css`)", () => {
-    expect(fs.readFileSync(OUTPUT, "utf8") === buildRadixCss()).toBe(true);
+    // Git may check the file out with CRLF line endings (Windows); the content is what matters.
+    expect(fs.readFileSync(OUTPUT, "utf8").replace(/\r\n/g, "\n") === buildRadixCss()).toBe(true);
   });
 
   it("keeps what the app renders and drops what it never does", () => {

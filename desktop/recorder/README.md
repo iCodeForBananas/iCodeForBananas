@@ -15,7 +15,9 @@ audio interface) to WAV files, and does nothing else.
 - Takes are listed with a player, rename, Edit, Show in folder, and Delete (to
   the Recycle Bin). Inputs recorded as separate files are listed as one take:
   one name, one player that plays them together in sync, one Edit, one
-  Delete. The files stay separate on disk.
+  Delete. The files stay separate on disk. The player plays every input in
+  the middle, in both ears: a stereo take's two inputs are added together
+  rather than played hard left and right.
 - Pressing Record stops any take that's playing, and takes don't play while
   one records.
 - Record from one device, play back on another: playback defaults to the
@@ -52,13 +54,18 @@ Edit on a take opens its inputs as waveforms, one lane each, on one timeline
 - Each track has volume, pan (both start in the middle), mute and solo, and
   an Effects accordion: add effects one at a time, each with a wide 0 to 100
   slider, or start from a preset chain (lead vocal, backing vocals, rap
-  vocal, acoustic and electric guitar, bass, piano, lo-fi, ambient, big and
-  wide). The effects:
+  vocal, acoustic and electric guitar, bass, guitar to bass, piano, lo-fi,
+  ambient, big and wide). The effects:
   - EQ & tone: equalizer (bass 100 Hz, mid 800 Hz, high 3.5 kHz, treble
     10 kHz, each ±12 dB, with its curve drawn as you move them), low cut, high
     cut, clean up mud, warmth, presence, brightness, air
   - Dynamics: compressor, parallel compression, limiter, noise gate, de-esser
   - Drive & color: tape, saturation, overdrive, distortion, bitcrusher, telephone
+  - Pitch: octave down (an octave-lower copy blended in; at 100 only that,
+    which with the "guitar to bass" preset makes a guitar track a bass part.
+    It runs 15 to 40 ms behind, and is cleanest on single notes; chords
+    blur), and pitch shift (any interval, a semitone at a time, up to two
+    octaves up or down, with the interval named: "+7 · 5th")
   - Modulation: chorus, flanger, phaser, vibrato, tremolo, auto-pan
   - Delay: doubler, slapback, echo, ping-pong, tape echo
   - Reverb: room, plate, hall, spring, cathedral
