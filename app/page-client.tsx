@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { ArrowRight, Compass, Gauge, ListMusic, Mic, PenLine, Search, Waves } from "lucide-react";
+import { ArrowRight, Compass, Gauge, ListMusic, Mic, MicVocal, PenLine, Search, Waves } from "lucide-react";
 import HomeHero from "./components/songPath/HomeHero";
 import { track } from "@/app/lib/analytics";
 import { cn } from "@/app/lib/utils";
@@ -56,6 +56,12 @@ const GUITAR: Tool[] = [
     title: "Tuner",
     blurb: "Play a string and see how sharp or flat it is, in any tuning.",
     icon: Gauge,
+  },
+  {
+    href: "/guitar/voice-range",
+    title: "Voice Range",
+    blurb: "Four short tests find your vocal range and the keys your songs should be in.",
+    icon: MicVocal,
   },
 ];
 
