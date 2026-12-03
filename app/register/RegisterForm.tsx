@@ -3,7 +3,8 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { signUp } from "@/utils/backend/auth";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useReturnTo } from "@/app/lib/useReturnTo";
 import { Button } from "@/app/components/ui/button";
 import { Input } from "@/app/components/ui/input";
 import { Bento } from "@/app/components/ui/bento";
@@ -20,10 +21,8 @@ export default function RegisterForm() {
   const [loading, setLoading] = useState(false);
   const [checkEmail, setCheckEmail] = useState(false);
   const router = useRouter();
-  const searchParams = useSearchParams();
 
-  const returnTo = searchParams.get("returnTo");
-  const safeReturnTo = returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : null;
+  const safeReturnTo = useReturnTo();
 
   useEffect(() => {
     track("register_view");

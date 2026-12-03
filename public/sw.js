@@ -15,7 +15,11 @@
 //     cache straight away and refreshed in the background, so a repeat run
 //     doesn't download them again. Trimmed to DATA_MAX files.
 //   - anything under /songwriter — network-first, falling back to
-//     whatever was last fetched successfully. This is what lets a song
+//     whatever was last fetched successfully, or to the cache after
+//     NAV_TIMEOUT_MS when the network is there but not answering (a
+//     venue's wifi). The library also asks this worker to pre-cache every
+//     song's editor and preview page ("precache-songs" below), so a song
+//     never opened on this device still opens offline. This is what lets a song
 //     you've opened before stay reachable with no connection: the page shell
 //     comes from here, and IndexedDB (see offlineCache.ts) supplies the song
 //     data once the shell boots.
@@ -23,11 +27,14 @@
 // Bump CACHE whenever this strategy changes, or after a deploy you want
 // offline users to pick up right away — activate() drops every other cache,
 // same as the plain offline-page version this replaced.
-const CACHE = "icfb-shell-v5";
+const CACHE = "icfb-shell-v7";
 const STATIC_CACHE = "icfb-static-v1";
 const DATA_CACHE = "icfb-data-v1";
 const KEEP = [CACHE, STATIC_CACHE, DATA_CACHE];
-const STATIC_MAX = 400;
+// Pre-cached song pages point at their build's chunks, so keep several
+// builds' worth: a page whose chunks were trimmed would not boot offline.
+const STATIC_MAX = 1500;
+const NAV_TIMEOUT_MS = 4000;
 const DATA_MAX = 40;
 const OFFLINE_URL = "/offline.html";
 
@@ -85,22 +92,85 @@ async function staleWhileRevalidate(event, request) {
 
 /**
  * The freshest copy whenever there's a connection; whatever was cached last
- * when there isn't. A page that was never opened before still falls through
- * to the generic offline page rather than a bare network error.
+ * when there isn't, or when the network takes longer than NAV_TIMEOUT_MS
+ * (the fetch still finishes and refreshes the cache for next time). A page
+ * that was never opened before still falls through to the generic offline
+ * page rather than a bare network error.
  */
-async function networkFirst(request) {
+async function networkFirst(event, request) {
   const cache = await caches.open(CACHE);
-  try {
-    const response = await fetch(request);
-    if (response.ok) cache.put(request, response.clone());
+  const network = fetch(request).then((response) => {
+    if (response.ok) event.waitUntil(cache.put(request, response.clone()));
     return response;
+  });
+  const timeout = new Promise((resolve) => setTimeout(resolve, NAV_TIMEOUT_MS, null));
+  try {
+    const first = await Promise.race([network, timeout]);
+    if (first) return first;
+    const cached = await cache.match(request, { ignoreSearch: true });
+    if (cached) {
+      event.waitUntil(network.catch(() => {}));
+      return cached;
+    }
+    return await network;
   } catch (err) {
-    const cached = await cache.match(request);
+    const cached = await cache.match(request, { ignoreSearch: true });
     if (cached) return cached;
     if (request.mode === "navigate") return offlinePage();
     throw err;
   }
 }
+
+/**
+ * Fetches and caches each song page the library names, and the build files
+ * each one loads, so the whole library opens offline. Two at a time, and
+ * only songwriter pages.
+ */
+async function precacheSongs(urls) {
+  const pages = await caches.open(CACHE);
+  const statics = await caches.open(STATIC_CACHE);
+  const assets = new Set();
+  const queue = urls.filter((u) => typeof u === "string" && /^\/songwriter(\/|$)/.test(u));
+  const worker = async () => {
+    while (queue.length) {
+      const url = queue.shift();
+      try {
+        const response = await fetch(url, { credentials: "same-origin" });
+        if (!response.ok) continue;
+        const html = await response.clone().text();
+        await pages.put(url, response);
+        for (const m of html.matchAll(/\/_next\/static\/[^"'\s\\)]+/g)) assets.add(m[0]);
+      } catch {
+        // Offline or a server error: the next library sync tries again.
+      }
+    }
+  };
+  await Promise.all([worker(), worker()]);
+  // A page's lazy parts (the preview's sidebar and performance view) are
+  // not in its HTML: the chunks it loads name them. So each script is read
+  // for the chunks it can load, and those are fetched too. A Set iterates
+  // entries added mid-loop, which walks the whole graph once.
+  for (const asset of assets) {
+    try {
+      let response = await statics.match(asset);
+      if (!response) {
+        response = await fetch(asset);
+        if (!response.ok) continue;
+        await statics.put(asset, response.clone());
+      }
+      if (!asset.endsWith(".js")) continue;
+      const js = await response.text();
+      for (const m of js.matchAll(/static\/chunks\/[\w.-]+\.(?:js|css)/g)) assets.add("/_next/" + m[0]);
+    } catch {}
+  }
+  await trim(statics, STATIC_MAX);
+}
+
+self.addEventListener("message", (event) => {
+  if (event.data?.type === "precache-songs" && Array.isArray(event.data.urls)) {
+    event.waitUntil(precacheSongs(event.data.urls));
+  }
+});
 
 async function offlinePage() {
   const cached = await caches.match(OFFLINE_URL);
@@ -137,7 +207,11 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (url.pathname === "/songwriter" || url.pathname.startsWith("/songwriter/")) {
-    event.respondWith(networkFirst(request));
+    // The router's own data requests (a client-side transition) are not
+    // cached: offline they fail, the app falls back to a full navigation,
+    // and that is answered from the cache here.
+    if (request.headers.get("RSC")) return;
+    event.respondWith(networkFirst(event, request));
     return;
   }
 

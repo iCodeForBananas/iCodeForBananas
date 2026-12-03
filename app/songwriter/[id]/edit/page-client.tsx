@@ -313,45 +313,48 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
   async function loadSheet() {
     setLoading(true);
     const pending = await getPendingEdit(id);
+    const show = (row: LeadSheet, offlineCopy: boolean) => {
+      setSheetId(row.id);
+      const sheet: LeadSheet = { ...row, sections: row.sections.map(migrateSection) };
+      sheetMetadata.current = sheet.metadata ?? {};
+      baseUpdatedAt.current = row.updated_at;
+      setOffline(offlineCopy);
+      if (pending && pending.baseUpdatedAt === row.updated_at) {
+        // Nothing's moved since this edit was queued — safe to resume it.
+        setRawText(pending.rawText);
+        setCapo(pending.capo);
+        setDirty(true);
+      } else {
+        setRawText(serializeSheet(sheet));
+        setCapo(sheet.capo ?? null);
+        if (pending) setStaleEdit(pending);
+      }
+    };
+
+    // The device's copy first, so a song this device has opened or synced
+    // draws at once instead of after a round trip. The server's copy below
+    // replaces it when it is newer and nothing has been typed yet; typing on
+    // top of the older copy is safe too, because saveSheet is conditioned on
+    // that copy's updated_at and comes back as a saveConflict rather than
+    // overwriting the newer row.
+    const cached = await getCachedSheet(id).catch(() => null);
+    if (cached) {
+      show(cached, typeof navigator !== "undefined" && !navigator.onLine);
+      setLoading(false);
+    }
+
     try {
       const { data, error } = await getSb().from("lead_sheets").select("*").eq("id", id).single();
       if (error) throw error;
       if (data) {
-        setSheetId(data.id);
-        const sheet: LeadSheet = { ...data, sections: data.sections.map(migrateSection) };
-        sheetMetadata.current = sheet.metadata ?? {};
-        baseUpdatedAt.current = data.updated_at;
-        setOffline(false);
         await cacheSheet(data);
-
-        if (pending && pending.baseUpdatedAt === data.updated_at) {
-          // Nothing's moved since this edit was queued — safe to resume it.
-          setRawText(pending.rawText);
-          setCapo(pending.capo);
-          setDirty(true);
-        } else {
-          setRawText(serializeSheet(sheet));
-          setCapo(sheet.capo ?? null);
-          if (pending) setStaleEdit(pending);
-        }
+        setOffline(false);
+        const alreadyShown = cached?.updated_at === data.updated_at;
+        if (!alreadyShown && !dirtyRef.current) show(data, false);
       }
     } catch {
-      const cached = await getCachedSheet(id);
       if (cached) {
-        setSheetId(cached.id);
-        const sheet: LeadSheet = { ...cached, sections: cached.sections.map(migrateSection) };
-        sheetMetadata.current = sheet.metadata ?? {};
-        baseUpdatedAt.current = cached.updated_at;
         setOffline(true);
-        if (pending && pending.baseUpdatedAt === cached.updated_at) {
-          setRawText(pending.rawText);
-          setCapo(pending.capo);
-          setDirty(true);
-        } else {
-          setRawText(serializeSheet(sheet));
-          setCapo(sheet.capo ?? null);
-          if (pending) setStaleEdit(pending);
-        }
       } else if (pending) {
         // No server reach and no full snapshot either, but there is a queued
         // edit for this id — it's the only copy of this song this device

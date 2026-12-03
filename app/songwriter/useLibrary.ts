@@ -17,6 +17,7 @@ import {
   type SortOrder,
 } from "./library";
 import type { Visibility } from "./sharing";
+import { warmOfflineLibrary } from "./offlineWarm";
 
 /** The backend SDK loads on first use, so the home page draws before it arrives. */
 const loadClient = async () => (await import("@/utils/backend/client")).createClient();
@@ -91,6 +92,7 @@ export function useLeadSheetLibrary() {
       setOffline(false);
       await cacheSheetList(data ?? []);
       setCachedIds(await getCachedSheetIds());
+      warmOfflineLibrary((data ?? []).map((s) => s.id));
     } catch {
       const cached = await getCachedSheetList();
       setSheets(cached ?? []);

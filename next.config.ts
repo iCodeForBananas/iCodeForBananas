@@ -13,6 +13,12 @@ const nextConfig: NextConfig = {
   // Next otherwise picks the main checkout's lockfile as the workspace root and
   // builds files from there.
   turbopack: { root: __dirname },
+  // How long the browser's router reuses a page it already has before asking
+  // the server again. Going back to a song or the leaderboard within a
+  // minute is then instant; the pages refresh their own data on mount.
+  experimental: {
+    staleTimes: { dynamic: 60, static: 600 },
+  },
   outputFileTracingIncludes: {
     "/api/strategy-source": ["./app/strategies/**"],
   },

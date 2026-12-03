@@ -3,7 +3,8 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { signIn } from "@/utils/backend/auth";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useReturnTo } from "@/app/lib/useReturnTo";
 import { Button } from "@/app/components/ui/button";
 import { Input } from "@/app/components/ui/input";
 import { Bento } from "@/app/components/ui/bento";
@@ -16,7 +17,7 @@ export default function LoginForm() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const returnTo = useReturnTo();
 
   useEffect(() => {
     track("login_view");
@@ -35,8 +36,7 @@ export default function LoginForm() {
       return;
     }
     track("login", { method: "password" });
-    const returnTo = searchParams.get("returnTo");
-    if (returnTo && returnTo.startsWith("/")) {
+    if (returnTo) {
       window.location.href = returnTo;
     } else {
       router.push("/workout-tracker");

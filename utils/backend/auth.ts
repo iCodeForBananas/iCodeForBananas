@@ -31,15 +31,48 @@ const backend = async () => {
 const toUser = (u: { id: string; email?: string | null } | null | undefined): AppUser | null =>
   u ? { id: u.id, email: u.email ?? null } : null;
 
+/**
+ * The last user this browser was signed in as. The session is an HTTP-only
+ * cookie the backend has to read, so with no connection there is no way to
+ * ask who is signed in; this is what lets the songwriter open its offline
+ * copies on a device with no signal. It is a rendering hint only: the data
+ * API still checks the real session on every request once back online.
+ */
+const LAST_USER = "icfb:last-user";
+const isOffline = () => typeof navigator !== "undefined" && !navigator.onLine;
+
+function remember(user: AppUser | null) {
+  try {
+    if (user) localStorage.setItem(LAST_USER, JSON.stringify({ id: user.id, email: user.email ?? null }));
+    else localStorage.removeItem(LAST_USER);
+  } catch {}
+}
+
+function recall(): AppUser | null {
+  try {
+    const raw = localStorage.getItem(LAST_USER);
+    return raw ? (JSON.parse(raw) as AppUser) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A failed read that means "couldn't reach the backend", not "signed out". */
+const unreachable = (error: { status?: number } | null | undefined) => isOffline() || error?.status === 0;
+
 const toFailure = (e: { message: string; code?: string; status?: number } | null | undefined): AuthFailure | null =>
   e ? { message: e.message, code: e.code ?? undefined, status: e.status ?? undefined } : null;
 
-/** The stored session's user. */
+/** The stored session's user; offline, the last one this browser saw. */
 export async function getStoredUser(): Promise<AppUser | null> {
-  const b = await backend();
-  if (!b) return null;
-  const { data } = await b.auth.getSession();
-  return toUser(data?.session?.user);
+  if (isOffline()) return recall();
+  const b = await backend().catch(() => null);
+  if (!b) return isOffline() ? recall() : null;
+  const { data, error } = await b.auth.getSession();
+  if (error && unreachable(error)) return recall();
+  const user = toUser(data?.session?.user);
+  if (!error) remember(user);
+  return user;
 }
 
 /**
@@ -47,10 +80,14 @@ export async function getStoredUser(): Promise<AppUser | null> {
  * reached, so the caller should keep what it has.
  */
 export async function confirmUser(): Promise<{ user: AppUser | null; offline: boolean }> {
-  const b = await backend();
-  if (!b) return { user: null, offline: false };
+  if (isOffline()) return { user: recall(), offline: true };
+  const b = await backend().catch(() => null);
+  if (!b) return { user: null, offline: isOffline() };
   const { data, error } = await b.auth.getSession();
-  return { user: toUser(data?.session?.user), offline: error?.status === 0 };
+  if (error && unreachable(error)) return { user: recall(), offline: true };
+  const user = toUser(data?.session?.user);
+  if (!error) remember(user);
+  return { user, offline: false };
 }
 
 /** Calls `listener` whenever the signed-in user may have changed. Returns an unsubscribe. */
@@ -61,7 +98,12 @@ export function onUserChange(listener: (user: AppUser | null) => void): () => vo
     if (stopped || !b) return;
     unsubscribe = b.auth.$store.subscribe((state) => {
       if (state.isPending) return;
-      listener(toUser(state.data?.user));
+      const user = toUser(state.data?.user);
+      // A read that failed for want of a connection says nothing about who
+      // is signed in; keep the remembered user rather than signing out.
+      if (!user && isOffline()) return;
+      remember(user);
+      listener(user);
     });
   });
   return () => {
@@ -98,6 +140,7 @@ export async function signOut(): Promise<{ error: AuthFailure | null }> {
   const b = await backend();
   if (!b) return { error: null };
   const { error } = await b.auth.signOut();
+  if (!error) remember(null);
   return { error: toFailure(error) };
 }
 

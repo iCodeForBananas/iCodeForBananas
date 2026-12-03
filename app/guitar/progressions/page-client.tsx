@@ -479,7 +479,13 @@ export default function ProgressionsTool() {
           </p>
         )}
         {groups.map((group) => (
-          <div key={group.feeling.id} data-feeling-group={group.feeling.id}>
+          <div
+            key={group.feeling.id}
+            data-feeling-group={group.feeling.id}
+            // Offscreen groups skip layout and paint until scrolled near:
+            // the full list is ~400 rows and most of it starts out of view.
+            className="[content-visibility:auto] [contain-intrinsic-size:auto_480px]"
+          >
             <p
               className="sticky top-0 z-10 border-b border-line-subtle bg-surface-sunken px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted"
               title={group.feeling.blurb}

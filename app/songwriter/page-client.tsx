@@ -249,6 +249,10 @@ export default function LeadSheetList() {
                   portal={portal}
                   onOpen={() => goTo(router, `/songwriter/${sheet.id}/preview`)}
                   onEdit={() => goTo(router, `/songwriter/${sheet.id}/edit`)}
+                  onWarm={() => {
+                    router.prefetch(`/songwriter/${sheet.id}/preview`);
+                    router.prefetch(`/songwriter/${sheet.id}/edit`);
+                  }}
                   onFavorite={() => toggleFavorite(sheet)}
                   onCopy={() => handleCopyText(sheet)}
                   onShare={() => handleShare(sheet)}
@@ -277,6 +281,7 @@ function SongCard({
   portal,
   onOpen,
   onEdit,
+  onWarm,
   onFavorite,
   onCopy,
   onShare,
@@ -291,6 +296,8 @@ function SongCard({
   portal: HTMLElement | null | undefined;
   onOpen: () => void;
   onEdit: () => void;
+  /** A finger or pointer is on the song: get its pages ready before the tap lands. */
+  onWarm: () => void;
   onFavorite: () => void;
   onCopy: () => void;
   onShare: () => void;
@@ -405,7 +412,7 @@ function SongCard({
 
   if (!card) {
     return (
-      <li className='flex items-center gap-2 px-2 py-2 transition-colors hover:bg-surface-overlay active:bg-surface-overlay sm:px-3'>
+      <li onPointerEnter={onWarm} onTouchStart={onWarm} className='flex items-center gap-2 px-2 py-2 transition-colors hover:bg-surface-overlay active:bg-surface-overlay sm:px-3'>
         {star}
         {body}
         <span className='hidden shrink-0 text-12 text-ink-muted md:inline'>{timeAgo(sheet.updated_at)}</span>
@@ -415,7 +422,7 @@ function SongCard({
   }
 
   return (
-    <li className='flex flex-col rounded-lg border border-line-subtle bg-surface-raised transition-colors hover:border-line-strong active:bg-surface-overlay'>
+    <li onPointerEnter={onWarm} onTouchStart={onWarm} className='flex flex-col rounded-lg border border-line-subtle bg-surface-raised transition-colors hover:border-line-strong active:bg-surface-overlay'>
       <div className='flex items-start gap-1 p-4 pr-2'>
         {body}
         {star}
