@@ -291,12 +291,12 @@ export default function ProgressionsTool() {
   const inMode = useMemo(() => filterProgressions(PROGRESSIONS, { mode: keyMode }), [keyMode]);
   const filter = useMemo(() => ({ feeling, energy, genre, chords: length, query }), [feeling, energy, genre, length, query]);
   const visible = useMemo(() => filterBrowse(inMode, filter), [inMode, filter]);
-  const groups = useMemo(() => groupProgressions(visible, sort, PROGRESSIONS), [visible, sort]);
+  const groups = useMemo(() => groupProgressions(visible, sort, PROGRESSIONS, feeling === "popular" ? null : feeling), [visible, sort, feeling]);
 
   // Each dropdown's counts: what picking that option would show, the other filters as they are.
   const counts = useMemo(
     () => ({
-      feeling: countBy(inMode, { ...filter, feeling: null }, (p) => (p.popular ? [p.feeling, "popular", ANY] : [p.feeling, ANY])),
+      feeling: countBy(inMode, { ...filter, feeling: null }, (p) => [...p.feelings, ...(p.popular ? ["popular"] : []), ANY]),
       energy: countBy(inMode, { ...filter, energy: null }, (p) => [p.energy, ANY]),
       genre: countBy(inMode, { ...filter, genre: null }, (p) => [...genresOf(p), ANY]),
       chords: countBy(inMode, { ...filter, chords: null }, (p) => [String(chordCount(p)), ANY]),
@@ -612,7 +612,7 @@ export default function ProgressionsTool() {
               {selectedProgressionDef.name}
             </p>
             <p className="flex flex-wrap items-center gap-x-2 text-xs text-ink-muted" data-testid="progression-meta">
-              <span>{feelingById(selectedProgressionDef.feeling).label}</span>
+              <span>{selectedProgressionDef.feelings.map((id) => feelingById(id).label).join(", ")}</span>
               <span aria-hidden>·</span>
               <span className="inline-flex items-center gap-1">
                 <EnergyMeter energy={selectedProgressionDef.energy} /> {ENERGY_LABEL[selectedProgressionDef.energy]} energy

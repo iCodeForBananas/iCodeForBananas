@@ -55,11 +55,24 @@ describe("catalog by feeling", () => {
     expect(lengths.filter((n) => n >= 6).length).toBeGreaterThan(lengths.length / 2);
   });
 
-  it("holds well over five hundred progressions, at least fifteen per feeling", () => {
-    expect(PROGRESSIONS.length).toBeGreaterThan(500);
+  it("holds over four hundred progressions, at least fifteen per feeling", () => {
+    expect(PROGRESSIONS.length).toBeGreaterThan(400);
     for (const f of FEELINGS) {
-      expect(PROGRESSIONS.filter((p) => p.feeling === f.id).length, f.label).toBeGreaterThanOrEqual(15);
+      expect(PROGRESSIONS.filter((p) => p.feelings.includes(f.id)).length, f.label).toBeGreaterThanOrEqual(15);
     }
+  });
+
+  it("lists each chord pattern and each name once", () => {
+    expect(new Set(PROGRESSIONS.map((p) => p.pattern)).size).toBe(PROGRESSIONS.length);
+    expect(new Set(PROGRESSIONS.map((p) => p.name)).size).toBe(PROGRESSIONS.length);
+  });
+
+  it("keeps every feeling and style a repeated pattern was filed under", () => {
+    const four = PROGRESSIONS.find((p) => p.pattern === "I–V–vi–IV")!;
+    expect(four.name).toBe("Four Chords");
+    expect(four.feelings).toEqual(expect.arrayContaining(["joyful", "triumphant", "romantic"]));
+    expect(four.styles).toEqual(expect.arrayContaining(["Pop", "Pop Punk"]));
+    expect(filterProgressions(PROGRESSIONS, { feeling: "romantic" })).toContain(four);
   });
 
   it("parses every chord to a degree inside the octave", () => {
@@ -79,7 +92,7 @@ describe("filterProgressions", () => {
     expect(filterProgressions(PROGRESSIONS, { feeling: "heartbroken", energy: "high", mode: "major" }).length).toBeGreaterThan(0);
     expect(hits.length).toBeGreaterThan(0);
     for (const p of hits) {
-      expect(p.feeling).toBe("heartbroken");
+      expect(p.feelings).toContain("heartbroken");
       expect(p.energy).toBe("high");
       expect(progressionKeyMode(p.pattern)).toBe("minor");
     }
@@ -92,7 +105,7 @@ describe("filterProgressions", () => {
   });
 
   it("searches name, style, feeling and numerals, every word", () => {
-    expect(filterProgressions(PROGRESSIONS, { query: "pop punk" }).every((p) => /pop punk/i.test(p.style + p.description + p.name))).toBe(true);
+    expect(filterProgressions(PROGRESSIONS, { query: "pop punk" }).every((p) => /pop punk/i.test(p.styles.join(" ") + p.description + p.name))).toBe(true);
     expect(filterProgressions(PROGRESSIONS, { query: "bachata" }).map((p) => p.name)).toContain("Bachata");
     expect(filterProgressions(PROGRESSIONS, { query: "heartbroken" }).length).toBeGreaterThan(5);
     expect(filterProgressions(PROGRESSIONS, { query: "I–V–vi–IV" }).map((p) => p.name)).toContain("Four Chords");

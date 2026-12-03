@@ -1,4 +1,4 @@
-import { groupByFeeling, matchesProgression, type FeelingProgression, type ProgressionFilter } from "./progressionCatalog";
+import { groupByFeeling, matchesProgression, type FeelingId, type FeelingProgression, type ProgressionFilter } from "./progressionCatalog";
 import { progressionKeyMode } from "./chordProgressions";
 
 // ── Browsing the catalog: genre, length and popularity ──────────────────────
@@ -39,16 +39,20 @@ export type GenreId = (typeof GENRES)[number]["id"];
 
 const genreCache = new Map<string, GenreId[]>();
 
-/** The genres a progression's style belongs to. */
-export const genresOf = (p: Pick<FeelingProgression, "style">): GenreId[] => {
-  let hit = genreCache.get(p.style);
+/** The genres a style belongs to. */
+const genresOfStyle = (style: string): GenreId[] => {
+  let hit = genreCache.get(style);
   if (!hit) {
-    const style = p.style.toLowerCase();
-    hit = GENRES.filter((g) => g.match.test(style)).map((g) => g.id);
-    genreCache.set(p.style, hit);
+    const lower = style.toLowerCase();
+    hit = GENRES.filter((g) => g.match.test(lower)).map((g) => g.id);
+    genreCache.set(style, hit);
   }
   return hit;
 };
+
+/** The genres any of a progression's styles belong to. */
+export const genresOf = (p: { style: string; styles?: string[] }): GenreId[] =>
+  p.styles && p.styles.length > 1 ? [...new Set(p.styles.flatMap(genresOfStyle))] : genresOfStyle(p.style);
 
 // ── Length ──
 
@@ -180,9 +184,14 @@ export interface ListGroup {
  * The list as it shows: by feeling (each running low energy to high), or by
  * popularity in tiers, most familiar first or last.
  */
-export const groupProgressions = (list: FeelingProgression[], sort: SortOrder, catalog: FeelingProgression[]): ListGroup[] => {
+export const groupProgressions = (
+  list: FeelingProgression[],
+  sort: SortOrder,
+  catalog: FeelingProgression[],
+  focus?: FeelingId | null
+): ListGroup[] => {
   if (sort === "feeling") {
-    return groupByFeeling(list).map((g) => ({ id: g.feeling.id, label: g.feeling.label, blurb: g.feeling.blurb, items: g.items }));
+    return groupByFeeling(list, focus).map((g) => ({ id: g.feeling.id, label: g.feeling.label, blurb: g.feeling.blurb, items: g.items }));
   }
   const dir = sort === "popular" ? 1 : -1;
   const sorted = [...list].sort(

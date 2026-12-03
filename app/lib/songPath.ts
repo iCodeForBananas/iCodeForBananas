@@ -37,7 +37,7 @@ export const keyLabel = (pattern: string, root: string): string =>
 
 /** Every progression for a feeling, in catalog order (popular ones first). */
 export function progressionsFor(all: FeelingProgression[], feeling: string): FeelingProgression[] {
-  return all.filter((p) => p.feeling === feeling);
+  return all.filter((p) => (p.feelings as string[]).includes(feeling));
 }
 
 const wordsOf = (line: string): string[] => line.trim().split(/\s+/).filter(Boolean);

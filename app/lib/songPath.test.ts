@@ -33,7 +33,7 @@ describe("chordsInKey", () => {
 describe("progressionsFor", () => {
   it("offers every progression for the chosen feeling and nothing else", () => {
     const a = progressionsFor(PROGRESSIONS, "melancholy");
-    expect(a).toEqual(PROGRESSIONS.filter((p) => p.feeling === "melancholy"));
+    expect(a).toEqual(PROGRESSIONS.filter((p) => p.feelings.includes("melancholy")));
     expect(a.length).toBeGreaterThan(3);
   });
 });

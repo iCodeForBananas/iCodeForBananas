@@ -48,7 +48,7 @@ describe("popularity", () => {
     const [top] = groupProgressions(PROGRESSIONS, "popular", PROGRESSIONS);
     expect(top.id).toBe("hit");
     expect(top.items[0].name).toBe("Four Chords");
-    expect(popularityOf(byName("Festival Drop"), PROGRESSIONS).tier).toBe("hit");
+    expect(popularityOf(byName("The Lift"), PROGRESSIONS).tier).toBe("hit");
   });
 
   it("ranks everyday-chord loops above ones full of borrowed chords", () => {

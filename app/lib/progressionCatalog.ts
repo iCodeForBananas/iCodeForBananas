@@ -59,15 +59,20 @@ export type FeelingId = Feeling["id"];
 export const feelingById = (id: FeelingId): Feeling => FEELINGS.find((f) => f.id === id)!;
 
 export interface FeelingProgression extends ProgressionDef {
+  /** The feeling it is listed under. */
   feeling: FeelingId;
+  /** Every feeling it suits, `feeling` first: the same chords can serve several. */
+  feelings: FeelingId[];
   energy: Energy;
   /** A well-known style or genre this progression evokes. */
   style: string;
+  /** Every style it was filed with, `style` first. */
+  styles: string[];
   /** One of the progressions that carry the most of popular music. */
   popular?: boolean;
 }
 
-type Entry = Omit<FeelingProgression, "feeling">;
+type Entry = Omit<FeelingProgression, "feeling" | "feelings" | "styles">;
 
 // genre/songs on the popular ten: sourced from Hooktheory's TheoryTab database
 // (corpus analysis of ~40k songs) where the exact pattern or a close rotation
@@ -459,10 +464,37 @@ const CATALOG: { feeling: FeelingId; items: Entry[] }[] = [
   },
 ];
 
-/** Every progression, in feeling order: this file's entries, then the longer list in progressionCatalogMore.ts. */
-export const PROGRESSIONS: FeelingProgression[] = CATALOG.flatMap((g) =>
-  [...g.items, ...MORE_PROGRESSIONS[g.feeling]].map((p) => ({ ...p, feeling: g.feeling }))
-);
+/**
+ * Every progression, once per chord pattern, in feeling order: this file's
+ * entries, then the longer list in progressionCatalogMore.ts.
+ *
+ * The lists file the same pattern under several feelings and names (I–V–vi–IV
+ * is joyful, triumphant and romantic). Those are one progression, so the
+ * entries merge: the shortlist entry if there is one, otherwise the first
+ * filed, keeps its name, energy and description, and picks up the other
+ * entries' feelings and styles so filtering by any of them still finds it.
+ * Rotations (vi–IV–I–V against I–V–vi–IV) stay separate: starting on another
+ * chord changes where the loop feels at home.
+ */
+export const PROGRESSIONS: FeelingProgression[] = (() => {
+  const filed = CATALOG.flatMap((g) =>
+    [...g.items, ...MORE_PROGRESSIONS[g.feeling]].map((p) => ({ ...p, feeling: g.feeling }))
+  );
+  const byPattern = new Map<string, (typeof filed)[number][]>();
+  for (const p of filed) byPattern.set(p.pattern, [...(byPattern.get(p.pattern) ?? []), p]);
+  const merged = new Map<string, FeelingProgression>();
+  for (const [pattern, entries] of byPattern) {
+    const lead = entries.find((p) => p.popular) ?? entries[0];
+    const rest = entries.filter((p) => p !== lead);
+    merged.set(pattern, {
+      ...lead,
+      feelings: [...new Set([lead.feeling, ...rest.map((p) => p.feeling)])],
+      styles: [...new Set([lead.style, ...rest.map((p) => p.style)])],
+    });
+  }
+  // Listed where its lead entry was filed, in filing order.
+  return filed.filter((p) => merged.get(p.pattern)!.name === p.name).map((p) => merged.get(p.pattern)!);
+})();
 
 // ── Browsing ────────────────────────────────────────────────────────────────
 
@@ -481,11 +513,13 @@ const ENERGY_ORDER: Record<Energy, number> = { low: 0, medium: 1, high: 2 };
 
 export const matchesProgression = (p: FeelingProgression, f: ProgressionFilter): boolean => {
   if (f.mode && progressionKeyMode(p.pattern) !== f.mode) return false;
-  if (f.feeling === "popular" ? !p.popular : f.feeling && p.feeling !== f.feeling) return false;
+  if (f.feeling === "popular" ? !p.popular : f.feeling && !p.feelings.includes(f.feeling)) return false;
   if (f.energy && p.energy !== f.energy) return false;
   const q = f.query?.trim().toLowerCase();
   if (q) {
-    const haystack = [p.name, p.style, feelingById(p.feeling).label, p.description, p.pattern].join(" ").toLowerCase();
+    const haystack = [p.name, ...p.styles, ...p.feelings.map((id) => feelingById(id).label), p.description, p.pattern]
+      .join(" ")
+      .toLowerCase();
     if (!q.split(/\s+/).every((word) => haystack.includes(word))) return false;
   }
   return true;
@@ -502,12 +536,14 @@ export interface FeelingGroup {
 /**
  * One group per feeling, in the order of FEELINGS, each running low energy to
  * high so the list reads as a dial within the feeling. Empty feelings drop out.
+ * Each progression is listed once, under its own feeling, or under `focus`
+ * (the feeling being filtered by) when it suits that one too.
  */
-export const groupByFeeling = (list: FeelingProgression[]): FeelingGroup[] =>
+export const groupByFeeling = (list: FeelingProgression[], focus?: FeelingId | null): FeelingGroup[] =>
   FEELINGS.map((feeling) => ({
     feeling,
     items: list
-      .filter((p) => p.feeling === feeling.id)
+      .filter((p) => (focus && p.feelings.includes(focus) ? focus : p.feeling) === feeling.id)
       .sort((a, b) => ENERGY_ORDER[a.energy] - ENERGY_ORDER[b.energy]),
   })).filter((g) => g.items.length > 0);
 
@@ -525,7 +561,7 @@ export const feelingCounts = (
     number
   >;
   for (const p of filterProgressions(list, f)) {
-    counts[p.feeling]++;
+    for (const id of p.feelings) counts[id]++;
     if (p.popular) counts.popular++;
   }
   return counts;
