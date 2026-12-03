@@ -16,12 +16,20 @@ import {
   FEELINGS,
   PROGRESSIONS,
   feelingById,
-  feelingCounts,
   filterProgressions,
-  groupByFeeling,
   type Energy,
   type FeelingFilter,
 } from "@/app/lib/progressionCatalog";
+import {
+  GENRES,
+  chordCount,
+  countBy,
+  filterBrowse,
+  genresOf,
+  groupProgressions,
+  type GenreId,
+  type SortOrder,
+} from "@/app/lib/progressionBrowse";
 import {
   TYPE_GROUPS,
   formatChordLabel,
@@ -220,12 +228,43 @@ function EnergyMeter({ energy }: { energy: Energy }) {
   );
 }
 
-const chipClass = (active: boolean) =>
-  `shrink-0 rounded-full border px-2.5 py-1 text-xs pointer-coarse:min-h-10 pointer-coarse:px-3.5 pointer-coarse:text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-    active
-      ? "border-primary-solid bg-primary-solid/20 text-ink-primary"
-      : "border-line-subtle text-ink-muted hover:bg-surface-overlay hover:text-ink-primary"
-  }`;
+/** Radix Select can't hold an empty value, so "no filter" is this. */
+const ANY = "any";
+
+/** One labelled dropdown in the filter bar. */
+function FilterSelect({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: { value: string; label: string; count?: number; disabled?: boolean; title?: string }[];
+}) {
+  const active = value !== ANY && value !== "feeling";
+  return (
+    <label className="flex min-w-0 flex-col gap-0.5">
+      <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">{label}</span>
+      <Select.Root size="2" value={value} onValueChange={onChange}>
+        <Select.Trigger
+          aria-label={label}
+          variant={active ? "soft" : "surface"}
+          className="w-full min-w-36 pointer-coarse:h-10"
+        />
+        <Select.Content position="popper">
+          {options.map((o) => (
+            <Select.Item key={o.value} value={o.value} disabled={o.disabled} title={o.title}>
+              {o.label}
+              {o.count !== undefined && <span className="ml-1.5 opacity-60">{o.count}</span>}
+            </Select.Item>
+          ))}
+        </Select.Content>
+      </Select.Root>
+    </label>
+  );
+}
 
 export default function ProgressionsTool() {
   const {
@@ -241,32 +280,45 @@ export default function ProgressionsTool() {
   // minor i, so picking A + Minor lists A minor progressions and nothing else.
   const keyMode = keyModeForChordType(chordType);
 
-  // Browse by feeling first, then narrow by energy (and search for a style).
+  // One bar of filters: search, feeling, energy, genre, length, and a sort.
   const [feeling, setFeeling] = useState<FeelingFilter>(null);
   const [energy, setEnergy] = useState<Energy | null>(null);
+  const [genre, setGenre] = useState<GenreId | null>(null);
+  const [length, setLength] = useState<number | null>(null);
+  const [sort, setSort] = useState<SortOrder>("feeling");
   const [query, setQuery] = useState("");
 
   const inMode = useMemo(() => filterProgressions(PROGRESSIONS, { mode: keyMode }), [keyMode]);
-  const visible = useMemo(
-    () => filterProgressions(inMode, { feeling, energy, query }),
-    [inMode, feeling, energy, query]
+  const filter = useMemo(() => ({ feeling, energy, genre, chords: length, query }), [feeling, energy, genre, length, query]);
+  const visible = useMemo(() => filterBrowse(inMode, filter), [inMode, filter]);
+  const groups = useMemo(() => groupProgressions(visible, sort, PROGRESSIONS), [visible, sort]);
+
+  // Each dropdown's counts: what picking that option would show, the other filters as they are.
+  const counts = useMemo(
+    () => ({
+      feeling: countBy(inMode, { ...filter, feeling: null }, (p) => (p.popular ? [p.feeling, "popular", ANY] : [p.feeling, ANY])),
+      energy: countBy(inMode, { ...filter, energy: null }, (p) => [p.energy, ANY]),
+      genre: countBy(inMode, { ...filter, genre: null }, (p) => [...genresOf(p), ANY]),
+      chords: countBy(inMode, { ...filter, chords: null }, (p) => [String(chordCount(p)), ANY]),
+    }),
+    [inMode, filter]
   );
-  const groups = useMemo(() => groupByFeeling(visible), [visible]);
-  const counts = useMemo(() => feelingCounts(inMode, { energy, query }), [inMode, energy, query]);
-  const allCount = useMemo(() => filterProgressions(inMode, { energy, query }).length, [inMode, energy, query]);
+  const lengths = useMemo(() => [...new Set(inMode.map(chordCount))].sort((a, b) => a - b), [inMode]);
 
   const [chosenProgressionName, setSelectedProgressionName] = useState("Four Chords");
 
   // Switching key mode or narrowing the filters can hide the chosen
   // progression; fall back to the first one that's showing rather than one in
   // the wrong mode. With nothing showing, keep the chords on screen.
+  // The list in the order it shows, which play mode also steps through.
+  const ordered = useMemo(() => groups.flatMap((g) => g.items), [groups]);
   const selectedProgressionDef = useMemo(
     () =>
-      visible.find((p) => p.name === chosenProgressionName) ??
-      visible[0] ??
+      ordered.find((p) => p.name === chosenProgressionName) ??
+      ordered[0] ??
       inMode.find((p) => p.name === chosenProgressionName) ??
       inMode[0],
-    [visible, inMode, chosenProgressionName]
+    [ordered, inMode, chosenProgressionName]
   );
   const selectedProgressionName = selectedProgressionDef.name;
 
@@ -332,7 +384,6 @@ export default function ProgressionsTool() {
 
   // Play mode steps through the list as it is showing, in the same order.
   const [playing, setPlaying] = useState(false);
-  const ordered = useMemo(() => groups.flatMap((g) => g.items), [groups]);
   const playIndex = ordered.findIndex((p) => p.name === selectedProgressionName);
   const stepProgression = (delta: number) => {
     if (ordered.length === 0) return;
@@ -371,78 +422,95 @@ export default function ProgressionsTool() {
     }
   };
 
-  const filtered = feeling !== null || energy !== null || query.trim() !== "";
+  const filtered = feeling !== null || energy !== null || genre !== null || length !== null || query.trim() !== "";
   const clearFilters = () => {
     setFeeling(null);
     setEnergy(null);
+    setGenre(null);
+    setLength(null);
     setQuery("");
   };
   const chosenFeeling = feeling && feeling !== "popular" ? feelingById(feeling) : null;
 
-  // Chips rather than a dropdown: the point is seeing every feeling at once,
-  // with how many progressions each has at the chosen energy and key.
   const filterBar = (
     <div className="flex shrink-0 flex-col gap-2">
-      {/* On a touch screen the feelings are one row to swipe through rather
-          than five rows of small chips. */}
       <div
-        className="flex flex-wrap gap-1.5 pointer-coarse:-mx-1 pointer-coarse:flex-nowrap pointer-coarse:overflow-x-auto pointer-coarse:px-1 pointer-coarse:pb-1 pointer-coarse:[scrollbar-width:none]"
-        role="group"
-        aria-label="Feeling"
+        className="grid grid-cols-2 items-end gap-2 rounded-lg border border-line-subtle bg-surface-sunken p-2 sm:grid-cols-3 lg:flex lg:flex-wrap"
+        role="search"
+        aria-label="Filter progressions"
       >
-        <button type="button" aria-pressed={feeling === null} onClick={() => setFeeling(null)} className={chipClass(feeling === null)}>
-          All feelings <span className="opacity-60">{allCount}</span>
-        </button>
-        <button
-          type="button"
-          aria-pressed={feeling === "popular"}
-          disabled={counts.popular === 0 && feeling !== "popular"}
-          onClick={() => setFeeling("popular")}
-          className={chipClass(feeling === "popular")}
-        >
-          Most popular <span className="opacity-60">{counts.popular}</span>
-        </button>
-        {FEELINGS.map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            aria-pressed={feeling === f.id}
-            disabled={counts[f.id] === 0 && feeling !== f.id}
-            onClick={() => setFeeling(feeling === f.id ? null : f.id)}
-            title={f.blurb}
-            data-feeling={f.id}
-            className={chipClass(feeling === f.id)}
-          >
-            {f.label} <span className="opacity-60">{counts[f.id]}</span>
-          </button>
-        ))}
-      </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div className="flex items-center gap-1.5" role="group" aria-label="Energy">
-          <span className="text-xs text-ink-muted">Energy</span>
-          <button type="button" aria-pressed={energy === null} onClick={() => setEnergy(null)} className={chipClass(energy === null)}>
-            Any
-          </button>
-          {ENERGY_LEVELS.map((e) => (
-            <button
-              key={e}
-              type="button"
-              aria-pressed={energy === e}
-              onClick={() => setEnergy(energy === e ? null : e)}
-              className={`${chipClass(energy === e)} inline-flex items-center gap-1.5`}
-            >
-              <EnergyMeter energy={e} /> {ENERGY_LABEL[e]}
-            </button>
-          ))}
-        </div>
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search style, name or chords"
-          aria-label="Search progressions"
-          className="h-7 w-56 rounded-md border border-line-subtle bg-transparent px-2 text-xs text-ink-primary placeholder:text-ink-muted pointer-coarse:h-10 pointer-coarse:w-64 pointer-coarse:text-16"
+        <label className="col-span-2 flex min-w-0 flex-col gap-0.5 sm:col-span-3 lg:min-w-56 lg:flex-1">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">Search</span>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Style, name or chords"
+            aria-label="Search progressions"
+            className="h-8 w-full rounded-md border border-line-subtle bg-surface-raised px-2 text-sm text-ink-primary placeholder:text-ink-muted pointer-coarse:h-10 pointer-coarse:text-16"
+          />
+        </label>
+        <FilterSelect
+          label="Feeling"
+          value={feeling ?? ANY}
+          onChange={(v) => setFeeling(v === ANY ? null : (v as FeelingFilter))}
+          options={[
+            { value: ANY, label: "All feelings", count: counts.feeling.get(ANY) ?? 0 },
+            { value: "popular", label: "Most popular", count: counts.feeling.get("popular") ?? 0 },
+            ...FEELINGS.map((f) => {
+              const n = counts.feeling.get(f.id) ?? 0;
+              return { value: f.id, label: f.label, count: n, disabled: n === 0 && feeling !== f.id, title: f.blurb };
+            }),
+          ]}
         />
+        <FilterSelect
+          label="Energy"
+          value={energy ?? ANY}
+          onChange={(v) => setEnergy(v === ANY ? null : (v as Energy))}
+          options={[
+            { value: ANY, label: "Any energy", count: counts.energy.get(ANY) ?? 0 },
+            ...ENERGY_LEVELS.map((e) => {
+              const n = counts.energy.get(e) ?? 0;
+              return { value: e, label: ENERGY_LABEL[e], count: n, disabled: n === 0 && energy !== e };
+            }),
+          ]}
+        />
+        <FilterSelect
+          label="Genre"
+          value={genre ?? ANY}
+          onChange={(v) => setGenre(v === ANY ? null : (v as GenreId))}
+          options={[
+            { value: ANY, label: "All genres", count: counts.genre.get(ANY) ?? 0 },
+            ...GENRES.map((g) => {
+              const n = counts.genre.get(g.id) ?? 0;
+              return { value: g.id, label: g.label, count: n, disabled: n === 0 && genre !== g.id };
+            }),
+          ]}
+        />
+        <FilterSelect
+          label="Chords"
+          value={length === null ? ANY : String(length)}
+          onChange={(v) => setLength(v === ANY ? null : Number(v))}
+          options={[
+            { value: ANY, label: "Any length", count: counts.chords.get(ANY) ?? 0 },
+            ...lengths.map((n) => {
+              const c = counts.chords.get(String(n)) ?? 0;
+              return { value: String(n), label: `${n} chords`, count: c, disabled: c === 0 && length !== n };
+            }),
+          ]}
+        />
+        <FilterSelect
+          label="Sort"
+          value={sort}
+          onChange={(v) => setSort(v as SortOrder)}
+          options={[
+            { value: "feeling", label: "By feeling" },
+            { value: "popular", label: "Most popular first" },
+            { value: "rare", label: "Rarely used first" },
+          ]}
+        />
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="text-xs text-ink-muted" aria-live="polite">
           {visible.length} {visible.length === 1 ? "progression" : "progressions"} in {selectedNote} {keyMode}
         </span>
@@ -451,8 +519,8 @@ export default function ProgressionsTool() {
             Clear filters
           </Button>
         )}
+        {chosenFeeling && <p className="text-xs text-ink-muted">{chosenFeeling.blurb}</p>}
       </div>
-      {chosenFeeling && <p className="text-xs text-ink-muted">{chosenFeeling.blurb}</p>}
     </div>
   );
 
@@ -474,23 +542,23 @@ export default function ProgressionsTool() {
         </p>
         {groups.length === 0 && (
           <p className="px-3 py-4 text-sm text-ink-muted">
-            Nothing in {keyMode} matches these filters. Try another energy, or switch Chord Type to{" "}
+            Nothing in {keyMode} matches these filters. Loosen one, or switch Chord Type to{" "}
             {keyMode === "minor" ? "a major" : "a minor"} type.
           </p>
         )}
         {groups.map((group) => (
           <div
-            key={group.feeling.id}
-            data-feeling-group={group.feeling.id}
+            key={group.id}
+            data-group={group.id}
             // Offscreen groups skip layout and paint until scrolled near:
             // the full list is ~400 rows and most of it starts out of view.
             className="[content-visibility:auto] [contain-intrinsic-size:auto_480px]"
           >
             <p
               className="sticky top-0 z-10 border-b border-line-subtle bg-surface-sunken px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted"
-              title={group.feeling.blurb}
+              title={group.blurb}
             >
-              {group.feeling.label}
+              {group.label}
             </p>
             {group.items.map((p) => {
               const active = p.name === selectedProgressionName;
