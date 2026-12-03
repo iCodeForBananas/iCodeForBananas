@@ -23,9 +23,10 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import postcss from "postcss";
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const THEMES = path.join(ROOT, "node_modules/@radix-ui/themes");
 const DIST = path.join(THEMES, "dist/esm");
 export const OUTPUT = path.join(ROOT, "app/radix.css");
