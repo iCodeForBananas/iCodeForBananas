@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AVAILABLE_STRATEGIES } from '@/app/strategies';
-import { deploymentId, resolveDeployment, type Deployment } from './config';
+import { deploymentId, resolveDeployment } from './config';
 import { deploymentToRow, rowToDeployment, validateAppDeployment, type AppDeploymentInput, type AppDeploymentRow } from './app-deployments';
 import { dispatch, isDue, selectRunnable, type RunOutcome } from './dispatch';
 import type { TradierApi } from './tradier';
@@ -75,24 +75,16 @@ describe('app deployments', () => {
   });
 
   it('refuses intervals finer than the tick, and anything validateDeployments refuses', () => {
-    expect(validateAppDeployment(input({ interval: '1min' }), [])).toEqual([expect.stringContaining('interval must be one of')]);
-    expect(validateAppDeployment(input({ positionSizePct: 0 }), [])).toEqual([expect.stringContaining('positionSizePct')]);
-    expect(validateAppDeployment(input(), [])).toEqual([]);
-  });
-
-  it('refuses a symbol an enabled code deployment trades, or a code deployment\'s id', () => {
-    const live: Deployment = { ...input({ interval: '1h', params: { entryIbs: 5, exitIbs: 50, trendFilter: false } }) };
-    expect(validateAppDeployment(input(), [live]).join()).toContain('already traded by');
-    expect(validateAppDeployment(input(), [{ ...live, enabled: false }])).toEqual([]);
-    const code: Deployment = { ...input(), enabled: false };
-    expect(validateAppDeployment(input(), [code]).join()).toContain('already deployed from trading/deployments.ts');
+    expect(validateAppDeployment(input({ interval: '1min' }))).toEqual([expect.stringContaining('interval must be one of')]);
+    expect(validateAppDeployment(input({ positionSizePct: 0 }))).toEqual([expect.stringContaining('positionSizePct')]);
+    expect(validateAppDeployment(input())).toEqual([]);
   });
 
   it('runs the oldest of two enabled deployments on one symbol and skips paused ones', () => {
     const a = row({ interval: '15min' }, { created_at: '2026-11-01T00:00:00Z' });
     const b = row({ interval: '1h' }, { created_at: '2026-11-02T00:00:00Z' });
     const c = row({ symbol: 'YYY' }, { enabled: false });
-    const sel = selectRunnable([b, c, a], []);
+    const sel = selectRunnable([b, c, a]);
     expect(sel.run.map((d) => d.id)).toEqual([a.id]);
     expect(sel.rejected).toEqual([{ id: b.id, errors: [expect.stringContaining('already traded by app deployment')] }]);
   });
@@ -107,7 +99,6 @@ describe('dispatch', () => {
     const deps = {
       source: { list: async () => rows, reportRun: async (o: RunOutcome) => void reported.push(o), finishTeardown: async (id: string) => void finished.push(id) },
       strategies: AVAILABLE_STRATEGIES,
-      codeDeployments: [],
       tradier: noTradier,
       store: { load: async () => null, save: async () => {} },
       now: () => t,

@@ -2,7 +2,7 @@
   "name": "tradier-trading",
   "private": true,
   "type": "module",
-  "description": "CDK stack: one Tradier sandbox paper-trading Lambda per entry in deployments.ts.",
+  "description": "CDK stack: the Tradier sandbox paper-trading dispatcher Lambda.",
   "scripts": {
     "synth": "cdk synth",
     "diff": "cdk diff",

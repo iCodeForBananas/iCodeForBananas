@@ -1,16 +1,6 @@
-// Per-deployment Lambdas, one per entry: the old way to deploy a strategy.
-// Empty on purpose. Every strategy now runs on the dispatcher
-// (runtime/dispatch.ts) from public.strategy_deployments: deploy one from
-// /algo-backtest with "Deploy strategy", manage them at /strategy-deployments,
-// no CDK deploy. The 19 entries that were here moved there on 2026-11-24,
-// state included (git history has them, with the reasoning for each setting).
-//
-// An entry here still works (its own Lambda and schedule; see the README),
-// and while it's enabled the dispatcher refuses any deployment on its symbol.
-
-import type { Deployment } from './runtime/config';
-
-export const DEPLOYMENTS: Deployment[] = [];
+// Settings for the TradierTrading stack (bin/app.ts). Strategies aren't
+// listed here: deploy one from /algo-backtest and the dispatcher Lambda runs
+// it from public.strategy_deployments (runtime/dispatch.ts), no CDK deploy.
 
 /**
  * The Tradier sandbox secret: JSON {"accessToken": "...", "accountId": "VA..."}.

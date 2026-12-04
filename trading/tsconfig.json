@@ -14,6 +14,6 @@
     "baseUrl": ".",
     "paths": { "@/*": ["../*"] }
   },
-  "include": ["bin/**/*.ts", "lib/**/*.ts", "runtime/**/*.ts", "scripts/**/*.ts", "deployments.ts"],
+  "include": ["bin/**/*.ts", "lib/**/*.ts", "runtime/**/*.ts", "scripts/**/*.ts", "settings.ts"],
   "exclude": ["node_modules", "cdk.out"]
 }

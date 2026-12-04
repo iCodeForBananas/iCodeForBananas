@@ -1,15 +1,14 @@
 // The dispatcher: one Lambda, invoked every 5 minutes by EventBridge Scheduler,
 // that runs every deployment published from the backtester. Each tick it reads
-// the enabled deployments from Supabase, picks the ones a bar just became
-// available for, and runs each through runDeployment, the same run the
-// per-deployment Lambdas do, with the strategy taken from the registry
-// (every strategy in app/strategies is bundled). Publishing, pausing or
+// the enabled deployments from the Amplify backend, picks the ones a bar just
+// became available for, and runs each through runDeployment with the strategy
+// taken from the registry (every strategy in app/strategies is bundled). Publishing, pausing or
 // removing a deployment is a database write; no CDK deploy.
 //
 // Dependencies are injected so the whole tick runs in tests against fakes.
 
 import type { StrategyDefinition } from '@/app/strategies/types';
-import { DATA_DELAY_MS, resolveDeployment, type Deployment, type Interval, type ResolvedDeployment } from './config';
+import { DATA_DELAY_MS, resolveDeployment, type Interval, type ResolvedDeployment } from './config';
 import { TICK_MINUTES, rowToDeployment, validateAppDeployment, type AppDeploymentRow } from './app-deployments';
 import { expectedBarClose, runDeployment, type RunDeps, type RunEvent } from './run';
 import { teardownDeployment } from './teardown';
@@ -21,8 +20,8 @@ const TICK_MS = TICK_MINUTES * 60_000;
  * Whether a dispatcher tick at `t` should run a deployment on `interval`: the
  * tick is the first one at or after a bar became available. Intraday bars
  * become available DATA_DELAY_MS after they close (09:45, 10:00, ... 16:15 ET
- * for 15-minute bars); daily runs go at 16:30 ET, after the close, like the
- * code deployments' schedules. runDeployment still checks the timing itself.
+ * for 15-minute bars); daily runs go at 16:30 ET, after the close.
+ * runDeployment still checks the timing itself.
  */
 export function isDue(interval: Interval, t: number): boolean {
   if (interval === '1d') {
@@ -46,14 +45,14 @@ export interface Selection {
  * The enabled rows that are valid, oldest first. A second enabled row on a
  * symbol is rejected: the database forbids it, this is belt and braces.
  */
-export function selectRunnable(rows: AppDeploymentRow[], codeDeployments: Deployment[]): Selection {
+export function selectRunnable(rows: AppDeploymentRow[]): Selection {
   const run: ResolvedDeployment[] = [];
   const rejected: Selection['rejected'] = [];
   const symbols = new Map<string, string>();
   const sorted = rows.filter((r) => r.enabled).sort((a, b) => String(a.created_at ?? '').localeCompare(String(b.created_at ?? '')));
   for (const row of sorted) {
     const d = rowToDeployment(row);
-    const errors = validateAppDeployment(d, codeDeployments);
+    const errors = validateAppDeployment(d);
     const other = symbols.get(d.symbol);
     if (other) errors.push(`${d.symbol} is already traded by app deployment "${other}"`);
     if (errors.length) {
@@ -93,8 +92,6 @@ export interface DispatchEvent extends RunEvent {
 export interface DispatchDeps extends Omit<RunDeps, 'strategy'> {
   source: DeploymentSource;
   strategies: Record<string, StrategyDefinition>;
-  /** trading/deployments.ts: their ids and enabled symbols are off limits. */
-  codeDeployments: Deployment[];
 }
 
 export interface DispatchResult {
@@ -110,7 +107,7 @@ export interface DispatchResult {
 export async function dispatch(event: DispatchEvent | undefined, deps: DispatchDeps): Promise<DispatchResult> {
   const t = deps.now();
   const rows = await deps.source.list();
-  const { run, rejected } = selectRunnable(rows, deps.codeDeployments);
+  const { run, rejected } = selectRunnable(rows);
   const ids = event?.ids?.length ? new Set(event.ids) : null;
   const due = run.filter((d) => (ids ? ids.has(d.id) : event?.all === true || isDue(d.interval, t)));
   const runEvent: RunEvent = { dryRun: event?.dryRun === true, evaluateLatest: event?.evaluateLatest === true };

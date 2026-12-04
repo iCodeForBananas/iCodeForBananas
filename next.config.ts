@@ -19,9 +19,6 @@ const nextConfig: NextConfig = {
   experimental: {
     staleTimes: { dynamic: 60, static: 600 },
   },
-  outputFileTracingIncludes: {
-    "/api/strategy-source": ["./app/strategies/**"],
-  },
   // The lead sheet editor became Songwriter. Keep old bookmarks and shared
   // song links working.
   async redirects() {

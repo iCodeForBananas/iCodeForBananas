@@ -2,9 +2,9 @@
 
 One CDK stack, `TradierTrading`, that paper-trades strategies from
 `app/strategies` against the **Tradier sandbox**. Every strategy runs on one
-Lambda, `tradier-dispatcher`, from the list in Supabase
+Lambda, `tradier-dispatcher`, from the list in the site's Amplify backend
 (`public.strategy_deployments`): deploy one from the backtester, and it trades
-from its next bar. No CDK deploy.
+from its next bar; remove it and it closes its position. No CDK deploy.
 
 The dispatcher runs the **same code the backtester runs**: the strategy's own
 `handler` from `app/strategies/<id>.ts` and the indicators from
@@ -12,14 +12,14 @@ The dispatcher runs the **same code the backtester runs**: the strategy's own
 esbuild. Change a strategy's code, `npx cdk deploy`, and live trading changes
 with it.
 
-## Deploy from the backtester (no CDK deploy)
+## Deploy a strategy (no CDK deploy)
 
-The quickest way: in `/algo-backtest`, pick a result and press **Deploy
+In `/algo-backtest`, pick a result and press **Deploy
 strategy**. The dialog fills every setting from the run that produced the
-result (the same values the Lambda prompt would write), leaves blank anything
+result, leaves blank anything
 the run can't tell (risk-based sizing, say) for you to fill in, and saves one
 row to `public.strategy_deployments`
-([`supabase/migrations/20261123000000_strategy_deployments.sql`](../supabase/migrations/20261123000000_strategy_deployments.sql)).
+([`migrations/20261201000000_initial_schema.sql`](../migrations/20261201000000_initial_schema.sql)).
 Manage them at `/strategy-deployments` or from a deployment's panel on the
 `/trading-leaderboard`: pause, resume, remove. Pausing leaves any position
 open. Removing closes it: the API turns the deployment off and sets
@@ -28,8 +28,6 @@ cancels its working orders, closes its position at market while the market
 is open, and once it's flat deletes the row
 (`finish_strategy_deployment_teardown`). When another enabled deployment
 trades the same symbol, only the shares this one's state holds are closed.
-Teardown is part of the dispatcher, so it needs the stack deployed
-(`npx cdk deploy`) after this change.
 
 One Lambda in this stack, `tradier-dispatcher`
 ([`runtime/dispatch.ts`](runtime/dispatch.ts)), runs all of them. EventBridge
@@ -37,66 +35,34 @@ Scheduler invokes it every 5 minutes, 09:00-16:55 ET on weekdays. Each tick it
 reads the enabled rows from the Amplify backend (through
 `strategy_deployments_to_run`, signed with its own role), keeps the ones a bar just became available
 for (`isDue`: 15 minutes after an intraday bar's close, 16:30 ET for daily),
-and runs each through `runDeployment`, the same run the per-deployment
-Lambdas do, in parallel. It bundles every strategy in `app/strategies`, so
+and runs each through `runDeployment`, in parallel. It bundles every strategy in `app/strategies`, so
 deploying a strategy is a database write; only a **new or changed strategy
 file** needs `npx cdk deploy` to reach it. Each run's outcome is written back
 to its row (`last_run_at`, `last_action`, `last_reason`, `last_error`).
 
 - Intervals: 5min, 15min, 30min, 1h, 1d (nothing finer than the tick).
-- Same rules as `deployments.ts`, checked by the API and again by the
-  dispatcher: a known strategy and parameters, one enabled deployment per
-  symbol across both kinds, and no id a code deployment already uses.
-- State lives in its own table, `tradier-trading-app-state`. Ids are built
-  the same way, so they show on the leaderboard like the others.
+- Checked by the API and again by the dispatcher
+  (`validateAppDeployment` in `runtime/app-deployments.ts`): a known strategy
+  and parameters, and one enabled deployment per symbol (one account holds one
+  net position per symbol). Every field and default is in
+  [`runtime/config.ts`](runtime/config.ts).
+- The id comes from the settings,
+  `<strategy>-<symbol>-<interval>-<param values>-<ls|l>`, so deploying the same
+  settings again resumes that deployment and its state.
+- State lives in `tradier-trading-app-state`, one row per deployment id.
 - Only trading operators (`public.trading_operators`) can see or write rows.
 - Pausing or removing never touches Tradier: flatten an open position there.
 
 Check one by hand: invoke `tradier-dispatcher` with
 `{"dryRun": true, "evaluateLatest": true, "ids": ["<id>"]}` and read its log.
 
-## Add a strategy in code (the old way)
+## History
 
-[`deployments.ts`](deployments.ts) is empty: its 19 entries moved to
-`strategy_deployments` on 2026-11-24, with their state copied from
-`tradier-trading-state` to `tradier-trading-app-state`. An entry there still
-gets its own Lambda and schedule, as below, and while it's enabled the
-dispatcher refuses any deployment on its symbol.
-
-1. Add an entry to `DEPLOYMENTS` in [`deployments.ts`](deployments.ts):
-
-   ```ts
-   {
-     strategyId: 'rsi2',         // a key of AVAILABLE_STRATEGIES
-     symbol: 'SPY',
-     interval: '5min',           // 1min | 5min | 15min | 30min (30min is aggregated from 15min)
-     params: { oversold: 10 },   // on top of the strategy's defaults
-     // startingEquity: 10_000   // the default: its own $10,000, not a share of the account
-   }
-   ```
-
-   The id, and so the Lambda's name, comes from the settings:
-   `tradier-<strategy>-<symbol>-<interval>-<param values>-<ls|l>`, e.g.
-   `tradier-rsi2-spy-5m-10-<...>-l` (booleans are y/n; names over 64
-   characters end in a hash). Every field and default is in
-   [`runtime/config.ts`](runtime/config.ts).
-   Synth refuses an unknown strategy or parameter, two **enabled** deployments
-   on one symbol (one account holds one net position per symbol), or a
-   `startingEquity` that isn't positive.
-2. Deploy and check it:
-
-   ```
-   cd trading
-   npx cdk diff
-   npx cdk deploy
-   npm run dry-run -- --latest            # or pass deployment ids
-   ```
-
-To pause one, set `enabled: false` and deploy (its schedule is disabled; the
-Lambda stays). Changing a setting changes the id, so it's a new deployment
-with fresh state and the old one is removed. To remove one, flatten its
-position in Tradier first (or let a replacement adopt it), then delete or
-change the entry and deploy.
+Until 2026-11-24 each strategy had its own Lambda and schedule, from a list in
+`trading/deployments.ts`. They moved to the dispatcher, state included, and
+that code is gone. Their log groups (`/aws/lambda/tradier-<id>`) and state
+table (`tradier-trading-state`) were retained; `npm run backfill-fills` still
+reads those logs.
 
 ## What runs, every bar close
 
@@ -109,8 +75,8 @@ from 15-minute ones (`aggregateBars` in `runtime/market.ts`).
 
 Tradier's sandbox delays market data by 15 minutes (`DATA_DELAY_MS` in
 `runtime/config.ts`), so intraday runs fire 15 minutes after each bar closes,
-weekdays through 16:15 ET (EventBridge Scheduler, America/New_York), and act
-on that bar. Anything newer in the response is ignored as possibly
+weekdays through 16:15 ET (the dispatcher's 5-minute tick picks them up), and
+act on that bar. Anything newer in the response is ignored as possibly
 incomplete. Fills therefore land about 15 minutes after the backtest's would.
 Daily deployments run at 16:30 ET.
 
@@ -157,23 +123,23 @@ namespace `TradierTrading`, dimension `Deployment`. The full list is in
 [`runtime/metrics.ts`](runtime/metrics.ts): equity, realized/open/today P&L,
 drawdown %, position, signal, orders, fills, trades closed, winners, skips,
 stale-data skips, reconciliation mismatches, errors and bar lag. The
-`Errors` metric drives each deployment's errors alarm. Dry runs never publish
-metrics.
+`tradier-dispatcher-errors` alarm fires when the Lambda itself fails (it
+couldn't read its deployments). Dry runs never publish metrics.
 
 ## Live stats: the public page
 
-After each processed bar a Lambda also reports its equity to the Amplify backend, for the
+After each processed bar the dispatcher also reports its equity to the Amplify backend, for the
 public [`/trading-leaderboard`](../app/trading-leaderboard) page: every live deployment
 scaled to start at $10,000 on its first report, no AWS sign-in needed. The report
 runs after the state write, is capped at 4 seconds and is never fatal; a failure
 only adds `equityReported: false` and `equityReportError` to the run's log line.
 
-The Lambdas call the backend's Data API (`runtime/backend.ts`) signed with
-their own role (SigV4, `amplifygen3:Connect`), which runs them as
+The dispatcher calls the backend's Data API (`runtime/backend.ts`) signed with
+its own role (SigV4, `amplifygen3:Connect`), which runs it as
 `service_role`, the only role granted `report_trading_equity` and the other
 trading functions ([`migrations/20261201000000_initial_schema.sql`](../migrations/20261201000000_initial_schema.sql)).
 No secret: the backend's URL and region are `AMPLIFY_BACKEND_URL` and
-`AMPLIFY_BACKEND_REGION` in [`deployments.ts`](deployments.ts), and the stack
+`AMPLIFY_BACKEND_REGION` in [`settings.ts`](settings.ts), and the stack
 grants `amplifygen3:Connect` on the production branches of `AMPLIFY_APP_NAME`
 (environment variables of the same names, and `AMPLIFY_BACKEND_BRANCH_ARN`,
 override them at deploy time).
@@ -181,7 +147,7 @@ override them at deploy time).
 ### Fills
 
 Every fill is also appended to `public.trading_fills`
-([`supabase/migrations/20261117000000_trading_fills.sql`](../supabase/migrations/20261117000000_trading_fills.sql)),
+([`migrations/20261201000000_initial_schema.sql`](../migrations/20261201000000_initial_schema.sql)),
 one row per Tradier order, through `report_trading_fill`, signed the same way.
 A row has the order (side, shares, price, fill and placement times, the
 signal's reason), the P&L it realized, and the deployment's state right after
@@ -219,7 +185,7 @@ drawdown inside a trade.
 | Pause everything | `aws scheduler update-schedule` the `tradier-dispatcher` schedule with `--state DISABLED`, or pause each one at `/strategy-deployments` |
 | Tear down | flatten positions in Tradier, then `npx cdk destroy`. The state table is retained; delete it by hand if you mean to. |
 
-The Tradier secret (`TRADIER_SECRET_NAME` in `deployments.ts`, JSON
+The Tradier secret (`TRADIER_SECRET_NAME` in `settings.ts`, JSON
 `{"accessToken": "...", "accountId": "VA..."}`) lives outside the stack, so
 deploys and `cdk destroy` never touch it. To change the credentials:
 

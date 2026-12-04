@@ -15,7 +15,7 @@ const run = (sizing: Partial<RunSettings["sizing"]> = {}): RunSettings => ({
   sizing: { ...DEFAULT_SIZING, mode: "fixed", useStopLoss: false, useTakeProfit: false, maxDrawdownPercent: 25, drawdownPauseBars: 20, ...sizing },
 });
 
-const draft = (over: Partial<Omit<DeployPromptInput, "source">> = {}) =>
+const draft = (over: Partial<DeployPromptInput> = {}) =>
   buildDeployDraft({
     strategy: AVAILABLE_STRATEGIES["ibs-mean-reversion"],
     params: getDefaultParams("ibs-mean-reversion"),
@@ -38,7 +38,7 @@ describe("buildDeployDraft", () => {
     expect(d.interval).toBe("15min");
     for (const k of NUMBER_FIELDS) expect(d.numbers[k]).not.toBeNull();
     const deployment = { strategyId: d.strategyId, symbol: d.symbol!, interval: d.interval as "15min", params: d.params, enableShorts: d.enableShorts, ...(d.numbers as Record<string, number>) };
-    expect(validateAppDeployment(deployment, [])).toEqual([]);
+    expect(validateAppDeployment(deployment)).toEqual([]);
   });
 
   it("leaves risk-based sizing blank for the user to fill in", () => {

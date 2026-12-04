@@ -1,7 +1,6 @@
 // Lambda entry point for the dispatcher (runtime/dispatch.ts): one function,
 // invoked every 5 minutes on weekdays, that runs every deployment published
-// from the backtester. Unlike handler.ts it bundles every strategy in the
-// registry, and reads its deployments from the Amplify backend on each tick
+// from the backtester. It bundles every strategy in the registry, and reads its deployments from the Amplify backend on each tick
 // (runtime/backend.ts).
 //
 // Test events:
@@ -17,7 +16,6 @@ import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
 import { GetSecretValueCommand, SecretsManagerClient } from '@aws-sdk/client-secrets-manager';
 import { AVAILABLE_STRATEGIES } from '@/app/strategies';
-import { DEPLOYMENTS } from '../deployments';
 import type { AppDeploymentRow } from './app-deployments';
 import { dispatch, selectRunnable, type DeploymentSource, type DispatchEvent } from './dispatch';
 import { backendConfigFromEnv, createBackendRpc } from './backend';
@@ -86,11 +84,10 @@ const store: StateStore = {
 
 export const handler = async (event?: DispatchEvent & { orderHistory?: boolean; listDeployments?: boolean }) => {
   if (event?.orderHistory === true) return collectOrderHistory(tradier);
-  if (event?.listDeployments === true) return selectRunnable(await source.list(), DEPLOYMENTS);
+  if (event?.listDeployments === true) return selectRunnable(await source.list());
   return dispatch(event, {
     source,
     strategies: AVAILABLE_STRATEGIES,
-    codeDeployments: DEPLOYMENTS,
     tradier,
     store,
     equityReporter,

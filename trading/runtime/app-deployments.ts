@@ -1,6 +1,5 @@
-// Deployments published from the backtester (/algo-backtest "Deploy strategy"),
-// as opposed to the ones written into trading/deployments.ts. They live in
-// Supabase (public.strategy_deployments) and are run by one dispatcher Lambda
+// Deployments published from the backtester (/algo-backtest "Deploy strategy").
+// They live in the Amplify backend (public.strategy_deployments) and are run by one dispatcher Lambda
 // on a 5-minute schedule (runtime/dispatch.ts), so publishing or pausing one
 // never needs a CDK deploy. Pure: no AWS imports, shared by the dispatcher, the
 // API route that saves them and the tests.
@@ -77,20 +76,12 @@ export function deploymentToRow(d: AppDeploymentInput): Omit<AppDeploymentRow, '
 }
 
 /**
- * Every problem with publishing `d` alongside the code deployments, or [].
- * Rejects anything validateDeployments does, an interval finer than the tick,
- * an id a code deployment already uses (they'd report to the same leaderboard
- * row), and a symbol an enabled code deployment trades (one Tradier account
- * holds one net position per symbol). Other app deployments on the symbol are
- * the database's unique index's job.
+ * Every problem with publishing `d`, or []: anything validateDeployments
+ * rejects, and an interval finer than the tick. A second deployment on the
+ * symbol is the database's unique index's job.
  */
-export function validateAppDeployment(d: Deployment, codeDeployments: Deployment[]): string[] {
+export function validateAppDeployment(d: Deployment): string[] {
   const errors = validateDeployments([d]);
   if (!(APP_INTERVALS as readonly string[]).includes(d.interval)) errors.push(`interval must be one of ${APP_INTERVALS.join(', ')} (the dispatcher runs every ${TICK_MINUTES} minutes)`);
-  const id = d.id ?? deploymentId(d);
-  const code = codeDeployments.map(resolveDeployment);
-  if (code.some((c) => c.id === id)) errors.push(`"${id}" is already deployed from trading/deployments.ts`);
-  const owner = code.find((c) => c.enabled && c.symbol === d.symbol);
-  if (owner && (d.enabled ?? true)) errors.push(`${d.symbol} is already traded by "${owner.id}" in trading/deployments.ts; one enabled deployment per symbol`);
   return errors;
 }

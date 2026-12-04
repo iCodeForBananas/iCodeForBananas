@@ -1,7 +1,6 @@
 // Types, defaults and validation for a live strategy deployment. Shared by the
-// CDK app (which validates deployments.ts at synth time and creates one Lambda
-// per entry) and the runtime (which receives one resolved entry as JSON in the
-// DEPLOYMENT environment variable). Pure: no AWS imports.
+// dispatcher, the API route that saves deployments and the backtester's
+// Deploy dialog. Pure: no AWS imports.
 
 import { createHash } from 'node:crypto';
 import { AVAILABLE_STRATEGIES } from '@/app/strategies';
@@ -115,7 +114,7 @@ export function awsName(prefix: string, id: string, max = AWS_NAME_MAX): string 
   return `${full.slice(0, max - hash.length - 1).replace(/-+$/, '')}-${hash}`;
 }
 
-/** The deployment's Lambda function name, also its schedule's and log group's. */
+/** The Lambda a deployment had before the dispatcher; scripts/backfill-fills.ts still reads its log group. */
 export const functionName = (d: { id: string }) => awsName('tradier', d.id);
 
 export function resolveDeployment(d: Deployment): ResolvedDeployment {

@@ -107,7 +107,7 @@ export interface StateStore {
 }
 
 export interface RunDeps {
-  /** The deployment's strategy. The Lambda bundles only this one (see handler.ts). */
+  /** The deployment's strategy, from the registry. */
   strategy: StrategyDefinition;
   tradier: TradierApi;
   store: StateStore;

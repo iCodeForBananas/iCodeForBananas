@@ -6,13 +6,12 @@ import { aggregateBars, computeSeries, intradayBarClose, parseBars, regularSessi
 import { emfFields } from './metrics';
 import { etDate, etWallToUtcMs, isRegularSessionClose, parseEtTimestamp } from './time';
 import { createTradierClient } from './tradier';
-import { DEPLOYMENTS } from '../deployments';
 
 const base: Deployment = { id: 'a', strategyId: 'ibs-mean-reversion', symbol: 'QQQ', interval: '15min' };
 
 describe('validateDeployments', () => {
-  it('accepts the checked-in deployments', () => {
-    expect(validateDeployments(DEPLOYMENTS)).toEqual([]);
+  it('accepts a valid deployment', () => {
+    expect(validateDeployments([base])).toEqual([]);
   });
 
   it('accepts a valid list', () => {

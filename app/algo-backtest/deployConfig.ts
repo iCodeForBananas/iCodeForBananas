@@ -1,6 +1,5 @@
-// The "Deploy strategy" settings: the same literal values the Lambda prompt
-// writes (deployPrompt.ts), as a form the backtester can publish straight to
-// the dispatcher (trading/runtime/dispatch.ts) instead of as text for an agent.
+// The "Deploy strategy" settings, from deployPrompt.ts, as a form the
+// backtester publishes straight to the dispatcher (trading/runtime/dispatch.ts).
 // Every value is the one the selected run used. What the run can't tell us
 // (risk-based sizing, a warmup that couldn't be measured, history that
 // doesn't fit) is left blank for the user to fill in before deploying.
@@ -34,7 +33,7 @@ export interface DeployDraft {
   lacks: string[];
 }
 
-export function buildDeployDraft(input: Omit<DeployPromptInput, "source">): DeployDraft {
+export function buildDeployDraft(input: DeployPromptInput): DeployDraft {
   const { strategy, run, backtest } = input;
   const timeframe = input.timeframe?.toLowerCase() ?? null;
   const interval = timeframe ? (LIVE_INTERVALS[timeframe] ?? null) : null;

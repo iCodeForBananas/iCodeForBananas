@@ -1,6 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getRequestUser } from "@/utils/backend/server";
-import { DEPLOYMENTS } from "@/trading/deployments";
 import { deploymentToRow, rowToDeployment, validateAppDeployment, type AppDeploymentInput } from "@/trading/runtime/app-deployments";
 
 export const dynamic = "force-dynamic";
@@ -8,8 +7,7 @@ export const dynamic = "force-dynamic";
 // Strategies deployed from the backtester (public.strategy_deployments). The
 // dispatcher Lambda reads the enabled rows every 5 minutes and paper-trades
 // them on Tradier, so a write here is the whole deploy. Validation is the
-// runtime's own (trading/runtime/app-deployments.ts), against the code
-// deployments in trading/deployments.ts too; row-level security limits every
+// runtime's own (trading/runtime/app-deployments.ts); row-level security limits every
 // read and write to trading operators.
 
 const COLUMNS =
@@ -58,7 +56,7 @@ export async function POST(request: NextRequest) {
     minBars: Number(d.minBars),
     historyDays: Number(d.historyDays),
   };
-  const errors = validateAppDeployment({ ...input, enabled: true }, DEPLOYMENTS);
+  const errors = validateAppDeployment({ ...input, enabled: true });
   if (errors.length) return fail(422, "This deployment isn't valid.", errors);
 
   // The id comes from the settings, so deploying the same settings again
@@ -79,7 +77,7 @@ export async function PATCH(request: NextRequest) {
     const { data: current, error } = await db.from("strategy_deployments").select(COLUMNS).eq("id", body.id).maybeSingle();
     if (error) return dbError(error);
     if (!current) return fail(404, "No such deployment.");
-    const errors = validateAppDeployment({ ...rowToDeployment(current), enabled: true }, DEPLOYMENTS);
+    const errors = validateAppDeployment({ ...rowToDeployment(current), enabled: true });
     if (errors.length) return fail(422, "It can't be resumed.", errors);
   }
   // Enabling one that was deleted but hasn't finished closing calls the delete off.
