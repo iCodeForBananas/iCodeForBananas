@@ -14,11 +14,9 @@ import {
   Plus,
   Printer,
   Square,
-  Youtube,
 } from "lucide-react";
-import { Flex, Text } from "@radix-ui/themes";
+import { Text } from "@radix-ui/themes";
 import { Button, type ButtonProps } from "@/app/components/ui/button";
-import type { YouTubeLink } from "./youtube";
 import { MIN_BPM, MAX_BPM, clampBpm } from "./Tempo";
 import type { KitSettings } from "./kit";
 import { useKitStep } from "./KitPlayer";
@@ -141,72 +139,6 @@ function TransposeControl({ steps, onChange }: { steps: number; onChange: (next:
   );
 }
 
-function PlayControl({
-  hasTiming,
-  videoLink,
-  withVideo,
-  onWithVideoToggle,
-  offline,
-  open,
-  onOpen,
-  onClose,
-}: {
-  hasTiming: boolean;
-  videoLink: YouTubeLink | null;
-  withVideo: boolean;
-  onWithVideoToggle: () => void;
-  offline: boolean;
-  open: boolean;
-  onOpen: () => void;
-  onClose: () => void;
-}) {
-  return (
-    <Flex className='w-full items-stretch print:hidden'>
-      <RowButton
-        active={open}
-        onClick={open ? onClose : onOpen}
-        disabled={!hasTiming}
-        title={
-          !hasTiming
-            ? "Add @0:12 style timings to lines in the editor to enable playback"
-            : "Follow along in time with the song"
-        }
-        className='flex-1'
-      >
-        <Play className='w-4 h-4' />
-        {open ? "Playing" : "Play Song"}
-      </RowButton>
-      {videoLink && (
-        <Button
-          type='button'
-          size='icon-lg'
-          variant={withVideo && !offline ? "secondary" : "ghost"}
-          onClick={onWithVideoToggle}
-          disabled={offline}
-          aria-pressed={withVideo && !offline}
-          aria-label={
-            offline
-              ? "Video needs a connection"
-              : withVideo
-                ? "Play without the YouTube video"
-                : "Play with the linked YouTube video"
-          }
-          title={
-            offline
-              ? "Video needs a connection — this song still plays without it"
-              : withVideo
-                ? "YouTube video enabled — click to play without it"
-                : "Click to play with the linked YouTube video"
-          }
-          className='m-0 h-11 w-12 border-l border-line-subtle'
-        >
-          <Youtube className='w-4 h-4' />
-        </Button>
-      )}
-    </Flex>
-  );
-}
-
 export interface PreviewSidebarProps {
   /** Open/close is driven by the topbar's Drums toggle now — this panel renders nothing while closed. */
   open: boolean;
@@ -216,18 +148,6 @@ export interface PreviewSidebarProps {
   // Song
   fullscreen: boolean;
   onFullscreenChange: (next: boolean) => void;
-
-  // Playback (the song's own timed/synced playback — distinct from the
-  // kit's loop below, which the reference's single Start/Stop button
-  // became; the reference has no second transport, so this keeps the
-  // app's own section).
-  hasTiming: boolean;
-  videoLink: YouTubeLink | null;
-  withVideo: boolean;
-  onWithVideoToggle: () => void;
-  playbackOpen: boolean;
-  onOpenPlayback: () => void;
-  onClosePlayback: () => void;
 
   // Display
   columnCount: number;
@@ -263,7 +183,7 @@ export interface PreviewSidebarProps {
  * sound, the groove, the voices, the layers and volume, and the WAV
  * download. Edits apply as they are made.
  *
- * Below that, the app's own extra groups (Playback, Display, Share) use
+ * Below that, the app's own extra groups (Display, Share) use
  * the existing Radix-themed sidebar vocabulary rather than the reference's
  * raw classes, since they're additions the reference has no version of at
  * all, not a reference behavior being reinterpreted.
@@ -376,19 +296,6 @@ export default function PreviewSidebar(props: PreviewSidebarProps) {
                 </>
               )}
             </RowButton>
-          </ExtraSection>
-
-          <ExtraSection title='Playback'>
-            <PlayControl
-              hasTiming={props.hasTiming}
-              videoLink={props.videoLink}
-              withVideo={props.withVideo}
-              onWithVideoToggle={props.onWithVideoToggle}
-              offline={props.offline}
-              open={props.playbackOpen}
-              onOpen={props.onOpenPlayback}
-              onClose={props.onClosePlayback}
-            />
           </ExtraSection>
 
           <ExtraSection title='Display'>

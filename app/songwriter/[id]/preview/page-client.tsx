@@ -624,7 +624,9 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
    * sounding bar by bar, and this stands aside for them.
    */
   const [kitPlaying, setKitPlaying] = useState(false);
-  const [withVideo, setWithVideo] = useState(true);
+  // A song with a YouTube link always plays along with it (it was a toggle in
+  // the sidebar's Playback section, which is gone).
+  const withVideo = true;
   const [localVolume, _setLocalVolume] = useState<number | null>(null);
   const localVolumeRef = useRef<number | null>(null);
   const setLocalVolume = (v: number | null) => { localVolumeRef.current = v; _setLocalVolume(v); };
@@ -1111,12 +1113,6 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
     [sheet]
   );
 
-  const openPlayback = () => {
-    if (!hasTiming) return;
-    setPlaybackOpen(true);
-    seek(0);
-  };
-
   const closePlayback = () => {
     stop();
     setPlaybackOpen(false);
@@ -1325,13 +1321,6 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
       offline={offline}
       fullscreen={fullscreen}
       onFullscreenChange={setFullscreen}
-      hasTiming={hasTiming}
-      videoLink={videoLink}
-      withVideo={withVideo}
-      onWithVideoToggle={() => setWithVideo((v) => !v)}
-      playbackOpen={playbackOpen}
-      onOpenPlayback={openPlayback}
-      onClosePlayback={closePlayback}
       columnCount={columnCount}
       onColumnCountChange={updateColumnCount}
       columnWidthVw={columnWidthVw}
