@@ -3,7 +3,7 @@
 import { flatToSharp, sharpToFlat } from "@/app/lib/chordShapes";
 import { updateGuitarSettings, useGuitarSettings } from "@/app/lib/guitarSettings";
 import CircleOfFifths from "@/app/components/CircleOfFifths";
-import GuitarToolView from "../GuitarToolView";
+import GuitarToolView from "@/app/components/guitar/GuitarToolView";
 import KeyChords from "./KeyChords";
 
 export default function CircleOfFifthsTool() {

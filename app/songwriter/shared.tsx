@@ -86,7 +86,7 @@ export interface LeadSheet {
   /**
    * The canonical song text. Null on rows the backfill has not reached, which
    * is why every reader goes through sheetToSong in ./song rather than
-   * checking this here. See docs/chordpro-migration.md.
+   * checking this here.
    */
   chordpro?: string | null;
   artist?: string | null;

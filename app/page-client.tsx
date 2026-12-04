@@ -28,37 +28,37 @@ const FEATURED: (Tool & { points: string[] })[] = [
 
 const GUITAR: Tool[] = [
   {
-    href: "/guitar/progressions",
+    href: "/progressions",
     title: "Progressions",
     blurb: "Chord progressions by feeling, in your key and on your tuning.",
     icon: ListMusic,
   },
   {
-    href: "/guitar/chord-finder",
+    href: "/chord-finder",
     title: "Chord Finder",
     blurb: "Click notes on the fretboard and see every chord they spell.",
     icon: Search,
   },
   {
-    href: "/guitar/scale-tool",
+    href: "/scale-tool",
     title: "Scales",
     blurb: "Any scale across the whole fretboard, with CAGED positions.",
     icon: Waves,
   },
   {
-    href: "/guitar/circle-of-fifths",
+    href: "/circle-of-fifths",
     title: "Circle of Fifths",
     blurb: "The circle of fifths, with a chord diagram for every key.",
     icon: Compass,
   },
   {
-    href: "/guitar/tuner",
+    href: "/tuner",
     title: "Tuner",
     blurb: "Play a string and see how sharp or flat it is, in any tuning.",
     icon: Gauge,
   },
   {
-    href: "/guitar/voice-range",
+    href: "/voice-range",
     title: "Voice Range",
     blurb: "Four short tests find your vocal range and the keys your songs should be in.",
     icon: MicVocal,

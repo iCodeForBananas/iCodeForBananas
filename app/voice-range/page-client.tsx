@@ -219,7 +219,7 @@ function Results({ result, onAgain }: { result: Result; onAgain: () => void }) {
 
   const open = (minor: boolean) => {
     updateGuitarSettings({ rootNote: pitchClassName(picked), chordType: minor ? "Minor" : "Major" });
-    router.push("/guitar/progressions");
+    router.push("/progressions");
   };
 
   const name = pitchClassName(fit.pitchClass);

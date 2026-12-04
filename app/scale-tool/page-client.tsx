@@ -3,7 +3,7 @@
 import { flatToSharp } from "@/app/lib/chordShapes";
 import { useGuitarSettings } from "@/app/lib/guitarSettings";
 import ScaleTool from "@/app/components/ScaleTool";
-import GuitarToolView from "../GuitarToolView";
+import GuitarToolView from "@/app/components/guitar/GuitarToolView";
 
 export default function ScaleToolView() {
   const { rootNote, tuning } = useGuitarSettings();

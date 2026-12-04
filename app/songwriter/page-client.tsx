@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -23,7 +23,7 @@ import {
 import type { LeadSheet } from "./shared";
 import { getPlainText, OfflineBadge } from "./shared";
 import { useLeadSheetLibrary } from "./useLibrary";
-import { goTo } from "./offlineNav";
+import { goTo, warmSong } from "./offlineNav";
 import { useCommands } from "@/app/components/ui/command-palette";
 import { Button } from "@/app/components/ui/button";
 import { DropdownMenu, Select } from "@radix-ui/themes";
@@ -65,6 +65,21 @@ export default function LeadSheetList() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [sharedId, setSharedId] = useState<string | null>(null);
   const router = useRouter();
+
+  // The songs on screen when the library opens get their pages fetched
+  // while you look, so the first tap opens one at once; the rest warm on
+  // hover or touch (onWarm below).
+  const firstIds = visibleSheets.slice(0, 9).map((s) => s.id).join(",");
+  useEffect(() => {
+    if (!firstIds) return;
+    const run = () => firstIds.split(",").forEach((id) => warmSong(router, id));
+    if (typeof requestIdleCallback === "function") {
+      const handle = requestIdleCallback(run, { timeout: 2000 });
+      return () => cancelIdleCallback(handle);
+    }
+    const timer = setTimeout(run, 500);
+    return () => clearTimeout(timer);
+  }, [firstIds, router]);
 
   const handleCreateSheet = useCallback(async () => {
     const id = await createSheet();
@@ -143,7 +158,9 @@ export default function LeadSheetList() {
 
   return (
     <div className='flex flex-col flex-1 min-h-0'>
-      <div className='flex-1 overflow-auto'>
+      {/* No scroll box of its own: #main-content (app/layout.tsx) scrolls the
+          page, and a second one here showed two scrollbars side by side. */}
+      <div className='flex-1'>
         {/* Laid out for a tablet held either way: two columns of cards in
             portrait, three in landscape, every control at least 44px tall,
             and nothing that only appears on hover. */}
@@ -254,10 +271,7 @@ export default function LeadSheetList() {
                   portal={portal}
                   onOpen={() => goTo(router, `/songwriter/${sheet.id}/preview`)}
                   onEdit={() => goTo(router, `/songwriter/${sheet.id}/edit`)}
-                  onWarm={() => {
-                    router.prefetch(`/songwriter/${sheet.id}/preview`);
-                    router.prefetch(`/songwriter/${sheet.id}/edit`);
-                  }}
+                  onWarm={() => warmSong(router, sheet.id)}
                   onFavorite={() => toggleFavorite(sheet)}
                   onCopy={() => handleCopyText(sheet)}
                   onShare={() => handleShare(sheet)}

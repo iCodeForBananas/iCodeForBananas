@@ -3,7 +3,7 @@
 import { flatToSharp } from "@/app/lib/chordShapes";
 import { useGuitarSettings } from "@/app/lib/guitarSettings";
 import ChordFinder from "@/app/components/ChordFinder";
-import GuitarToolView from "../GuitarToolView";
+import GuitarToolView from "@/app/components/guitar/GuitarToolView";
 
 export default function ChordFinderTool() {
   const { rootNote, tuning } = useGuitarSettings();

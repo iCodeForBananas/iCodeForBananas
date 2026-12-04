@@ -29,12 +29,12 @@ export const LINKS: {
   // find the melody's scale.
   { href: "/songwriter", text: "Songwriter", category: "Music", topLevel: true },
   { href: "/recorder", text: "Recorder", category: "Music", topLevel: true },
-  { href: "/guitar/progressions", text: "Progressions", category: "Guitar", topLevel: true },
-  { href: "/guitar/circle-of-fifths", text: "Circle of Fifths", category: "Guitar", topLevel: true },
-  { href: "/guitar/chord-finder", text: "Chord Finder", category: "Guitar", topLevel: true },
-  { href: "/guitar/scale-tool", text: "Scales", category: "Guitar", topLevel: true },
-  { href: "/guitar/tuner", text: "Tuner", category: "Guitar", topLevel: true },
-  { href: "/guitar/voice-range", text: "Voice Range", category: "Guitar", topLevel: true },
+  { href: "/progressions", text: "Progressions", category: "Guitar", topLevel: true },
+  { href: "/circle-of-fifths", text: "Circle of Fifths", category: "Guitar", topLevel: true },
+  { href: "/chord-finder", text: "Chord Finder", category: "Guitar", topLevel: true },
+  { href: "/scale-tool", text: "Scales", category: "Guitar", topLevel: true },
+  { href: "/tuner", text: "Tuner", category: "Guitar", topLevel: true },
+  { href: "/voice-range", text: "Voice Range", category: "Guitar", topLevel: true },
   // Tools
   { href: "/algo-backtest", text: "Backtester", category: "Tools" },
   { href: "/trading-leaderboard", text: "Leaderboard", category: "Tools" },

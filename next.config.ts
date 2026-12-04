@@ -29,11 +29,14 @@ const nextConfig: NextConfig = {
       { source: "/lead-sheet-editor", destination: "/songwriter", permanent: true },
       { source: "/lead-sheet-editor/:path*", destination: "/songwriter/:path*", permanent: true },
       // Chord Explorer's panels became the separate Guitar tools.
-      { source: "/chord-explorer", destination: "/guitar/chord-finder", permanent: true },
+      { source: "/chord-explorer", destination: "/chord-finder", permanent: true },
       // Guitar settings now sit at the top of every Guitar tool.
-      { source: "/guitar/settings", destination: "/guitar/chord-finder", permanent: true },
+      { source: "/guitar/settings", destination: "/chord-finder", permanent: true },
       // The Fretboard Quiz was removed.
-      { source: "/fretboard-quiz", destination: "/guitar/scale-tool", permanent: true },
+      { source: "/fretboard-quiz", destination: "/scale-tool", permanent: true },
+      // The guitar tools moved from /guitar/<tool> to /<tool>.
+      { source: "/guitar", destination: "/", permanent: true },
+      { source: "/guitar/:tool*", destination: "/:tool*", permanent: true },
       // Trading Equity became the Trading Leaderboard.
       { source: "/trading-equity", destination: "/trading-leaderboard", permanent: true },
       // Old email links landed here; the backend's links open the page itself.

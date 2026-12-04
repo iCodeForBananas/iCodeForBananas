@@ -44,13 +44,13 @@ import type { GuitarTuning } from "@/app/lib/tunings";
 import { Bento } from "@/app/components/ui/bento";
 import { Button } from "@/app/components/ui/button";
 import ChordDiagram from "@/app/components/ChordDiagram";
-import GuitarToolView from "../GuitarToolView";
+import GuitarToolView from "@/app/components/guitar/GuitarToolView";
 import { useAuth } from "@/app/hooks/useAuth";
 import { insertSheet } from "@/app/songwriter/useLibrary";
 import { songFromProgression } from "@/app/songwriter/fromProgression";
 import PlayMode from "./PlayMode";
 import { shapeMidi, strum } from "@/app/lib/strum";
-import { ordinal } from "../GuitarSettingsPanel";
+import { ordinal } from "@/app/components/guitar/GuitarSettingsPanel";
 
 /**
  * How a shape reads in the Position dropdown: open position when it rings open
@@ -428,7 +428,7 @@ export default function ProgressionsTool() {
   const [sendError, setSendError] = useState<string | null>(null);
   const startSong = async () => {
     if (!user) {
-      router.push(`/login?returnTo=${encodeURIComponent("/guitar/progressions")}`);
+      router.push(`/login?returnTo=${encodeURIComponent("/progressions")}`);
       return;
     }
     setSending(true);
