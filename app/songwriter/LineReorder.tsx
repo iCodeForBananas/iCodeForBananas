@@ -48,38 +48,50 @@ function parseDragId(id: string | number): LinePos | null {
 }
 
 /**
- * One draggable line: a grip, and the row itself beside it. The grip is its own
- * button so a tap on the line's input still types into it — only the grip
- * drags, which is the only way this works on a phone. It stretches to the
- * row's height, so it's as tall as the input it moves.
+ * One draggable line. The row keeps exactly the size and place it has outside
+ * edit mode; the grip is handed to `children` to show where it fits (on the
+ * line being edited), so nothing on the sheet moves to make room for it. The
+ * grip is its own button so a tap on the line's input still types into it:
+ * only the grip drags, which is the only way this works on a phone.
  */
-export function SortableLine({ id, children }: { id: string; children: ReactNode }) {
+export function SortableLine({
+  id,
+  className = "",
+  children,
+}: {
+  id: string;
+  className?: string;
+  children: (grip: ReactNode) => ReactNode;
+}) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging, isOver } =
     useSortable({ id });
+
+  const grip = (
+    <Button
+      ref={setActivatorNodeRef}
+      {...attributes}
+      {...listeners}
+      variant='ghost'
+      size='icon-lg'
+      // Without this a drag off the grip scrolls the page instead.
+      style={{ touchAction: "none" }}
+      // Keep focus in the line's input, so pressing the grip doesn't save and close it.
+      onMouseDown={(e) => e.preventDefault()}
+      aria-label='Drag to move this line'
+      title='Drag to move this line'
+      className='m-0 shrink-0 !h-auto self-stretch cursor-grab active:cursor-grabbing'
+    >
+      <GripVertical className='h-4 w-4' />
+    </Button>
+  );
 
   return (
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={`flex items-stretch gap-1 rounded-md ${isDragging ? "opacity-40" : ""} ${
-        isOver && !isDragging ? "ring-2 ring-focus" : ""
-      }`}
+      className={`${className} ${isDragging ? "opacity-40" : ""} ${isOver && !isDragging ? "ring-2 ring-focus" : ""}`}
     >
-      <Button
-        ref={setActivatorNodeRef}
-        {...attributes}
-        {...listeners}
-        variant='ghost'
-        size='icon-lg'
-        // Without this a drag off the grip scrolls the page instead.
-        style={{ touchAction: "none" }}
-        aria-label='Drag to move this line'
-        title='Drag to move this line'
-        className='m-0 shrink-0 !h-auto self-stretch cursor-grab active:cursor-grabbing'
-      >
-        <GripVertical className='h-4 w-4' />
-      </Button>
-      <div className='flex min-w-0 flex-1'>{children}</div>
+      {children(grip)}
     </div>
   );
 }

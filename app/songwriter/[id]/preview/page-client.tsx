@@ -112,21 +112,15 @@ function loadColumnWidthVw(id: string): number {
   return DEFAULT_COLUMN_WIDTH_VW;
 }
 
-function EditModeBanner({
-  onDone,
-  className = "",
-}: {
-  onDone: () => void;
-  className?: string;
-}) {
+/**
+ * Edit mode's way out. It floats over the sheet rather than sitting above it,
+ * so going into edit mode moves nothing: the song stays where it was read.
+ */
+function EditModeDone({ onDone }: { onDone: () => void }) {
   return (
-    <div
-      className={`flex items-center justify-between gap-2 border-t py-2 print:hidden border-primary-solid/30 bg-primary-solid/10 ${className}`}
-    >
-      <span className='text-xs font-medium text-primary-text'>
-        Edit a line where it is, or drag its grip to move it.
-      </span>
-      <Button variant="primary" type='button' size='sm' onClick={onDone} className='shrink-0'>
+    <div className='fixed bottom-6 right-6 z-[60] flex items-center gap-3 rounded-full bg-surface-overlay py-2 pl-4 pr-2 shadow-lg ring-1 ring-line-subtle print:hidden'>
+      <span className='text-sm text-ink-muted'>Tap a line to edit it</span>
+      <Button variant="primary" type='button' size='sm' onClick={onDone} className='shrink-0 rounded-full'>
         Done
       </Button>
     </div>
@@ -143,6 +137,10 @@ interface LineEditing {
   /** A line whose input should take the caret as soon as it appears. */
   focus: LinePos | null;
   onFocused: () => void;
+  /** The line open for typing: tapped, it shows its input over itself. */
+  active: LinePos | null;
+  onOpen: (pos: LinePos) => void;
+  onClose: () => void;
   /** `insert` means `pos` is the draft, so the text goes in rather than over. */
   onCommit: (pos: LinePos, text: string, insert: boolean, andAnother: boolean) => void;
   onDelete: (pos: LinePos, expected: string) => void;
@@ -246,25 +244,60 @@ const SheetContent = memo(function SheetContent({
           const lines = (section.content ?? "").split("\n");
           return (
             <div key={section.id} style={{ breakInside: "avoid" }}>
-              <div className='mb-4'>
-                {onEditSection ? (
-                  <button
-                    type='button'
-                    onClick={() => onEditSection(sectionIndex)}
-                    title='Rename this section'
-                    className='inline-flex items-center gap-2 text-[0.75em] font-bold uppercase tracking-widest px-2 py-1 rounded-md transition-opacity duration-150 hover:opacity-80'
-                    style={{ background: "var(--ds-color-primary-solid)", color: "var(--ds-color-text-on-primary)" }}
-                  >
-                    {section.label || section.type}
-                    <Pencil className='w-3 h-3' />
-                  </button>
-                ) : (
-                  <span
-                    className='text-[0.75em] font-bold uppercase tracking-widest px-2 py-1 rounded-md'
-                    style={{ background: "var(--ds-color-primary-solid)", color: "var(--ds-color-text-on-primary)" }}
-                  >
-                    {section.label || section.type}
-                  </span>
+              <div className='relative mb-4'>
+                {/* Same span in and out of edit mode, so the heading keeps its
+                    height; in edit mode a tap on it renames the section. */}
+                <span
+                  role={onEditSection ? "button" : undefined}
+                  tabIndex={onEditSection ? 0 : undefined}
+                  onClick={onEditSection ? () => onEditSection(sectionIndex) : undefined}
+                  onKeyDown={
+                    onEditSection
+                      ? (e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            onEditSection(sectionIndex);
+                          }
+                        }
+                      : undefined
+                  }
+                  title={onEditSection ? "Rename this section" : undefined}
+                  className={`text-[0.75em] font-bold uppercase tracking-widest px-2 py-1 rounded-md ${
+                    onEditSection ? "cursor-pointer hover:opacity-80" : ""
+                  }`}
+                  style={{ background: "var(--ds-color-primary-solid)", color: "var(--ds-color-text-on-primary)" }}
+                >
+                  {section.label || section.type}
+                  {onEditSection && <Pencil className='ml-2 inline h-3 w-3 align-[-0.1em]' />}
+                </span>
+                {/* Laid over the heading's row, so they take no room of their own. */}
+                {(editing || onAddSection) && (
+                  <div className='absolute right-0 top-1/2 flex -translate-y-1/2 gap-1 print:hidden'>
+                    {editing && (
+                      <Button
+                        type='button'
+                        variant='ghost'
+                        size='sm'
+                        onClick={() => editing.onDraft({ sectionIndex, lineIndex: lines.length })}
+                        title='Add a line at the end of this section'
+                      >
+                        <Plus className='w-3.5 h-3.5' />
+                        Line
+                      </Button>
+                    )}
+                    {onAddSection && (
+                      <Button
+                        type='button'
+                        variant='ghost'
+                        size='sm'
+                        onClick={() => onAddSection(sectionIndex)}
+                        title='Start a new verse, chorus or bridge after this one'
+                      >
+                        <Plus className='w-3.5 h-3.5' />
+                        Section
+                      </Button>
+                    )}
+                  </div>
                 )}
               </div>
               {/* No overflow-x here: long lines wrap rather than scroll sideways,
@@ -272,25 +305,12 @@ const SheetContent = memo(function SheetContent({
               <div className='space-y-3'>
                 <SortableLines enabled={!!onMoveLine} sectionIndex={sectionIndex} count={lines.length}>
                 {lines.map((line, i) => {
-                  // The grip and the row travel together; without reordering the
-                  // row is returned exactly as it always was.
-                  const dragId = lineDragId(sectionIndex, i);
-                  const withGrip = (row: React.ReactNode) =>
-                    onMoveLine ? (
-                      <SortableLine key={dragId} id={dragId}>
-                        {row}
-                      </SortableLine>
-                    ) : (
-                      row
-                    );
                   const sectionName = section.label || section.type;
-                  // The new line goes in above whatever is at its index, and
-                  // isn't one of the sortable rows until it's saved. It has no
-                  // grip yet, so it keeps the grip's width to line up.
+                  // A new line goes in above whatever is at its index, and
+                  // isn't one of the sortable rows until it's saved.
                   const draftRow = (lineIndex: number) =>
                     editing && samePos(editing.draft, sectionIndex, lineIndex) ? (
-                      <div key={`draft:${lineIndex}`} className='flex items-stretch gap-1'>
-                        <div className='w-10 shrink-0' />
+                      <div key={`draft:${lineIndex}`} className='rounded-md'>
                         <InlineLineInput
                           value=''
                           label={`${sectionName}, new line`}
@@ -302,53 +322,23 @@ const SheetContent = memo(function SheetContent({
                         />
                       </div>
                     ) : null;
-                  if (editing) {
-                    const pos = { sectionIndex, lineIndex: i };
-                    return [
-                      draftRow(i),
-                      withGrip(
-                        // Keyed by the text, so a save that changes the line
-                        // starts the input over from what the song now says.
-                        <InlineLineInput
-                          key={`${i}:${line}`}
-                          value={line}
-                          label={`${sectionName}, line ${i + 1}`}
-                          autoFocus={samePos(editing.focus, sectionIndex, i)}
-                          onFocused={editing.onFocused}
-                          onCommit={(text, another) => editing.onCommit(pos, text, false, another)}
-                          onDelete={(expected) => editing.onDelete(pos, expected)}
-                        />
-                      ),
-                      i === lines.length - 1 ? draftRow(lines.length) : null,
-                    ];
-                  }
-                  if (line.trim() === "") {
-                    return <div key={i} data-fit-line className='h-3' />;
-                  }
-                  const cueInfo  = getCueTagInfo(line);
+                  const blank = line.trim() === "";
+                  const cueInfo = blank ? null : getCueTagInfo(line);
                   const displayLine = cueInfo ? stripCueMarkers(line) : line;
                   const cueIndex = timeline?.lineCue.get(lineKey(sectionIndex, i));
                   const active = cueIndex !== undefined && cueIndex === activeCueIndex;
                   const seekable = cueIndex !== undefined && !!onSeekToLine;
-                  return (
-                    <div
-                      key={i}
-                      data-fit-line
-                      data-active-cue={active || undefined}
-                      role={seekable ? "button" : undefined}
-                      onClick={seekable ? () => onSeekToLine!(sectionIndex, i) : undefined}
-                      className={`rounded-md px-2 transition-colors duration-150 ${
-                        active
-                          ? "bg-primary-solid/20 shadow-[inset_3px_0_0_0_var(--ds-color-primary-solid)]"
-                          : ""
-                      } ${seekable ? "cursor-pointer print:cursor-auto" : ""}`}
-                    >
+                  const rowClass = blank
+                    ? "h-3"
+                    : `rounded-md px-2 transition-colors duration-150 ${
+                        active ? "bg-primary-solid/20 shadow-[inset_3px_0_0_0_var(--ds-color-primary-solid)]" : ""
+                      } ${seekable ? "cursor-pointer print:cursor-auto" : ""}`;
+                  const body = blank ? null : (
+                    <>
                       {cueInfo && (
                         <span
                           className={`inline-flex items-center gap-1 text-[0.65em] font-bold tracking-wide uppercase px-2 py-1 rounded-md mr-2 print:hidden ${
-                            !cueInfo.isStop
-                              ? "bg-success/15 text-success bg-success/15 text-success"
-                              : "bg-danger/15 text-danger"
+                            !cueInfo.isStop ? "bg-success/15 text-success" : "bg-danger/15 text-danger"
                           }`}
                         >
                           🥁 {cueInfo.label}
@@ -360,36 +350,79 @@ const SheetContent = memo(function SheetContent({
                         showTime={!!timeline}
                         bpm={beatTempo}
                       />
+                    </>
+                  );
+                  if (editing) {
+                    // Edit mode draws the line exactly as it reads, so nothing
+                    // moves on the way in. A tap opens an input laid over that
+                    // one line, with its grip and bin; the rest stay put.
+                    const pos = { sectionIndex, lineIndex: i };
+                    const open = samePos(editing.active, sectionIndex, i) || samePos(editing.focus, sectionIndex, i);
+                    const dragId = lineDragId(sectionIndex, i);
+                    const row = (grip: React.ReactNode) => (
+                      <>
+                        <div
+                          role='button'
+                          tabIndex={0}
+                          aria-label={`Edit ${sectionName}, line ${i + 1}`}
+                          onClick={() => editing.onOpen(pos)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              editing.onOpen(pos);
+                            }
+                          }}
+                          className={`cursor-text outline-none focus-visible:ring-2 focus-visible:ring-focus/40 rounded-md ${blank ? "h-full" : ""} ${open ? "invisible" : ""}`}
+                        >
+                          {body}
+                        </div>
+                        {open && (
+                          <InlineLineInput
+                            // Keyed by the text, so a save that changes the line
+                            // starts the input over from what the song now says.
+                            key={`${i}:${line}`}
+                            value={line}
+                            label={`${sectionName}, line ${i + 1}`}
+                            autoFocus
+                            onFocused={editing.onFocused}
+                            onClose={editing.onClose}
+                            onCommit={(text, another) => editing.onCommit(pos, text, false, another)}
+                            onDelete={(expected) => editing.onDelete(pos, expected)}
+                            leading={onMoveLine ? grip : null}
+                            className='absolute -inset-x-1 top-1/2 z-20 flex h-full min-h-11 -translate-y-1/2 items-stretch gap-1 rounded-md bg-surface-overlay shadow-lg ring-1 ring-line-subtle'
+                          />
+                        )}
+                      </>
+                    );
+                    return [
+                      draftRow(i),
+                      onMoveLine ? (
+                        <SortableLine key={dragId} id={dragId} className={`relative ${rowClass}`}>
+                          {row}
+                        </SortableLine>
+                      ) : (
+                        <div key={dragId} className={`relative ${rowClass}`}>
+                          {row(null)}
+                        </div>
+                      ),
+                      i === lines.length - 1 ? draftRow(lines.length) : null,
+                    ];
+                  }
+                  if (blank) return <div key={i} data-fit-line className={rowClass} />;
+                  return (
+                    <div
+                      key={i}
+                      data-fit-line
+                      data-active-cue={active || undefined}
+                      role={seekable ? "button" : undefined}
+                      onClick={seekable ? () => onSeekToLine!(sectionIndex, i) : undefined}
+                      className={rowClass}
+                    >
+                      {body}
                     </div>
                   );
                 })}
                 </SortableLines>
-                {(editing || onAddSection) && (
-                  <div className='flex gap-2'>
-                    {editing && (
-                      <Button
-                        type='button'
-                        variant='secondary'
-                        onClick={() => editing.onDraft({ sectionIndex, lineIndex: lines.length })}
-                        className='flex-1'
-                      >
-                        <Plus className='w-3.5 h-3.5' />
-                        Add line
-                      </Button>
-                    )}
-                    {onAddSection && (
-                      <Button
-                        type='button'
-                        variant='secondary'
-                        onClick={() => onAddSection(sectionIndex)}
-                        title='Start a new verse, chorus or bridge after this one'
-                      >
-                        <Plus className='w-3.5 h-3.5' />
-                        Section
-                      </Button>
-                    )}
-                  </div>
-                )}
               </div>
               {section.notes && (
                 <p className={`mt-3 italic text-ink-muted text-ink-muted ${fullscreen ? "text-[1em]" : "text-[0.875em]"}`}>
@@ -468,10 +501,13 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
   const [lineDraft, setLineDraft] = useState<LinePos | null>(null);
   /** A line whose input should take the caret when it appears (a new section's first). */
   const [lineFocus, setLineFocus] = useState<LinePos | null>(null);
+  /** The line whose input is open over it. */
+  const [lineActive, setLineActive] = useState<LinePos | null>(null);
   const leaveEditMode = () => {
     setEditMode(false);
     setLineDraft(null);
     setLineFocus(null);
+    setLineActive(null);
   };
   /** Index the new section lands after; -1 puts it at the top of a bare song. */
   const [sectionAfter, setSectionAfter] = useState<number | null>(null);
@@ -958,9 +994,21 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
   const lineEditing: LineEditing = {
     draft: lineDraft,
     focus: lineFocus,
-    onFocused: () => setLineFocus(null),
+    onFocused: () => {
+      if (lineFocus) setLineActive(lineFocus);
+      setLineFocus(null);
+    },
+    active: lineActive,
+    onOpen: (pos) => {
+      setLineDraft(null);
+      setLineActive(pos);
+    },
+    onClose: () => setLineActive(null),
     onCommit: commitLine,
-    onDelete: (pos, expected) => removeLine(pos, expected),
+    onDelete: (pos, expected) => {
+      setLineActive(null);
+      removeLine(pos, expected);
+    },
     onDraft: (pos) => setLineDraft(pos),
     onDiscardDraft: () => setLineDraft(null),
   };
@@ -1294,10 +1342,10 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
 
       {/* Screen view */}
       <div className='print:hidden flex flex-col flex-1 min-h-0'>
+        {editMode && <EditModeDone onDone={leaveEditMode} />}
         {fullscreen ? (
           <div className='fixed inset-0 z-50 flex bg-surface-base'>
             <div className='flex flex-col flex-1 min-w-0'>
-              {editMode && <EditModeBanner onDone={leaveEditMode} className='px-6 sm:px-8' />}
               <div className='flex-1 overflow-y-auto overflow-x-hidden'>
                 <div className='w-full px-6 py-8 sm:px-8' style={{ fontSize: `${fontScale}%` }}>
                   <LineDndProvider onMove={editMode ? moveLine : undefined} lineTextAt={lineTextAt}>
@@ -1308,8 +1356,8 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
                       onAddSection={editMode ? setSectionAfter : undefined}
                       onEditSection={editMode ? setSectionEdit : undefined}
                       fullscreen
-                      columnCount={editMode ? undefined : columnCount}
-                      columnWidthVw={editMode ? undefined : columnWidthVw}
+                      columnCount={columnCount}
+                      columnWidthVw={columnWidthVw}
                       transposeSteps={transposeSteps}
                       timeline={playbackOpen ? timeline : undefined}
                       activeCueIndex={activeCueIndex}
@@ -1333,7 +1381,6 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
                 `.sidePanel` in the CSS module). */}
             <div className='relative flex flex-1 min-h-0 overflow-hidden'>
               <div className='flex flex-col flex-1 min-w-0'>
-                {editMode && <EditModeBanner onDone={leaveEditMode} className='px-6 sm:px-8' />}
                 {/* Scrollable content — the reference's `.stage`. The scrollbar's
                     room is reserved even when there is nothing to scroll, so a
                     fit that adds or removes the scrollbar does not change the
@@ -1348,10 +1395,10 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
                         onAddSection={editMode ? setSectionAfter : undefined}
                         onEditSection={editMode ? setSectionEdit : undefined}
                         fullscreen={false}
-                        // One column while editing lines: split into columns,
-                        // each line's input is too narrow to read on a tablet.
-                        columnCount={editMode ? undefined : columnCount}
-                        columnWidthVw={autoFit || editMode ? undefined : columnWidthVw}
+                        // The same columns in edit mode: the song stays exactly
+                        // where it was fitted, and only the tapped line changes.
+                        columnCount={columnCount}
+                        columnWidthVw={autoFit ? undefined : columnWidthVw}
                         transposeSteps={transposeSteps}
                         timeline={playbackOpen ? timeline : undefined}
                         activeCueIndex={activeCueIndex}

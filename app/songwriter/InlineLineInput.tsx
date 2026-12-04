@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 
@@ -28,6 +28,9 @@ export default function InlineLineInput({
   onFocused,
   onCommit,
   onDelete,
+  onClose,
+  leading,
+  className = "flex min-w-0 flex-1 items-stretch gap-1",
 }: {
   /** The line as stored. Empty for a blank line, or a new one not in the song yet. */
   value: string;
@@ -44,6 +47,12 @@ export default function InlineLineInput({
    * so the parent can refuse if a save that landed first already moved it.
    */
   onDelete: (expected: string) => void;
+  /** Called once focus leaves the input, after any save. */
+  onClose?: () => void;
+  /** Shown before the input: the line's drag grip. */
+  leading?: ReactNode;
+  /** The row's own classes, to lay it over the line it edits. */
+  className?: string;
 }) {
   const [text, setText] = useState(value);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -76,14 +85,18 @@ export default function InlineLineInput({
   };
 
   return (
-    <div className='flex min-w-0 flex-1 items-stretch gap-1'>
+    <div className={className}>
+      {leading}
       <input
         ref={inputRef}
         type='text'
         value={text}
         aria-label={label}
         onChange={(e) => setText(e.target.value)}
-        onBlur={() => commit(false)}
+        onBlur={() => {
+          commit(false);
+          onClose?.();
+        }}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
             e.preventDefault();
