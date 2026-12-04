@@ -1,7 +1,10 @@
-// Publishes to Supabase for the public /trading-leaderboard page: each
-// processed bar's equity (supabase/migrations/20261108000000_trading_equity.sql) and
-// each fill (20261117000000_trading_fills.sql). Global fetch only. Best effort: the
-// caller logs a failure and trades on.
+// Publishes to the Amplify backend for the /trading-leaderboard page: each
+// processed bar's equity (public.trading_equity_snapshots) and each fill
+// (public.trading_fills), through report_trading_equity and report_trading_fill
+// (migrations/20261201000000_initial_schema.sql). Best effort: the caller logs
+// a failure and trades on.
+
+import type { BackendRpc } from './backend';
 
 export interface EquitySnapshot {
   deploymentId: string;
@@ -60,18 +63,12 @@ export interface EquityReporter {
   reportFill(fill: FillRecord): Promise<void>;
 }
 
-export interface EquityReporterConfig {
-  url: string;
-  publishableKey: string;
-  token: string;
-}
-
 /** A dashboard write never holds a trading run up for longer than this. */
 export const REPORT_TIMEOUT_MS = 4_000;
 
 const iso = (ms: number | null) => (ms == null ? null : new Date(ms).toISOString());
 
-/** The RPC arguments for a fill, without the token. Shared with the backfill script. */
+/** The RPC arguments for a fill. Shared with the backfill script. */
 export function fillRpcArgs(f: FillRecord): Record<string, unknown> {
   return {
     p_deployment_id: f.deploymentId,
@@ -100,27 +97,8 @@ export function fillRpcArgs(f: FillRecord): Record<string, unknown> {
   };
 }
 
-/**
- * @param loadConfig reads the secret. Cached until Supabase rejects the token,
- * so a rotated secret is picked up on the next run.
- */
-export function createEquityReporter(loadConfig: () => Promise<EquityReporterConfig>, fetchImpl: typeof fetch = fetch): EquityReporter {
-  let cached: EquityReporterConfig | null = null;
-
-  async function rpc(fn: string, args: Record<string, unknown>): Promise<void> {
-    const { url, publishableKey, token } = (cached ??= await loadConfig());
-    const res = await fetchImpl(`${url.replace(/\/+$/, '')}/rest/v1/rpc/${fn}`, {
-      method: 'POST',
-      // Only apikey: a publishable key is not a JWT, so it can't be a Bearer token.
-      headers: { apikey: publishableKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_token: token, ...args }),
-    });
-    if (!res.ok) {
-      if (res.status === 401 || res.status === 403) cached = null;
-      throw new Error(`Supabase ${res.status}: ${(await res.text()).slice(0, 200)}`);
-    }
-  }
-
+/** @param rpc calls the backend (runtime/backend.ts). */
+export function createEquityReporter(rpc: BackendRpc): EquityReporter {
   async function withTimeout(work: Promise<void>): Promise<void> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<never>((_, reject) => {
@@ -136,7 +114,7 @@ export function createEquityReporter(loadConfig: () => Promise<EquityReporterCon
   return {
     report: (s) =>
       withTimeout(
-        rpc('report_trading_equity', {
+        rpc<void>('report_trading_equity', {
           p_deployment_id: s.deploymentId,
           p_bar_time: new Date(s.barTime).toISOString(),
           p_strategy_id: s.strategyId,
@@ -148,8 +126,8 @@ export function createEquityReporter(loadConfig: () => Promise<EquityReporterCon
           p_position_shares: s.positionShares,
           p_trades_closed: s.tradesClosed,
           p_winning_trades: s.winningTrades,
-        }),
+        }, REPORT_TIMEOUT_MS),
       ),
-    reportFill: (f) => withTimeout(rpc('report_trading_fill', fillRpcArgs(f))),
+    reportFill: (f) => withTimeout(rpc<void>('report_trading_fill', fillRpcArgs(f), REPORT_TIMEOUT_MS)),
   };
 }

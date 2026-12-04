@@ -1,7 +1,8 @@
 // Lambda entry point for the dispatcher (runtime/dispatch.ts): one function,
 // invoked every 5 minutes on weekdays, that runs every deployment published
 // from the backtester. Unlike handler.ts it bundles every strategy in the
-// registry, and reads its deployments from Supabase on each tick.
+// registry, and reads its deployments from the Amplify backend on each tick
+// (runtime/backend.ts).
 //
 // Test events:
 //   { "dryRun": true, "ids": ["<deployment id>"], "evaluateLatest": true }
@@ -19,15 +20,15 @@ import { AVAILABLE_STRATEGIES } from '@/app/strategies';
 import { DEPLOYMENTS } from '../deployments';
 import type { AppDeploymentRow } from './app-deployments';
 import { dispatch, selectRunnable, type DeploymentSource, type DispatchEvent } from './dispatch';
-import { createEquityReporter, REPORT_TIMEOUT_MS, type EquityReporterConfig } from './equity-report';
+import { backendConfigFromEnv, createBackendRpc } from './backend';
+import { createEquityReporter, REPORT_TIMEOUT_MS } from './equity-report';
 import { collectOrderHistory } from './order-history';
 import type { DeploymentState, StateStore } from './run';
 import { createTradierClient, type TradierCreds } from './tradier';
 
 const TABLE_NAME = process.env.TABLE_NAME;
 const SECRET_ID = process.env.SECRET_ID;
-const EQUITY_SECRET_ID = process.env.EQUITY_SECRET_ID;
-if (!TABLE_NAME || !SECRET_ID || !EQUITY_SECRET_ID) throw new Error('TABLE_NAME, SECRET_ID and EQUITY_SECRET_ID must be set');
+if (!TABLE_NAME || !SECRET_ID) throw new Error('TABLE_NAME and SECRET_ID must be set');
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}), {
   marshallOptions: { removeUndefinedValues: true, convertClassInstanceToMap: false },
@@ -45,33 +46,10 @@ async function loadCreds(): Promise<TradierCreds> {
   return { accessToken: parsed.accessToken, accountId: parsed.accountId };
 }
 
-let supabaseConfig: EquityReporterConfig | null = null;
-async function loadSupabaseConfig(): Promise<EquityReporterConfig> {
-  const parsed = await secretJson(EQUITY_SECRET_ID!);
-  if (!parsed.url || !parsed.publishableKey || !parsed.token) throw new Error('Equity reporter secret is missing url, publishableKey or token');
-  return { url: parsed.url, publishableKey: parsed.publishableKey, token: parsed.token };
-}
-
 // Module scope, so credentials stay cached across warm invocations.
 const tradier = createTradierClient(loadCreds);
-const equityReporter = createEquityReporter(loadSupabaseConfig);
-
-/** Calls a token-guarded Supabase RPC, the same way the equity reporter does. */
-async function rpc<T>(fn: string, args: Record<string, unknown>, timeoutMs: number): Promise<T> {
-  const cfg = (supabaseConfig ??= await loadSupabaseConfig());
-  const res = await fetch(`${cfg.url.replace(/\/+$/, '')}/rest/v1/rpc/${fn}`, {
-    method: 'POST',
-    headers: { apikey: cfg.publishableKey, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_token: cfg.token, ...args }),
-    signal: AbortSignal.timeout(timeoutMs),
-  });
-  if (!res.ok) {
-    if (res.status === 401 || res.status === 403) supabaseConfig = null;
-    throw new Error(`Supabase ${fn} ${res.status}: ${(await res.text()).slice(0, 200)}`);
-  }
-  const text = await res.text();
-  return (text ? JSON.parse(text) : null) as T;
-}
+const rpc = createBackendRpc(backendConfigFromEnv());
+const equityReporter = createEquityReporter(rpc);
 
 const source: DeploymentSource = {
   list: async () => (await rpc<AppDeploymentRow[] | null>('strategy_deployments_to_run', {}, 10_000)) ?? [],

@@ -20,8 +20,8 @@ export const DEPLOYMENTS: Deployment[] = [];
 export const TRADIER_SECRET_NAME = 'tradier-paper-ibs-mean-reversion-qqq/tradier-sandbox';
 
 /**
- * Where the Lambdas report equity for the public /trading-leaderboard page: JSON
- * {"url": "...", "publishableKey": "...", "token": "..."}. Also created outside
- * the stack; until it exists, runs log the failed report and trade as normal.
+ * The Amplify app (amplify.jsonc) whose backend the Lambdas read deployments
+ * from and report equity to, for the /trading-leaderboard page. They sign with
+ * their own role (runtime/backend.ts), so there is no secret for it.
  */
-export const EQUITY_REPORTER_SECRET_NAME = 'tradier-trading/equity-reporter';
+export const AMPLIFY_APP_NAME = 'icodeforbananas';

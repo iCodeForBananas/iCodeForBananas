@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createBackendRpc, type Signer } from './backend';
 import { createEquityReporter, REPORT_TIMEOUT_MS, type EquitySnapshot, type FillRecord } from './equity-report';
 
 const SNAPSHOT: EquitySnapshot = {
@@ -14,7 +15,9 @@ const SNAPSHOT: EquitySnapshot = {
   tradesClosed: 4,
   winningTrades: 3,
 };
-const CONFIG = { url: 'https://x.supabase.co/', publishableKey: 'sb_publishable_x', token: 'secret-token' };
+const CONFIG = { url: 'https://backend.example.com/', region: 'us-east-1' };
+const sign: Signer = async (req) => ({ headers: { ...req.headers, authorization: 'AWS4-HMAC-SHA256 signed' } });
+const reporter = (fetchImpl: unknown) => createEquityReporter(createBackendRpc(CONFIG, sign, fetchImpl as typeof fetch));
 
 const FILL: FillRecord = {
   deploymentId: 'ibs-qqq',
@@ -45,11 +48,10 @@ const FILL: FillRecord = {
 describe('reportFill', () => {
   it('posts the fill to report_trading_fill with every column', async () => {
     const fetchImpl = vi.fn(async () => new Response(null, { status: 204 }));
-    await createEquityReporter(async () => CONFIG, fetchImpl as unknown as typeof fetch).reportFill(FILL);
+    await reporter(fetchImpl).reportFill(FILL);
     const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe('https://x.supabase.co/rest/v1/rpc/report_trading_fill');
+    expect(url).toBe('https://backend.example.com/rest/rpc/report_trading_fill');
     expect(JSON.parse(String(init.body))).toEqual({
-      p_token: 'secret-token',
       p_deployment_id: 'ibs-qqq',
       p_order_id: '41780107',
       p_strategy_id: 'ibs-mean-reversion',
@@ -78,15 +80,14 @@ describe('reportFill', () => {
 });
 
 describe('createEquityReporter', () => {
-  it('posts the snapshot to the RPC with only the publishable key as credentials', async () => {
+  it('posts the snapshot to the RPC, signed, with no key or token', async () => {
     const fetchImpl = vi.fn(async () => new Response(null, { status: 204 }));
-    await createEquityReporter(async () => CONFIG, fetchImpl as unknown as typeof fetch).report(SNAPSHOT);
+    await reporter(fetchImpl).report(SNAPSHOT);
 
     const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe('https://x.supabase.co/rest/v1/rpc/report_trading_equity');
-    expect(init.headers).toEqual({ apikey: 'sb_publishable_x', 'Content-Type': 'application/json' });
+    expect(url).toBe('https://backend.example.com/rest/rpc/report_trading_equity');
+    expect(init.headers).toEqual({ host: 'backend.example.com', 'content-type': 'application/json', authorization: 'AWS4-HMAC-SHA256 signed' });
     expect(JSON.parse(String(init.body))).toEqual({
-      p_token: 'secret-token',
       p_deployment_id: 'ibs-qqq',
       p_bar_time: '2026-11-09T15:00:00.000Z',
       p_strategy_id: 'ibs-mean-reversion',
@@ -101,27 +102,16 @@ describe('createEquityReporter', () => {
     });
   });
 
-  it('reads the secret once across runs', async () => {
-    const load = vi.fn(async () => CONFIG);
-    const reporter = createEquityReporter(load, (async () => new Response(null, { status: 204 })) as typeof fetch);
-    await reporter.report(SNAPSHOT);
-    await reporter.report(SNAPSHOT);
-    expect(load).toHaveBeenCalledTimes(1);
-  });
-
-  it('throws on a rejected token and re-reads the secret next time', async () => {
-    const load = vi.fn(async () => CONFIG);
-    const reporter = createEquityReporter(load, (async () => new Response('invalid reporter token', { status: 401 })) as typeof fetch);
-    await expect(reporter.report(SNAPSHOT)).rejects.toThrow('Supabase 401: invalid reporter token');
-    await expect(reporter.report(SNAPSHOT)).rejects.toThrow();
-    expect(load).toHaveBeenCalledTimes(2);
+  it('throws with the status and body when the backend refuses', async () => {
+    const r = reporter(async () => new Response('permission denied', { status: 403 }));
+    await expect(r.report(SNAPSHOT)).rejects.toThrow('Backend report_trading_equity 403: permission denied');
   });
 
   it('gives up rather than hanging the run', async () => {
     vi.useFakeTimers();
     try {
-      const reporter = createEquityReporter(() => new Promise(() => {}));
-      const result = expect(reporter.report(SNAPSHOT)).rejects.toThrow('timed out');
+      const r = createEquityReporter(() => new Promise(() => {}));
+      const result = expect(r.report(SNAPSHOT)).rejects.toThrow('timed out');
       await vi.advanceTimersByTimeAsync(REPORT_TIMEOUT_MS);
       await result;
     } finally {

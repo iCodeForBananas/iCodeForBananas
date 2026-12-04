@@ -34,8 +34,8 @@ Teardown is part of the dispatcher, so it needs the stack deployed
 One Lambda in this stack, `tradier-dispatcher`
 ([`runtime/dispatch.ts`](runtime/dispatch.ts)), runs all of them. EventBridge
 Scheduler invokes it every 5 minutes, 09:00-16:55 ET on weekdays. Each tick it
-reads the enabled rows from Supabase (through `strategy_deployments_to_run`,
-with the equity reporter's token), keeps the ones a bar just became available
+reads the enabled rows from the Amplify backend (through
+`strategy_deployments_to_run`, signed with its own role), keeps the ones a bar just became available
 for (`isDue`: 15 minutes after an intraday bar's close, 16:30 ET for daily),
 and runs each through `runDeployment`, the same run the per-deployment
 Lambdas do, in parallel. It bundles every strategy in `app/strategies`, so
@@ -162,22 +162,27 @@ metrics.
 
 ## Live stats: the public page
 
-After each processed bar a Lambda also reports its equity to Supabase, for the
+After each processed bar a Lambda also reports its equity to the Amplify backend, for the
 public [`/trading-leaderboard`](../app/trading-leaderboard) page: every live deployment
 scaled to start at $10,000 on its first report, no AWS sign-in needed. The report
 runs after the state write, is capped at 4 seconds and is never fatal; a failure
 only adds `equityReported: false` and `equityReportError` to the run's log line.
 
-The Lambdas write through `report_trading_equity`, which accepts only a token
-whose SHA-256 is in `trading_equity_reporters`. The token, the Supabase URL and
-the publishable key live in the secret `EQUITY_REPORTER_SECRET_NAME`, outside
-the stack (JSON `{"url": "...", "publishableKey": "...", "token": "..."}`).
+The Lambdas call the backend's Data API (`runtime/backend.ts`) signed with
+their own role (SigV4, `amplifygen3:Connect`), which runs them as
+`service_role`, the only role granted `report_trading_equity` and the other
+trading functions ([`migrations/20261201000000_initial_schema.sql`](../migrations/20261201000000_initial_schema.sql)).
+No secret: the stack takes the backend's URL from `AMPLIFY_BACKEND_URL` at
+deploy time (`AMPLIFY_BACKEND_URL=https://... npx cdk deploy`), and grants
+`amplifygen3:Connect` on the production branches of `AMPLIFY_APP_NAME`
+(override with `AMPLIFY_BACKEND_BRANCH_ARN`; `AMPLIFY_BACKEND_REGION` if the
+backend isn't in the stack's region).
 
 ### Fills
 
 Every fill is also appended to `public.trading_fills`
 ([`supabase/migrations/20261117000000_trading_fills.sql`](../supabase/migrations/20261117000000_trading_fills.sql)),
-one row per Tradier order, through `report_trading_fill` and the same token.
+one row per Tradier order, through `report_trading_fill`, signed the same way.
 A row has the order (side, shares, price, fill and placement times, the
 signal's reason), the P&L it realized, and the deployment's state right after
 it: position, realized P&L, trade counters, and equity with any rest of the
@@ -208,7 +213,7 @@ drawdown inside a trade.
 |---|---|
 | Deploy a strategy | `/algo-backtest`, pick a result, **Deploy strategy** |
 | Pause, resume, remove one | `/strategy-deployments` |
-| Ship strategy code or stack changes | `cd trading && npx cdk deploy` (`npx cdk diff` first) |
+| Ship strategy code or stack changes | `cd trading && AMPLIFY_BACKEND_URL=https://... npx cdk deploy` (`npx cdk diff` first) |
 | Dry-run every deployment | `npm run dry-run -- --latest` (or pass deployment ids) |
 | Backfill missed fills | `npm run backfill-fills`, then apply its `fills.sql` |
 | Pause everything | `aws scheduler update-schedule` the `tradier-dispatcher` schedule with `--state DISABLED`, or pause each one at `/strategy-deployments` |

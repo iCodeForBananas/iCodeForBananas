@@ -12,11 +12,14 @@
     "backfill-fills": "tsx scripts/backfill-fills.ts"
   },
   "devDependencies": {
+    "@aws-crypto/sha256-js": "^5.2.0",
     "@aws-sdk/client-cloudwatch-logs": "^3.1164.0",
     "@aws-sdk/client-dynamodb": "^3.1164.0",
     "@aws-sdk/client-lambda": "^3.1164.0",
     "@aws-sdk/client-secrets-manager": "^3.1164.0",
+    "@aws-sdk/credential-provider-node": "^3.972.100",
     "@aws-sdk/lib-dynamodb": "^3.1164.0",
+    "@smithy/signature-v4": "^5.7.6",
     "@types/node": "^22.20.5",
     "aws-cdk": "^2.1148.0",
     "aws-cdk-lib": "^2.275.0",

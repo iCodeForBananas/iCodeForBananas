@@ -26,7 +26,15 @@ const REPO_ROOT = path.join(TRADING_DIR, '..');
 export interface TradingStackProps extends StackProps {
   deployments: ResolvedDeployment[];
   tradierSecretName: string;
-  equityReporterSecretName: string;
+  /** The Amplify backend the Lambdas read deployments from and report to. */
+  backend: {
+    /** Its base URL, AMPLIFY_BACKEND_URL. */
+    url: string;
+    /** The region it runs in. */
+    region: string;
+    /** The branch ARN(s) amplifygen3:Connect is granted on. */
+    branchArn: string;
+  };
 }
 
 /** 15 minutes after every regular-session bar close on weekdays (16:30 ET for daily bars). */
@@ -69,7 +77,9 @@ export class TradingStack extends Stack {
     });
 
     const secret = secretsmanager.Secret.fromSecretNameV2(this, 'TradierSecret', props.tradierSecretName);
-    const equitySecret = secretsmanager.Secret.fromSecretNameV2(this, 'EquityReporterSecret', props.equityReporterSecretName);
+    // SigV4 to the backend's Data API as service_role (runtime/backend.ts).
+    const backendAccess = new iam.PolicyStatement({ actions: ['amplifygen3:Connect'], resources: [props.backend.branchArn] });
+    const backendEnv = { AMPLIFY_BACKEND_URL: props.backend.url, AMPLIFY_BACKEND_REGION: props.backend.region };
 
     const schedulerRole = new iam.Role(this, 'SchedulerRole', {
       assumedBy: new iam.ServicePrincipal('scheduler.amazonaws.com', {
@@ -109,7 +119,7 @@ export class TradingStack extends Stack {
         environment: {
           TABLE_NAME: table.tableName,
           SECRET_ID: props.tradierSecretName,
-          EQUITY_SECRET_ID: props.equityReporterSecretName,
+          ...backendEnv,
           DEPLOYMENT: JSON.stringify(d),
           NODE_OPTIONS: '--enable-source-maps',
         },
@@ -134,7 +144,7 @@ export class TradingStack extends Stack {
         }),
       );
       secret.grantRead(fn);
-      equitySecret.grantRead(fn);
+      fn.addToRolePolicy(backendAccess);
       fn.grantInvoke(schedulerRole);
 
       const schedule = new scheduler.CfnSchedule(this, `Schedule-${d.id}`, {
@@ -177,7 +187,7 @@ export class TradingStack extends Stack {
       new CfnOutput(this, `ScheduleArn-${d.id}`, { value: schedule.attrArn });
     }
 
-    this.addDispatcher(props, schedulerRole, secret, equitySecret);
+    this.addDispatcher(props, schedulerRole, secret, backendAccess, backendEnv);
 
     new CfnOutput(this, 'StateTable', { value: table.tableArn });
   }
@@ -185,11 +195,17 @@ export class TradingStack extends Stack {
   /**
    * The dispatcher: one Lambda that runs every deployment published from the
    * backtester (runtime/dispatch.ts), every 5 minutes through the trading day.
-   * It reads its deployments from Supabase on each tick, so publishing one is a
+   * It reads its deployments from the Amplify backend on each tick, so publishing one is a
    * database write, not a deploy. Its state has its own table, so it can't
    * touch a code deployment's row.
    */
-  private addDispatcher(props: TradingStackProps, schedulerRole: iam.Role, secret: secretsmanager.ISecret, equitySecret: secretsmanager.ISecret) {
+  private addDispatcher(
+    props: TradingStackProps,
+    schedulerRole: iam.Role,
+    secret: secretsmanager.ISecret,
+    backendAccess: iam.PolicyStatement,
+    backendEnv: Record<string, string>,
+  ) {
     const name = 'tradier-dispatcher';
     const table = new dynamodb.TableV2(this, 'AppState', {
       tableName: 'tradier-trading-app-state',
@@ -222,7 +238,7 @@ export class TradingStack extends Stack {
       environment: {
         TABLE_NAME: table.tableName,
         SECRET_ID: props.tradierSecretName,
-        EQUITY_SECRET_ID: props.equityReporterSecretName,
+        ...backendEnv,
         NODE_OPTIONS: '--enable-source-maps',
       },
       bundling: {
@@ -236,13 +252,13 @@ export class TradingStack extends Stack {
     });
     fn.addToRolePolicy(new iam.PolicyStatement({ actions: ['dynamodb:GetItem', 'dynamodb:PutItem'], resources: [table.tableArn] }));
     secret.grantRead(fn);
-    equitySecret.grantRead(fn);
+    fn.addToRolePolicy(backendAccess);
     fn.grantInvoke(schedulerRole);
 
     // Every 5 minutes, 09:00 to 16:55 ET on weekdays: the first 15-minute
     // bar is available at 10:00 (09:45 + the 15-minute data delay), the last
     // intraday one at 16:15, the daily run at 16:30. Ticks with nothing due
-    // read Supabase and exit.
+    // read the backend and exit.
     const schedule = new scheduler.CfnSchedule(this, 'Schedule-Dispatcher', {
       name,
       description: `Every ${TICK_MINUTES} minutes through the trading day, weekdays: runs the deployments published from the backtester`,
