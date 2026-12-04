@@ -3,6 +3,7 @@ import { parseChord, parseKey } from "@/app/lib/harmony";
 import { TYPE_GROUPS } from "@/app/lib/chordVoicings";
 import { chordSymbol, songFromProgression } from "./fromProgression";
 import { sheetToSong } from "./song";
+import { defaultSections } from "./defaultTemplate";
 
 describe("chordSymbol", () => {
   it("turns every chord type the tools offer into a symbol the grammar reads", () => {
@@ -49,5 +50,12 @@ describe("songFromProgression", () => {
       .map((seg) => seg.chord)
       .filter(Boolean);
     expect(chords).toEqual(["C", "G", "Am", "Fmaj7"]);
+  });
+
+  it("lays out the default template with the chords in the first verse", () => {
+    expect(song.sections.map((s) => s.label)).toEqual(defaultSections().map((s) => s.label));
+    const filled = song.sections.filter((s) => s.content);
+    expect(filled.map((s) => s.label)).toEqual(["VERSE 1"]);
+    expect(filled[0].content).toBe("[C] [G] [Am] [Fmaj7]");
   });
 });

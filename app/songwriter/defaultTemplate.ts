@@ -28,3 +28,14 @@ export function defaultSections(): Section[] {
     notes: "",
   }));
 }
+
+/**
+ * The default template with its first verse already written: how a song that
+ * starts from something (a progression, a first set of lines) opens.
+ */
+export function defaultSectionsWithVerse(content: string): Section[] {
+  const sections = defaultSections();
+  const verse = sections.find((s) => s.type === "verse");
+  if (verse) verse.content = content;
+  return sections;
+}

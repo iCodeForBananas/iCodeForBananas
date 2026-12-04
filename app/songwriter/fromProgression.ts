@@ -1,4 +1,5 @@
-import { makeSection, type Section } from "./shared";
+import type { Section } from "./shared";
+import { defaultSectionsWithVerse } from "./defaultTemplate";
 
 /**
  * The guitar tools name chord types for people ("Major", "Maj7", "Sus2");
@@ -48,12 +49,10 @@ export function songFromProgression(p: ProgressionInput): {
   sections: Section[];
 } {
   const line = p.chords.map((c) => `[${chordSymbol(c.note, c.type, c.power)}]`).join(" ");
-  const verse = makeSection("verse");
-  verse.content = line;
   return {
     title: p.name,
     key: `${p.rootNote}${p.minor ? "m" : ""}`,
     general_notes: `From Progressions: ${p.name} (${p.pattern})`,
-    sections: [verse],
+    sections: defaultSectionsWithVerse(line),
   };
 }

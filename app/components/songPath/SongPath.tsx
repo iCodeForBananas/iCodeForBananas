@@ -12,7 +12,7 @@ import { FEELINGS, PROGRESSIONS, type FeelingProgression } from "@/app/lib/progr
 import { chordsInKey, keyLabel, progressionsFor, verseText } from "@/app/lib/songPath";
 import { updateGuitarSettings, useGuitarSettings } from "@/app/lib/guitarSettings";
 import { insertSheet } from "@/app/songwriter/useLibrary";
-import { makeSection } from "@/app/songwriter/shared";
+import { defaultSectionsWithVerse } from "@/app/songwriter/defaultTemplate";
 import { saveTake } from "@/app/recorder/takesStore";
 import { formatDuration } from "@/app/recorder/wav";
 import { playChords } from "./playChords";
@@ -113,15 +113,13 @@ export default function SongPath({ onDone }: { onDone?: () => void } = {}) {
     if (!user || !progression) return;
     setSaving(true);
     setSaveError(null);
-    const verse = makeSection("verse");
-    verse.content = text;
     const id = await insertSheet(
       user.id,
       {
         title,
         key: keyLabel(progression.pattern, rootNote),
         general_notes: `${progression.name} (${progression.pattern}), ${FEELINGS.find((f) => f.id === progression.feeling)?.label ?? ""}`,
-        sections: [verse],
+        sections: defaultSectionsWithVerse(text),
       },
       "home-path"
     ).catch(() => null);
