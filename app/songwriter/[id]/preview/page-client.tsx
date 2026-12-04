@@ -148,6 +148,52 @@ interface LineEditing {
   onDiscardDraft: () => void;
 }
 
+/** Edit mode's handle on the song's bar: its title and capo, changed where they're read. */
+interface SongEditing {
+  onTitle: (title: string) => void;
+  onCapo: (capo: number | null) => void;
+}
+
+/** The highest capo the select offers, as in the Freeform editor's field. */
+const MAX_CAPO = 12;
+
+/**
+ * The title as an input in the heading's own place and size. It saves when it
+ * loses focus or on Enter; Escape puts back what was there.
+ */
+function SongTitleInput({ title, fullscreen, onCommit }: { title: string; fullscreen: boolean; onCommit: (title: string) => void }) {
+  // Keyed on the title by its parent, so a save from elsewhere (or one
+  // flipped back after a failure) starts it afresh.
+  const [value, setValue] = useState(title);
+  const commit = () => {
+    const next = value.trim();
+    if (next !== title) onCommit(next);
+    else setValue(title);
+  };
+  return (
+    <input
+      type='text'
+      aria-label='Song title'
+      value={value}
+      placeholder='Untitled'
+      onChange={(e) => setValue(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+        else if (e.key === "Escape") {
+          setValue(title);
+          // Blur after the reset lands, so the blur commits nothing.
+          const input = e.currentTarget;
+          requestAnimationFrame(() => input.blur());
+        }
+      }}
+      className={`min-w-0 flex-1 basis-[12rem] rounded-md border border-line-subtle bg-transparent px-2 -mx-2 font-bold leading-tight text-ink-primary outline-none focus:border-[var(--ds-color-primary-solid)] ${
+        fullscreen ? "text-[1.75em]" : "text-[1.5em]"
+      }`}
+    />
+  );
+}
+
 const SheetContent = memo(function SheetContent({
   sheet,
   fullscreen,
@@ -161,6 +207,7 @@ const SheetContent = memo(function SheetContent({
   onMoveLine,
   onAddSection,
   onEditSection,
+  songEditing,
   bpm,
   kit,
   afterBar,
@@ -186,6 +233,8 @@ const SheetContent = memo(function SheetContent({
   onAddSection?: (afterIndex: number) => void;
   /** Present in edit mode — makes a section's badge the way to rename it. */
   onEditSection?: (sectionIndex: number) => void;
+  /** Present in edit mode — turns the title and the capo chip into fields. */
+  songEditing?: SongEditing;
   /** Tempo the song's beat markers are read at — the live one, not the saved one. */
   bpm?: number;
 }) {
@@ -202,14 +251,34 @@ const SheetContent = memo(function SheetContent({
         data-testid='sheet-bar'
         className={`w-full flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line-subtle ${fullscreen ? "mb-8 pb-6" : "mb-6 pb-3"}`}
       >
-        <h1
-          className={`font-bold leading-tight text-ink-primary ${fullscreen ? "text-[1.75em]" : "text-[1.5em]"}`}
-        >
-          {sheet.title || "Untitled"}
-        </h1>
-        <span className={`${styles.chip} ${sheet.capo ? styles.chipAccent : ""} text-[0.875em]`}>
-          {sheet.capo ? `Capo ${sheet.capo}` : "No capo"}
-        </span>
+        {songEditing ? (
+          <>
+            <SongTitleInput key={sheet.title ?? ""} title={sheet.title ?? ""} fullscreen={fullscreen} onCommit={songEditing.onTitle} />
+            <select
+              aria-label='Capo'
+              value={sheet.capo ?? 0}
+              onChange={(e) => songEditing.onCapo(Number(e.target.value) || null)}
+              className={`${styles.chip} ${sheet.capo ? styles.chipAccent : ""} cursor-pointer text-[0.875em]`}
+            >
+              {Array.from({ length: MAX_CAPO + 1 }, (_, n) => (
+                <option key={n} value={n}>
+                  {n ? `Capo ${n}` : "No capo"}
+                </option>
+              ))}
+            </select>
+          </>
+        ) : (
+          <>
+            <h1
+              className={`font-bold leading-tight text-ink-primary ${fullscreen ? "text-[1.75em]" : "text-[1.5em]"}`}
+            >
+              {sheet.title || "Untitled"}
+            </h1>
+            <span className={`${styles.chip} ${sheet.capo ? styles.chipAccent : ""} text-[0.875em]`}>
+              {sheet.capo ? `Capo ${sheet.capo}` : "No capo"}
+            </span>
+          </>
+        )}
         {sheet.general_notes ? (
           <p className='flex-1 min-w-[12rem] italic text-ink-muted text-[0.875em]'>{sheet.general_notes}</p>
         ) : (
@@ -793,7 +862,7 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
     const sb = createClient()!;
     const { data, error } = await sb
       .from("lead_sheets")
-      .update({ sections: next.sections, updated_at: next.updated_at })
+      .update({ title: next.title, capo: next.capo ?? null, sections: next.sections, updated_at: next.updated_at })
       .eq("id", id)
       .select("id");
     if (error) throw error;
@@ -869,7 +938,7 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
 
   /**
    * Every edit in edit-lines mode — a line typed, deleted or dragged, a
-   * section added or renamed — shows on the sheet at once and is written
+   * section added or renamed, the title or capo changed — shows on the sheet at once and is written
    * behind the scenes. Each edit reads the sheet as the last edit left it, not
    * as the last render saw it, and the writes go out one after another, so
    * quick edits in a row can't lose one another.
@@ -892,12 +961,22 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
   const applySheetEdit = (
     edit: (sections: Section[]) => Section[] | null,
     failure: string
+  ) =>
+    applySongEdit((base) => {
+      const sections = edit(base.sections);
+      return sections ? { sections } : null;
+    }, failure);
+
+  /** Same as applySheetEdit, for any of the fields persistSheet writes: the title and capo too. */
+  const applySongEdit = (
+    edit: (base: LeadSheet) => Partial<Pick<LeadSheet, "title" | "capo" | "sections">> | null,
+    failure: string
   ) => {
     const base = latestSheet.current;
     if (!base) return;
-    const sections = edit(base.sections);
-    if (!sections) return;
-    const next: LeadSheet = { ...base, sections, updated_at: new Date().toISOString() };
+    const change = edit(base);
+    if (!change) return;
+    const next: LeadSheet = { ...base, ...change, updated_at: new Date().toISOString() };
     // Nothing in flight means what's on screen is what the server has.
     if (pendingWrites.current === 0) savedSheet.current = base;
     pendingWrites.current += 1;
@@ -1011,6 +1090,13 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
     },
     onDraft: (pos) => setLineDraft(pos),
     onDiscardDraft: () => setLineDraft(null),
+  };
+
+  const songEditing: SongEditing = {
+    onTitle: (title) =>
+      applySongEdit((base) => (base.title === title ? null : { title }), "Couldn't rename the song — check your connection and try again."),
+    onCapo: (capo) =>
+      applySongEdit((base) => ((base.capo ?? null) === capo ? null : { capo }), "Couldn't change the capo — check your connection and try again."),
   };
 
   /** The text of a line being dragged, for the card that follows the finger. */
@@ -1355,6 +1441,7 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
                       onMoveLine={editMode ? moveLine : undefined}
                       onAddSection={editMode ? setSectionAfter : undefined}
                       onEditSection={editMode ? setSectionEdit : undefined}
+                      songEditing={editMode ? songEditing : undefined}
                       fullscreen
                       columnCount={columnCount}
                       columnWidthVw={columnWidthVw}
@@ -1394,6 +1481,7 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
                         onMoveLine={editMode ? moveLine : undefined}
                         onAddSection={editMode ? setSectionAfter : undefined}
                         onEditSection={editMode ? setSectionEdit : undefined}
+                        songEditing={editMode ? songEditing : undefined}
                         fullscreen={false}
                         // The same columns in edit mode: the song stays exactly
                         // where it was fitted, and only the tapped line changes.
