@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/app/hooks/useAuth";
 import { track } from "@/app/lib/analytics";
 import type { LeadSheet } from "./shared";
-import { makeSection } from "./shared";
+import { defaultSections } from "./defaultTemplate";
 import { cacheSheet, cacheSheetList, getCachedSheetList, getCachedSheetIds } from "./offlineCache";
 import {
   loadDensity,
@@ -201,7 +201,7 @@ export function useLeadSheetLibrary() {
 }
 
 /**
- * Add a song to a user's library and return its id. Blank by default; the
+ * Add a song to a user's library and return its id. The default template unless told otherwise; the
  * progressions tool passes a title, key and first verse.
  */
 export async function insertSheet(
@@ -219,7 +219,7 @@ export async function insertSheet(
       key: "",
       tempo: null,
       general_notes: "",
-      sections: [makeSection("verse")],
+      sections: defaultSections(),
       ...init,
     })
     .select("id")
