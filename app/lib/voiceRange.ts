@@ -180,3 +180,15 @@ export function describeSpan(semitones: number): string {
   if (rest || !octaves) parts.push(`${rest} ${rest === 1 ? "semitone" : "semitones"}`);
   return parts.join(" and ");
 }
+
+/**
+ * The keys that suit a voice type, best first: every key whose melody fits the
+ * type's comfortable range well enough to sing all night. A progression in
+ * Roman numerals has no pitch of its own; this is what puts it where a given
+ * voice can sing over it.
+ */
+export function keysForVoice(name: string): KeyFit[] {
+  const voice = VOICE_TYPES.find((v) => v.name === name);
+  if (!voice) return [];
+  return keyFits(comfortableRange(voice)).filter((k) => k.fit !== "stretch");
+}

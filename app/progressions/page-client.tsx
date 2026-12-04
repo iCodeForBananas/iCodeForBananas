@@ -39,7 +39,9 @@ import {
   type NeckVoicing,
 } from "@/app/lib/chordVoicings";
 import { powerChordLabel } from "@/app/lib/powerChords";
-import { useGuitarSettings } from "@/app/lib/guitarSettings";
+import { updateGuitarSettings, useGuitarSettings } from "@/app/lib/guitarSettings";
+import { keysForVoice, pitchClassName, VOICE_TYPES } from "@/app/lib/voiceRange";
+import { flatToSharp, sharpToFlat } from "@/app/lib/chordShapes";
 import type { GuitarTuning } from "@/app/lib/tunings";
 import { Bento } from "@/app/components/ui/bento";
 import { Button } from "@/app/components/ui/button";
@@ -302,6 +304,26 @@ export default function ProgressionsTool() {
   const [length, setLength] = useState<number | null>(null);
   const [sort, setSort] = useState<SortOrder>("feeling");
   const [query, setQuery] = useState("");
+  // A voice type doesn't hide progressions (Roman numerals have no pitch); it
+  // puts them in a key that voice can sing over.
+  const [voice, setVoice] = useState<string | null>(null);
+  const voiceKeys = useMemo(() => (voice ? keysForVoice(voice) : []), [voice]);
+  const keyLabel = (pc: number) => {
+    const sharp = pitchClassName(pc);
+    return useFlats ? (sharpToFlat[sharp] ?? sharp) : sharp;
+  };
+  const currentPc = useMemo(() => {
+    const sharp = flatToSharp[selectedNote] ?? selectedNote;
+    return ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"].indexOf(sharp);
+  }, [selectedNote]);
+  const chooseVoice = (name: string | null) => {
+    setVoice(name);
+    if (!name) return;
+    const keys = keysForVoice(name);
+    // Stay in the current key if it already suits the voice well.
+    const keep = keys.find((k) => k.pitchClass === currentPc && k.fit === "great");
+    if (!keep && keys[0]) updateGuitarSettings({ rootNote: keyLabel(keys[0].pitchClass) });
+  };
 
   const inMode = useMemo(() => filterProgressions(PROGRESSIONS, { mode: keyMode }), [keyMode]);
   const filter = useMemo(() => ({ feeling, energy, genre, chords: length, query }), [feeling, energy, genre, length, query]);
@@ -459,6 +481,7 @@ export default function ProgressionsTool() {
     setGenre(null);
     setLength(null);
     setQuery("");
+    setVoice(null);
   };
   const chosenFeeling = feeling && feeling !== "popular" ? feelingById(feeling) : null;
 
@@ -530,6 +553,15 @@ export default function ProgressionsTool() {
           ]}
         />
         <FilterSelect
+          label="Voice"
+          value={voice ?? ANY}
+          onChange={(v) => chooseVoice(v === ANY ? null : v)}
+          options={[
+            { value: ANY, label: "Any voice" },
+            ...VOICE_TYPES.map((v) => ({ value: v.name, label: v.name, title: `Puts the progressions in a key that suits a ${v.name.toLowerCase()}` })),
+          ]}
+        />
+        <FilterSelect
           label="Sort"
           value={sort}
           onChange={(v) => setSort(v as SortOrder)}
@@ -551,6 +583,32 @@ export default function ProgressionsTool() {
         )}
         {chosenFeeling && <p className="text-xs text-ink-muted">{chosenFeeling.blurb}</p>}
       </div>
+      {voice && voiceKeys.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={`Keys for ${voice.toLowerCase()}`}>
+          <span className="text-xs text-ink-muted">Keys for {voice.toLowerCase()}:</span>
+          {voiceKeys.map((k) => {
+            const on = k.pitchClass === currentPc;
+            return (
+              <button
+                key={k.pitchClass}
+                type="button"
+                aria-pressed={on}
+                onClick={() => updateGuitarSettings({ rootNote: keyLabel(k.pitchClass) })}
+                title={k.fit === "great" ? "Sits right in the middle of the range" : "Fits, a little off-centre"}
+                className={`rounded-full px-2.5 py-0.5 text-xs transition-colors pointer-coarse:px-3 pointer-coarse:py-1.5 pointer-coarse:text-sm ${
+                  on
+                    ? "bg-primary-solid text-ink-on-primary"
+                    : k.fit === "great"
+                      ? "bg-surface-overlay text-ink-primary hover:bg-surface-raised"
+                      : "text-ink-muted hover:text-ink-primary"
+                }`}
+              >
+                {keyLabel(k.pitchClass)}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 

@@ -10,6 +10,7 @@ import {
   keyFits,
   matchTargets,
   pitchClassName,
+  keysForVoice,
 } from "./voiceRange";
 
 describe("hzToMidi", () => {
@@ -150,5 +151,26 @@ describe("describeSpan", () => {
     expect(describeSpan(12)).toBe("1 octave");
     expect(describeSpan(13)).toBe("1 octave and 1 semitone");
     expect(describeSpan(7)).toBe("7 semitones");
+  });
+});
+
+describe("keysForVoice", () => {
+  it("lists the keys that sit in a voice type's comfortable range, best first", () => {
+    const keys = keysForVoice("Baritone");
+    expect(keys.length).toBeGreaterThan(0);
+    expect(keys.every((k) => k.fit !== "stretch")).toBe(true);
+    expect(keys[0].score).toBeLessThanOrEqual(keys[keys.length - 1].score);
+  });
+
+  it("puts lower voices in lower keys", () => {
+    const melodyMid = (name: string) => {
+      const k = keysForVoice(name)[0];
+      return (k.melody.low + k.melody.high) / 2;
+    };
+    expect(melodyMid("Baritone")).toBeLessThan(melodyMid("Soprano"));
+  });
+
+  it("knows nothing of an unknown voice", () => {
+    expect(keysForVoice("Countertenor")).toEqual([]);
   });
 });
