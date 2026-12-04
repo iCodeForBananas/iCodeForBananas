@@ -37,6 +37,14 @@ const loadClient = async () => (await import("@/utils/backend/client")).createCl
  */
 let memoryList: { userId: string; sheets: LeadSheet[] } | null = null;
 
+/**
+ * The device's saved list, read as soon as this module loads rather than
+ * after the signed-in user is known, so the first render that has a user
+ * usually finds it already read. Used once; later loads read afresh.
+ */
+let earlyCachedList: Promise<LeadSheet[] | null> | null =
+  typeof window !== "undefined" ? getCachedSheetList().catch(() => null) : null;
+
 export function useLeadSheetLibrary() {
   const { user, loading: authLoading } = useAuth();
   const [sheets, setSheets] = useState<LeadSheet[]>([]);
@@ -73,7 +81,9 @@ export function useLeadSheetLibrary() {
       setSheets(memoryList.sheets);
       setListReady(true);
     } else {
-      const cached = await getCachedSheetList().catch(() => null);
+      const early = earlyCachedList;
+      earlyCachedList = null;
+      const cached = await (early ?? getCachedSheetList()).catch(() => null);
       if (cached?.length) {
         setSheets((current) => (current.length ? current : cached));
         setListReady(true);

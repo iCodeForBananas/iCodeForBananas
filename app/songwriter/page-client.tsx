@@ -44,6 +44,7 @@ export default function LeadSheetList() {
   const {
     user,
     authLoading,
+    listReady,
     sheets,
     sortedSheets,
     visibleSheets,
@@ -151,7 +152,7 @@ export default function LeadSheetList() {
             <div className='flex items-center justify-between gap-3'>
               <div className='flex min-w-0 items-baseline gap-2'>
                 <h1 className='font-display text-24 font-semibold text-ink-primary'>Songs</h1>
-                <span className='text-15 text-ink-muted'>{sheets.length}</span>
+                {listReady && <span className='text-15 text-ink-muted'>{sheets.length}</span>}
                 {offline && <OfflineBadge />}
               </div>
               <Button variant='primary' size='lg' onClick={handleCreateSheet}>
@@ -219,7 +220,11 @@ export default function LeadSheetList() {
         </div>
 
         <div className='mx-auto max-w-6xl px-4 py-4 sm:px-6 sm:py-6'>
-          {sheets.length === 0 ? (
+          {!listReady ? (
+            // Only until this device's saved copy is read (a few milliseconds),
+            // so "No songs yet" never flashes over a full library.
+            <div className='py-24' aria-busy='true' />
+          ) : sheets.length === 0 ? (
             <div className='flex flex-col items-center justify-center gap-4 py-24 text-center text-ink-muted'>
               <Music className='h-12 w-12 opacity-40' />
               <p className='text-16'>No songs yet.</p>

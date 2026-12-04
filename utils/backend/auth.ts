@@ -48,6 +48,26 @@ function remember(user: AppUser | null) {
   } catch {}
 }
 
+let rememberedRaw: string | null = null;
+let rememberedValue: AppUser | null = null;
+
+/**
+ * The user this browser was last signed in as, read synchronously; see above.
+ * The same object until what is stored changes, so it can back
+ * useSyncExternalStore.
+ */
+export function rememberedUser(): AppUser | null {
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(LAST_USER);
+  } catch {}
+  if (raw !== rememberedRaw) {
+    rememberedRaw = raw;
+    rememberedValue = recall();
+  }
+  return rememberedValue;
+}
+
 function recall(): AppUser | null {
   try {
     const raw = localStorage.getItem(LAST_USER);
