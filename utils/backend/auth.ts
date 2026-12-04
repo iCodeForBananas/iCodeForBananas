@@ -77,8 +77,24 @@ function recall(): AppUser | null {
   }
 }
 
-/** A failed read that means "couldn't reach the backend", not "signed out". */
-const unreachable = (error: { status?: number } | null | undefined) => isOffline() || error?.status === 0;
+/**
+ * A failed read that says nothing about who is signed in: no connection, a
+ * timeout, a server error. Only a refusal (401/403) means the session is over;
+ * anything else keeps the remembered user, so bad wifi never signs you out.
+ */
+const unreachable = (error: { status?: number } | null | undefined) =>
+  isOffline() || !(error?.status === 401 || error?.status === 403);
+
+type SessionRead = Awaited<ReturnType<NonNullable<Awaited<ReturnType<typeof backend>>>["auth"]["getSession"]>>;
+
+/** getSession, with a thrown failure (a dropped connection mid-exchange) read as unreachable. */
+const readSession = async (b: NonNullable<Awaited<ReturnType<typeof backend>>>): Promise<SessionRead> => {
+  try {
+    return await b.auth.getSession();
+  } catch {
+    return { data: { session: null }, error: { status: 0, message: "unreachable" } } as unknown as SessionRead;
+  }
+};
 
 const toFailure = (e: { message: string; code?: string; status?: number } | null | undefined): AuthFailure | null =>
   e ? { message: e.message, code: e.code ?? undefined, status: e.status ?? undefined } : null;
@@ -88,7 +104,7 @@ export async function getStoredUser(): Promise<AppUser | null> {
   if (isOffline()) return recall();
   const b = await backend().catch(() => null);
   if (!b) return isOffline() ? recall() : null;
-  const { data, error } = await b.auth.getSession();
+  const { data, error } = await readSession(b);
   if (error && unreachable(error)) return recall();
   const user = toUser(data?.session?.user);
   if (!error) remember(user);
@@ -103,7 +119,7 @@ export async function confirmUser(): Promise<{ user: AppUser | null; offline: bo
   if (isOffline()) return { user: recall(), offline: true };
   const b = await backend().catch(() => null);
   if (!b) return { user: null, offline: isOffline() };
-  const { data, error } = await b.auth.getSession();
+  const { data, error } = await readSession(b);
   if (error && unreachable(error)) return { user: recall(), offline: true };
   const user = toUser(data?.session?.user);
   if (!error) remember(user);
@@ -121,7 +137,7 @@ export function onUserChange(listener: (user: AppUser | null) => void): () => vo
       const user = toUser(state.data?.user);
       // A read that failed for want of a connection says nothing about who
       // is signed in; keep the remembered user rather than signing out.
-      if (!user && isOffline()) return;
+      if (!user && (isOffline() || (state.error && unreachable(state.error as { status?: number })))) return;
       remember(user);
       listener(user);
     });

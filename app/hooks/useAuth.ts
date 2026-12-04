@@ -29,7 +29,9 @@ export function useAuth() {
     // (offline) keeps the stored one.
     getStoredUser()
       .then((u) => { if (!cancelled) keepIdentity(u); })
-      .catch(() => { if (!cancelled) keepIdentity(null); });
+      // A read that blew up says nothing about who is signed in: keep the
+      // remembered user, and only settle as signed out when there is none.
+      .catch(() => { if (!cancelled && !rememberedUser()) keepIdentity(null); });
     confirmUser()
       .then(({ user: u, offline }) => {
         if (cancelled || offline) return;
