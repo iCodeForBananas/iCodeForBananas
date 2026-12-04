@@ -1,10 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Select, Text } from "@radix-ui/themes";
-import { Mic, MicOff, Volume2 } from "lucide-react";
-import { Bento } from "@/app/components/ui/bento";
-import { Button } from "@/app/components/ui/button";
+import { Select } from "@radix-ui/themes";
+import { Mic, Square } from "lucide-react";
 import { cn } from "@/app/lib/utils";
 import { updateGuitarSettings, useGuitarSettings } from "@/app/lib/guitarSettings";
 import { centsOff, detectPitch, median, midiName, nearestString } from "@/app/lib/pitch";
@@ -26,11 +24,33 @@ interface Reading {
   cents: number;
 }
 
+/** The needle's swing at full scale either way, in degrees. */
+const SWING = 60;
+/** The dial's pivot and radius, in the SVG's own units. */
+const CX = 200;
+const CY = 210;
+const R = 180;
+
+/** A point on the dial `cents` from centre, `r` out from the pivot. */
+const onDial = (cents: number, r: number) => {
+  const a = ((cents / RANGE) * SWING * Math.PI) / 180;
+  return [CX + r * Math.sin(a), CY - r * Math.cos(a)] as const;
+};
+
+const SERIF = { fontFamily: 'ui-serif, "Iowan Old Style", Georgia, "Times New Roman", serif' };
+
+/** A note's letter and octave, apart, so the octave can sit small beside it. */
+const splitName = (midi: number) => {
+  const name = midiName(midi);
+  return { letter: name.replace(/-?\d+$/, ""), octave: name.match(/-?\d+$/)?.[0] ?? "" };
+};
+
 /**
- * A tuner for the tuning the other guitar tools are set to. It listens, finds
- * the pitch, and says which string that is and how far off: flat to the left,
- * sharp to the right, green in the middle. Tap a string to tune that one only
- * (and hear it); otherwise it follows whichever string is played.
+ * A tuner for the tuning the other guitar tools are set to, made to be read
+ * at arm's length: one big note, a needle on a plain dial, two or three words.
+ * Flat swings left, sharp right, and the needle and note go green in tune.
+ * Tap a string to tune that one only (and hear it); otherwise it follows
+ * whichever string is played.
  */
 export default function Tuner() {
   const { tuning, ready } = useGuitarSettings();
@@ -114,163 +134,182 @@ export default function Tuner() {
   const verdict = !reading
     ? listening
       ? "Play a string"
-      : "Start the tuner, then play a string"
+      : ""
     : inTune
       ? "In tune"
       : reading.cents < 0
-        ? "Too low: tune up"
-        : "Too high: tune down";
+        ? "Tune up"
+        : "Tune down";
+  const note = target !== null ? splitName(target) : null;
+  const tone = inTune ? "text-success" : reading ? "text-ink-primary" : "text-ink-muted";
+
+  const [bandFrom, bandTo] = [onDial(-IN_TUNE, R), onDial(IN_TUNE, R)];
+  const [arcFrom, arcTo] = [onDial(-RANGE, R), onDial(RANGE, R)];
 
   return (
-    <div className='mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 sm:p-6'>
-      <header className='flex flex-wrap items-center gap-3'>
-        <h1 className='font-display text-20 font-semibold text-ink-primary'>Tuner</h1>
-        <div className='ml-auto flex items-center gap-2'>
-          <Text as='span' size='1' weight='bold' color='gray' className='uppercase tracking-wide'>
-            Tuning
-          </Text>
-          <Select.Root
-            size='3'
-            value={tuning.id}
-            onValueChange={(v) => {
-              setLocked(null);
-              updateGuitarSettings({ tuningId: v });
-            }}
-          >
-            <Select.Trigger aria-label='Tuning' className='min-w-32' />
-            <Select.Content position='popper'>
-              {TUNINGS.map((t) => (
-                <Select.Item key={t.id} value={t.id}>
-                  {t.name} <span className='text-ink-muted'>· {t.notes.join(" ")}</span>
-                </Select.Item>
-              ))}
-            </Select.Content>
-          </Select.Root>
+    <div className='mx-auto flex w-full max-w-3xl flex-col items-center px-4 pb-8 pt-4 sm:px-6'>
+      <div className='flex w-full justify-end'>
+        <Select.Root
+          size='3'
+          value={tuning.id}
+          onValueChange={(v) => {
+            setLocked(null);
+            updateGuitarSettings({ tuningId: v });
+          }}
+        >
+          <Select.Trigger variant='ghost' aria-label='Tuning' className='text-ink-muted' />
+          <Select.Content position='popper'>
+            {TUNINGS.map((t) => (
+              <Select.Item key={t.id} value={t.id}>
+                {t.name} <span className='text-ink-muted'>· {t.notes.join(" ")}</span>
+              </Select.Item>
+            ))}
+          </Select.Content>
+        </Select.Root>
+      </div>
+
+      <h1 className='sr-only'>Tuner</h1>
+
+      <div className='flex w-full flex-col items-center gap-1' data-testid='tuner'>
+        <div
+          className={cn("leading-none transition-colors duration-150", tone)}
+          style={{ ...SERIF, fontSize: "clamp(7rem, 26vw, 11rem)" }}
+          data-testid='tuner-note'
+        >
+          {note ? note.letter : <span className='opacity-30'>–</span>}
+          {note && <span className='ml-1 align-top text-[0.25em] text-ink-muted'>{note.octave}</span>}
         </div>
-      </header>
 
-      <Bento>
-        <div className='flex flex-col items-center gap-5 py-4' data-testid='tuner'>
-          <div className='flex flex-col items-center'>
-            <div
-              className={cn(
-                "font-display text-[5.5rem] font-semibold leading-none tabular-nums transition-colors",
-                !reading ? "text-ink-muted" : inTune ? "text-success" : "text-ink-primary"
-              )}
-              data-testid='tuner-note'
-            >
-              {target !== null ? midiName(target).replace(/\d+$/, "") : "–"}
-              {target !== null && <span className='ml-1 align-top text-24 text-ink-muted'>{midiName(target).match(/\d+$/)?.[0]}</span>}
-            </div>
-            <Text size='2' className='h-5 tabular-nums text-ink-muted' data-testid='tuner-hz'>
-              {reading ? `${reading.hz.toFixed(1)} Hz · ${reading.cents > 0 ? "+" : ""}${Math.round(reading.cents)} cents` : ""}
-            </Text>
-          </div>
-
-          {/* The meter: flat on the left, sharp on the right, a green band where it is in tune. */}
-          <div
-            className='w-full max-w-xl'
-            role='meter'
-            aria-label='Tuning'
-            aria-valuemin={-50}
-            aria-valuemax={50}
-            aria-valuenow={reading ? Math.round(cents) : undefined}
-            aria-valuetext={verdict}
-          >
-            <div className='relative h-14 overflow-hidden rounded-md bg-surface-sunken'>
-              <div
-                className='absolute inset-y-0 bg-success/25'
-                style={{ left: `${50 - (IN_TUNE / RANGE) * 50}%`, width: `${(IN_TUNE / RANGE) * 100}%` }}
-              />
-              {[-40, -30, -20, -10, 0, 10, 20, 30, 40].map((c) => (
-                <div
-                  key={c}
-                  className={cn("absolute bottom-0 w-px bg-line-strong", c === 0 ? "top-0" : "top-1/2")}
-                  style={{ left: `${50 + (c / RANGE) * 50}%` }}
-                />
-              ))}
-              <div
-                className={cn(
-                  "absolute inset-y-1 w-1.5 -translate-x-1/2 rounded-full transition-[left,opacity] duration-100 ease-ui motion-reduce:transition-none",
-                  inTune ? "bg-success" : "bg-primary-solid",
-                  reading ? "opacity-100" : "opacity-0"
-                )}
-                style={{ left: `${50 + (cents / RANGE) * 50}%` }}
-                data-testid='tuner-needle'
-              />
-            </div>
-            <div className='mt-1 flex justify-between text-12 text-ink-muted'>
-              <span>♭ flat</span>
-              <span>sharp ♯</span>
-            </div>
-          </div>
-
-          <p
-            className={cn("text-17 font-semibold", inTune ? "text-success" : reading ? "text-ink-primary" : "text-ink-muted")}
-            aria-live='polite'
-            data-testid='tuner-verdict'
-          >
-            {verdict}
-          </p>
-
-          {listening ? (
-            <Button variant='secondary' size='lg' onClick={stop}>
-              <MicOff className='h-4 w-4' />
-              Stop listening
-            </Button>
-          ) : (
-            <Button variant='primary' size='xl' onClick={() => void start()} data-testid='tuner-start'>
-              <Mic className='h-5 w-5' />
-              Start tuner
-            </Button>
-          )}
-          {error && (
-            <p className='text-13 text-danger' role='alert'>
-              {error}
-            </p>
-          )}
-        </div>
-      </Bento>
-
-      <Bento title='Strings'>
-        <div className='grid grid-cols-3 gap-2 sm:grid-cols-6' role='group' aria-label='Strings'>
-          {tuning.midi.map((midi, i) => {
-            const active = reading?.string === i;
-            const isLocked = locked === i;
-            return (
-              <button
-                key={i}
-                type='button'
-                aria-pressed={isLocked}
-                onClick={() => {
-                  setLocked(isLocked ? null : i);
-                  if (!isLocked) strum([midi]);
-                }}
-                title={isLocked ? "Follow whichever string is played" : `Tune only this string, and hear ${midiName(midi)}`}
-                className={cn(
-                  "flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-md border transition-colors duration-120 ease-ui motion-reduce:transition-none",
-                  active && inTune
-                    ? "border-success bg-success/20"
-                    : active
-                      ? "border-primary-solid bg-primary-solid/15"
-                      : isLocked
-                        ? "border-primary-solid"
-                        : "border-line-subtle hover:bg-surface-overlay"
-                )}
-                data-testid='tuner-string'
-              >
-                <span className='text-12 text-ink-muted'>{tuning.midi.length - i}</span>
-                <span className='text-20 font-semibold'>{midiName(midi)}</span>
-                {isLocked && <Volume2 className='h-3.5 w-3.5 text-primary-text' aria-label='Locked' />}
-              </button>
-            );
+        {/* The dial: one hairline arc, five ticks, a band where it's in tune. */}
+        <svg
+          viewBox='0 0 400 230'
+          className='w-full max-w-lg'
+          role='meter'
+          aria-label='Tuning'
+          aria-valuemin={-50}
+          aria-valuemax={50}
+          aria-valuenow={reading ? Math.round(cents) : undefined}
+          aria-valuetext={verdict || "Not listening"}
+        >
+          <path
+            d={`M ${arcFrom[0]} ${arcFrom[1]} A ${R} ${R} 0 0 1 ${arcTo[0]} ${arcTo[1]}`}
+            fill='none'
+            className='stroke-line-strong'
+            strokeWidth={1.5}
+          />
+          <path
+            d={`M ${bandFrom[0]} ${bandFrom[1]} A ${R} ${R} 0 0 1 ${bandTo[0]} ${bandTo[1]}`}
+            fill='none'
+            className='stroke-success'
+            strokeWidth={8}
+            strokeLinecap='round'
+          />
+          {[-50, -25, 0, 25, 50].map((c) => {
+            const [x1, y1] = onDial(c, R + 6);
+            const [x2, y2] = onDial(c, c === 0 ? R - 26 : R - 14);
+            return <line key={c} x1={x1} y1={y1} x2={x2} y2={y2} className='stroke-line-strong' strokeWidth={c === 0 ? 2 : 1.5} />;
           })}
-        </div>
-        <Text as='p' size='1' className='mt-3 text-ink-muted'>
-          It follows whichever string you play. Tap a string to tune only that one and hear its pitch; tap it again to
-          release it. The tuning is shared with the other guitar tools.
-        </Text>
-      </Bento>
+          <text x={onDial(-RANGE, R + 4)[0] - 4} y={CY - 4} textAnchor='middle' className='fill-ink-muted' style={{ ...SERIF, fontSize: 26 }}>
+            ♭
+          </text>
+          <text x={onDial(RANGE, R + 4)[0] + 4} y={CY - 4} textAnchor='middle' className='fill-ink-muted' style={{ ...SERIF, fontSize: 26 }}>
+            ♯
+          </text>
+          <g
+            style={{
+              transform: `rotate(${(cents / RANGE) * SWING}deg)`,
+              transformOrigin: `${CX}px ${CY}px`,
+              transition: "transform 120ms ease-out",
+            }}
+            className={cn("motion-reduce:transition-none", reading ? "opacity-100" : "opacity-25")}
+            data-testid='tuner-needle'
+          >
+            <line
+              x1={CX}
+              y1={CY}
+              x2={CX}
+              y2={CY - R + 4}
+              className={inTune ? "stroke-success" : "stroke-ink-primary"}
+              strokeWidth={3}
+              strokeLinecap='round'
+            />
+          </g>
+          <circle cx={CX} cy={CY} r={7} className={inTune ? "fill-success" : "fill-ink-primary"} />
+        </svg>
+
+        <p
+          className={cn("h-12 text-4xl transition-colors", inTune ? "text-success" : reading ? "text-ink-primary" : "text-ink-muted")}
+          style={SERIF}
+          aria-live='polite'
+          data-testid='tuner-verdict'
+        >
+          {verdict}
+        </p>
+
+        {listening ? (
+          <button
+            type='button'
+            onClick={stop}
+            className='flex items-center gap-2 rounded-full px-4 py-2 text-ink-muted transition-colors hover:text-ink-primary'
+          >
+            <Square className='h-4 w-4' />
+            Stop
+          </button>
+        ) : (
+          <button
+            type='button'
+            onClick={() => void start()}
+            aria-label='Start tuner'
+            data-testid='tuner-start'
+            className='flex h-24 w-24 items-center justify-center rounded-full bg-primary-solid text-ink-on-primary shadow-md transition-transform active:scale-95'
+          >
+            <Mic className='h-10 w-10' />
+          </button>
+        )}
+        {error && (
+          <p className='max-w-sm text-center text-13 text-danger' role='alert'>
+            {error}
+          </p>
+        )}
+      </div>
+
+      {/* The strings, low to high: just their notes. Tap one to tune only it. */}
+      <div className='mt-8 flex w-full max-w-lg justify-between' role='group' aria-label='Strings'>
+        {tuning.midi.map((midi, i) => {
+          const active = reading?.string === i;
+          const isLocked = locked === i;
+          const { letter, octave } = splitName(midi);
+          return (
+            <button
+              key={i}
+              type='button'
+              aria-pressed={isLocked}
+              aria-label={`${midiName(midi)}${isLocked ? ", tuning only this string" : ""}`}
+              onClick={() => {
+                setLocked(isLocked ? null : i);
+                if (!isLocked) strum([midi]);
+              }}
+              title={isLocked ? "Follow whichever string is played" : `Tune only this string, and hear ${midiName(midi)}`}
+              className={cn(
+                "flex min-h-16 min-w-12 flex-col items-center justify-center px-2 transition-colors duration-120 ease-ui motion-reduce:transition-none",
+                active && inTune ? "text-success" : active ? "text-ink-primary" : isLocked ? "text-primary-text" : "text-ink-muted hover:text-ink-primary"
+              )}
+              data-testid='tuner-string'
+            >
+              <span className='text-4xl leading-none' style={SERIF}>
+                {letter}
+                <span className='text-[0.4em] align-top'>{octave}</span>
+              </span>
+              <span
+                className={cn(
+                  "mt-2 h-0.5 w-6 rounded-full transition-colors",
+                  isLocked ? "bg-primary-solid" : active ? (inTune ? "bg-success" : "bg-ink-primary") : "bg-transparent"
+                )}
+              />
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
