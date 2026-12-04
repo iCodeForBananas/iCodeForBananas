@@ -21,6 +21,7 @@ import { MIN_BPM, MAX_BPM, clampBpm } from "./Tempo";
 import type { KitSettings } from "./kit";
 import { useKitStep } from "./KitPlayer";
 import DrumControls, { KitPresetSelect } from "./DrumEditor";
+import { MAX_SWING } from "./DrumMachine";
 import { ControlRow, RowButton } from "./SidebarRows";
 import styles from "./songwriter.module.css";
 
@@ -268,6 +269,20 @@ export default function PreviewSidebar(props: PreviewSidebarProps) {
           <Button variant='secondary' size='xl' className='w-full' onClick={handleTap}>
             Tap tempo
           </Button>
+          <label className={styles.sl}>
+            <span className={styles.slRow}>
+              <span>Swing</span>
+              <span className={styles.slValue}>{Math.round((kit.drums.swing / MAX_SWING) * 100)}%</span>
+            </span>
+            <input
+              className={styles.vol}
+              type='range'
+              min={0}
+              max={100}
+              value={Math.round((kit.drums.swing / MAX_SWING) * 100)}
+              onChange={(e) => onKitChange({ ...kit, drums: { ...kit.drums, swing: (Number(e.target.value) / 100) * MAX_SWING } })}
+            />
+          </label>
         </div>
 
         <DrumControls

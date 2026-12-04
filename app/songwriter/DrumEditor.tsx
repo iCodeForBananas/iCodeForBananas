@@ -13,7 +13,6 @@ import {
   CUSTOM_PATTERN,
   GRID_LANES,
   LANE_LABELS,
-  MAX_SWING,
   PATTERN_GROUPS,
   STEPS_PER_BAR,
   auditionTrack,
@@ -274,20 +273,6 @@ export default function DrumControls({
         <Button variant='secondary' size='md' onClick={() => setGrid({ ...grid, [track]: Array(STEPS_PER_BAR).fill(CELL_OFF) })}>
           Clear {selected} row
         </Button>
-        <label className={styles.sl}>
-          <span className={styles.slRow}>
-            <span>Swing</span>
-            <span className={styles.slValue}>{Math.round((kit.drums.swing / MAX_SWING) * 100)}%</span>
-          </span>
-          <input
-            className={styles.vol}
-            type='range'
-            min={0}
-            max={100}
-            value={Math.round((kit.drums.swing / MAX_SWING) * 100)}
-            onChange={(e) => onChange({ ...kit, drums: { ...kit.drums, swing: (Number(e.target.value) / 100) * MAX_SWING } })}
-          />
-        </label>
       </div>
 
       <div className={styles.group}>
