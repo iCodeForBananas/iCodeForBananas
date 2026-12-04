@@ -172,11 +172,11 @@ The Lambdas call the backend's Data API (`runtime/backend.ts`) signed with
 their own role (SigV4, `amplifygen3:Connect`), which runs them as
 `service_role`, the only role granted `report_trading_equity` and the other
 trading functions ([`migrations/20261201000000_initial_schema.sql`](../migrations/20261201000000_initial_schema.sql)).
-No secret: the stack takes the backend's URL from `AMPLIFY_BACKEND_URL` at
-deploy time (`AMPLIFY_BACKEND_URL=https://... npx cdk deploy`), and grants
-`amplifygen3:Connect` on the production branches of `AMPLIFY_APP_NAME`
-(override with `AMPLIFY_BACKEND_BRANCH_ARN`; `AMPLIFY_BACKEND_REGION` if the
-backend isn't in the stack's region).
+No secret: the backend's URL and region are `AMPLIFY_BACKEND_URL` and
+`AMPLIFY_BACKEND_REGION` in [`deployments.ts`](deployments.ts), and the stack
+grants `amplifygen3:Connect` on the production branches of `AMPLIFY_APP_NAME`
+(environment variables of the same names, and `AMPLIFY_BACKEND_BRANCH_ARN`,
+override them at deploy time).
 
 ### Fills
 
@@ -213,7 +213,7 @@ drawdown inside a trade.
 |---|---|
 | Deploy a strategy | `/algo-backtest`, pick a result, **Deploy strategy** |
 | Pause, resume, remove one | `/strategy-deployments` |
-| Ship strategy code or stack changes | `cd trading && AMPLIFY_BACKEND_URL=https://... npx cdk deploy` (`npx cdk diff` first) |
+| Ship strategy code or stack changes | `cd trading && npx cdk deploy` (`npx cdk diff` first) |
 | Dry-run every deployment | `npm run dry-run -- --latest` (or pass deployment ids) |
 | Backfill missed fills | `npm run backfill-fills`, then apply its `fills.sql` |
 | Pause everything | `aws scheduler update-schedule` the `tradier-dispatcher` schedule with `--state DISABLED`, or pause each one at `/strategy-deployments` |

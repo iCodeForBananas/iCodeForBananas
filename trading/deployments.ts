@@ -25,3 +25,9 @@ export const TRADIER_SECRET_NAME = 'tradier-paper-ibs-mean-reversion-qqq/tradier
  * their own role (runtime/backend.ts), so there is no secret for it.
  */
 export const AMPLIFY_APP_NAME = 'icodeforbananas';
+
+/** Its production backend: the Amplify console's Database page, "Backend URL". */
+export const AMPLIFY_BACKEND_URL = 'https://prod--icodeforbananas-hhxj0g.backend.amplify.app';
+
+/** The region it runs in: a backend URL doesn't name one, so SigV4 needs it. */
+export const AMPLIFY_BACKEND_REGION = 'us-east-1';
