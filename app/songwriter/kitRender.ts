@@ -13,7 +13,6 @@
  * turn a loop into a performance.
  */
 import { drumTail, encodeWav, scheduleDrums } from "./DrumMachine";
-import { droneRelease, resolveDroneKey, scheduleDrone } from "./Drone";
 import { hasLayer, type KitSettings } from "./kit";
 
 /** How much of the kit one download hands over. */
@@ -44,30 +43,19 @@ const CHANNELS = 2;
  */
 const passSeconds = (tail: number): number => Math.max(1, tail);
 
-/**
- * A little air before each pass, because the brush snare speaks before its beat
- * — it swells in over the 60ms leading up to the step it lands on. Without the
- * room to start early it would be clamped to the top of the pass and land late.
- */
-const PASS_LEAD_IN = 0.15;
-
 // ── Length ────────────────────────────────────────────────────────────────────
 
 /**
  * How long the file runs past the end of the loop.
  *
  * The loop stops at the sixty-second mark and the file does not: an 808 landing
- * on the last step takes most of a second to fall away and an ethereal drone two
- * and a half to let go, and cutting the file there would put a click where the
- * tail should be. Only switched-on layers count, so a stomp-and-clap kit gets a
- * short tail rather than the longest one any kit could need.
+ * on the last step takes most of a second to fall away, and cutting the file
+ * there would put a click where the tail should be. A kit with nothing switched
+ * on gets no tail at all.
  */
 export function kitRenderTail(kit: KitSettings, bpm: number): number {
   const percussive = hasLayer(kit, "drum") || hasLayer(kit, "claps") || hasLayer(kit, "shimmer");
-  return Math.max(
-    percussive ? drumTail(bpm) : 0,
-    hasLayer(kit, "drone") ? droneRelease(kit.drone.style) : 0,
-  );
+  return percussive ? drumTail(bpm) : 0;
 }
 
 // ── Naming ────────────────────────────────────────────────────────────────────
@@ -99,9 +87,6 @@ export function kitWavFileName(
 export interface KitRenderOptions {
   kit: KitSettings;
   bpm: number;
-  /** The song's key and transposition, for a drone that follows them. */
-  songKey?: string | null;
-  transpose?: number;
   /** Seconds of loop; the file runs `kitRenderTail` longer than this. */
   seconds?: number;
 }
@@ -111,8 +96,8 @@ function mixInto(mix: Float32Array[], pass: AudioBuffer, atFrame: number): void 
   for (let ch = 0; ch < mix.length; ch++) {
     const from = pass.getChannelData(Math.min(ch, pass.numberOfChannels - 1));
     const to = mix[ch];
-    // A pass can begin before the file does, and the last one runs off the end
-    // of it; both overhangs are simply not written.
+    // The last pass runs off the end of the file; the overhang is simply not
+    // written.
     const first = Math.max(0, -atFrame);
     const until = Math.min(from.length, to.length - atFrame);
     for (let i = first; i < until; i++) to[atFrame + i] += from[i];
@@ -142,54 +127,20 @@ async function mixDrums(
   if (!layers.drums && !layers.claps && !layers.shimmer) return;
 
   const pass = passSeconds(tail);
-  const passFrames = Math.ceil((PASS_LEAD_IN + pass + tail) * SAMPLE_RATE);
+  const passFrames = Math.ceil((pass + tail) * SAMPLE_RATE);
 
   for (let from = 0; from < seconds; from += pass) {
-    const origin = from - PASS_LEAD_IN;
     const ctx = new OfflineAudioContext(CHANNELS, passFrames, SAMPLE_RATE);
     const bus = ctx.createGain();
     bus.gain.value = kit.drums.volume;
     bus.connect(ctx.destination);
     scheduleDrums(ctx, bus, kit.drums, layers, bpm, {
-      origin,
+      origin: from,
       from,
       to: Math.min(from + pass, seconds),
     });
-    mixInto(mix, await ctx.startRendering(), Math.round(origin * SAMPLE_RATE));
+    mixInto(mix, await ctx.startRendering(), Math.round(from * SAMPLE_RATE));
   }
-}
-
-/**
- * The drone, in one pass.
- *
- * It holds one chord for the whole minute on a graph that never grows, so there
- * is nothing to gain by cutting it up — and everything to lose, since its
- * oscillators would have to pick up mid-cycle at every seam.
- */
-async function mixDrone(
-  mix: Float32Array[],
-  kit: KitSettings,
-  songKey: string | null | undefined,
-  transpose: number,
-  seconds: number,
-  tail: number,
-): Promise<void> {
-  if (!hasLayer(kit, "drone")) return;
-  const ctx = new OfflineAudioContext(
-    CHANNELS,
-    Math.ceil((seconds + tail) * SAMPLE_RATE),
-    SAMPLE_RATE,
-  );
-  scheduleDrone(
-    ctx,
-    ctx.destination,
-    resolveDroneKey(kit.drone, songKey, transpose),
-    kit.drone.style,
-    kit.drone.volume,
-    0,
-    seconds,
-  );
-  mixInto(mix, await ctx.startRendering(), 0);
 }
 
 /**
@@ -199,8 +150,8 @@ async function mixDrone(
  * lands at once. Live that is the output's problem and you hear whatever it
  * does; in a file it would be squared-off tops, permanently. So a mix that went
  * over comes down by however much it went over: nothing at all on most kits, a
- * couple of decibels on a loud preset, more on a full kit with the drone sitting
- * under it. Never up, though — a render is meant to sound like what was playing,
+ * couple of decibels on a loud preset, more on a full kit with everything
+ * switched on. Never up, though — a render is meant to sound like what was playing,
  * not like a master of it.
  */
 const CEILING = 0.99;
@@ -224,16 +175,13 @@ function trimToCeiling(mix: Float32Array[]): void {
 /**
  * The kit, rendered to a WAV.
  *
- * Layer for layer this is the live player's graph: the percussive layers share
- * the kit's bus at the kit's level, the drone goes straight out at its own, and
- * a layer that is switched off is never built. A silent kit renders silence,
+ * Layer for layer this is the live player's graph: the layers share the kit's
+ * bus at the kit's level, and a layer that is switched off is never built. A silent kit renders silence,
  * which is why nothing offers this until something is switched on.
  */
 export async function renderKitToWav({
   kit,
   bpm,
-  songKey,
-  transpose = 0,
   seconds = KIT_RENDER_SECONDS,
 }: KitRenderOptions): Promise<Blob> {
   const tail = kitRenderTail(kit, bpm);
@@ -241,7 +189,6 @@ export async function renderKitToWav({
   const mix = Array.from({ length: CHANNELS }, () => new Float32Array(frames));
 
   await mixDrums(mix, kit, bpm, seconds, tail);
-  await mixDrone(mix, kit, songKey, transpose, seconds, tail);
   trimToCeiling(mix);
 
   return encodeWav(mix, SAMPLE_RATE);

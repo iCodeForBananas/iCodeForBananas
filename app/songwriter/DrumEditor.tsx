@@ -25,14 +25,6 @@ import {
   type DrumGrid,
   type GridLane,
 } from "./DrumMachine";
-import {
-  DRONE_KEY_GROUPS,
-  DRONE_STYLES,
-  SONG_KEY,
-  droneKeyLabel,
-  resolveDroneKey,
-  type DroneStyle,
-} from "./Drone";
 import { useKitStep } from "./KitPlayer";
 import {
   KIT_LAYERS,
@@ -49,8 +41,6 @@ import {
 import { KIT_RENDER_SECONDS, kitWavFileName, renderKitToWav } from "./kitRender";
 import styles from "./songwriter.module.css";
 import { useSongbookPortal } from "./portal";
-
-const NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 
 /** The dropdown's value for a kit that no longer is any one preset. */
 const CUSTOM_KIT = "__custom";
@@ -77,7 +67,7 @@ export function KitPresetSelect({
         onValueChange={(name) => {
           const preset = KIT_PRESETS.find((p) => p.name === name);
           if (!preset) return;
-          onChange(applyPreset(preset, kit));
+          onChange(applyPreset(preset));
         }}
       >
         <Select.Trigger aria-label='Kit' className='w-full' />
@@ -95,7 +85,7 @@ export function KitPresetSelect({
           ))}
         </Select.Content>
       </Select.Root>
-      {edited && <span className={styles.droneSummary}>Edited from {kit.preset}</span>}
+      {edited && <span className={styles.kitSummary}>Edited from {kit.preset}</span>}
     </div>
   );
 }
@@ -103,7 +93,7 @@ export function KitPresetSelect({
 /**
  * Everything the kit can be told, laid out down the Drums panel: the beat as
  * a step grid, the pattern it started from, each track's level, the groove,
- * the voices, which layers play, the drone, and the kit as a WAV. Edits land
+ * the voices, which layers play, and the kit as a WAV. Edits land
  * on the kit as they are made, so there is nothing to save.
  */
 const COARSE = "(pointer: coarse)";
@@ -122,16 +112,12 @@ export default function DrumControls({
   onChange,
   bpm,
   playing,
-  songKey,
-  transpose = 0,
   songTitle,
 }: {
   kit: KitSettings;
   onChange: (next: KitSettings) => void;
   bpm: number;
   playing: boolean;
-  songKey?: string | null;
-  transpose?: number;
   songTitle?: string | null;
 }) {
   // Select menus portal to <body> unless told otherwise, which is outside the
@@ -160,14 +146,6 @@ export default function DrumControls({
     onChange({ ...kit, drums: { ...kit.drums, levels: { ...kit.drums.levels, [lane]: level } } });
 
   const selected = LANE_LABELS[track];
-  const drone = kit.drone;
-  const droneOn = hasLayer(kit, "drone");
-  const sounding = resolveDroneKey(drone, songKey, transpose);
-  const soundingLabel = droneKeyLabel(sounding);
-  const dronePitch = NOTES[sounding.semitone % 12];
-
-  const setDroneKey = (semitoneName: string, minor: boolean) =>
-    onChange({ ...kit, drone: { ...drone, key: `${semitoneName}${minor ? "m" : ""}` } });
 
   // A finger needs a bigger target than a pointer: on a touch screen each lane
   // splits into two rows of eight steps, each cell full height.
@@ -332,24 +310,6 @@ export default function DrumControls({
             ))}
           </div>
         </div>
-        <div className={styles.choiceRow}>
-          <span className={styles.field}>Snare</span>
-          <div className={styles.segctl} role='group' aria-label='Snare voice'>
-            {(
-              [
-                ["regular", "Regular"],
-                ["brush", "Brush"],
-              ] as const
-            ).map(([value, label]) => (
-              <ToggleButton size='md' pressed={kit.drums.snare === value}
-                key={value}
-                onClick={() => onChange({ ...kit, drums: { ...kit.drums, snare: value } })}
-              >
-                {label}
-              </ToggleButton>
-            ))}
-          </div>
-        </div>
         <label className={styles.field}>
           Percussion part
           <Select.Root
@@ -405,100 +365,15 @@ export default function DrumControls({
       </div>
 
       <div className={styles.group}>
-        <div className={styles.libRow}>
-          <h3 className={styles.panelH}>Drone</h3>
-          <Button variant='primary' size='md'
-            onClick={() => onChange(toggleLayer(kit, "drone"))}
-            aria-pressed={droneOn}
-          >
-            {droneOn ? "On" : "Off"}
-          </Button>
-        </div>
-        <span className={styles.droneSummary}>
-          {soundingLabel} · {(DRONE_STYLES.find((s) => s.value === drone.style) ?? DRONE_STYLES[0]).label}
-        </span>
-        <div className={styles.notes}>
-          {NOTES.map((note) => (
-            <ToggleButton size='md' pressed={note === dronePitch} className='min-w-0 px-0'
-              key={note}
-              onClick={() => {
-                setDroneKey(note, sounding.minor);
-                if (!droneOn) onChange(toggleLayer(kit, "drone"));
-              }}
-            >
-              {note}
-            </ToggleButton>
-          ))}
-        </div>
-        <div className={styles.segctl} role='group' aria-label='Chord shape'>
-          <ToggleButton size='md' pressed={!sounding.minor}
-            onClick={() => setDroneKey(dronePitch, false)}
-          >
-            Major
-          </ToggleButton>
-          <ToggleButton size='md' pressed={sounding.minor}
-            onClick={() => setDroneKey(dronePitch, true)}
-          >
-            Minor
-          </ToggleButton>
-        </div>
-        <label className={styles.field}>
-          Key · what the drone holds
-          <Select.Root value={drone.key} onValueChange={(key) => onChange({ ...kit, drone: { ...drone, key } })}>
-            <Select.Trigger aria-label='Drone key' className='w-full' />
-            <Select.Content position='popper' container={portal}>
-              <Select.Item value={SONG_KEY}>Song key ({soundingLabel})</Select.Item>
-              {DRONE_KEY_GROUPS.map((g) => (
-                <Select.Group key={g.label}>
-                  <Select.Label>{g.label}</Select.Label>
-                  {g.items.map((item) => (
-                    <Select.Item key={item.value} value={item.value}>
-                      {item.label}
-                    </Select.Item>
-                  ))}
-                </Select.Group>
-              ))}
-            </Select.Content>
-          </Select.Root>
-        </label>
-        <div className={styles.segctl} role='group' aria-label='Drone variation'>
-          {DRONE_STYLES.map((s) => (
-            <ToggleButton size='md' pressed={drone.style === s.value}
-              key={s.value}
-              onClick={() => onChange({ ...kit, drone: { ...drone, style: s.value as DroneStyle } })}
-              title={s.blurb}
-            >
-              {s.label}
-            </ToggleButton>
-          ))}
-        </div>
-        <label className={styles.sl}>
-          <span className={styles.slRow}>
-            <span>Level</span>
-            <span className={styles.slValue}>{Math.round(drone.volume * 100)}</span>
-          </span>
-          <input
-            className={styles.vol}
-            type='range'
-            min={0}
-            max={100}
-            value={Math.round(drone.volume * 100)}
-            onChange={(e) => onChange({ ...kit, drone: { ...drone, volume: Number(e.target.value) / 100 } })}
-          />
-        </label>
-      </div>
-
-      <div className={styles.group}>
-        <KitDownload kit={kit} bpm={bpm} songTitle={songTitle} songKey={songKey} transpose={transpose} />
+        <KitDownload kit={kit} bpm={bpm} songTitle={songTitle} />
         <Button variant='secondary' size='md'
           onClick={() =>
             onChange({
               ...kit,
-              layers: kit.layers.filter((l) => l !== "drone"),
               drums: { ...kit.drums, steps: emptyGrid(), swing: 0, levels: {} },
             })
           }
-          title='Clear every step, the swing and the levels, and turn the drone off'
+          title='Clear every step, the swing and the levels'
         >
           Start blank
         </Button>
@@ -516,14 +391,10 @@ function KitDownload({
   kit,
   bpm,
   songTitle,
-  songKey,
-  transpose,
 }: {
   kit: KitSettings;
   bpm: number;
   songTitle?: string | null;
-  songKey?: string | null;
-  transpose: number;
 }) {
   const [rendering, setRendering] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -533,7 +404,7 @@ function KitDownload({
     setRendering(true);
     setError(null);
     try {
-      const wav = await renderKitToWav({ kit, bpm, songKey, transpose });
+      const wav = await renderKitToWav({ kit, bpm });
       const url = URL.createObjectURL(wav);
       const link = Object.assign(document.createElement("a"), {
         href: url,

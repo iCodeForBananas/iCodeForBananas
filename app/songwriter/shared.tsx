@@ -43,18 +43,24 @@ export interface LeadSheetMetadata {
     pattern?: string;
     steps?: unknown;
     kick?: string;
+    /**
+     * The snare's voice ("regular" or "brush") from when it had a choice of
+     * one. Not read any more: there is one snare.
+     */
     snare?: string;
     volume?: number;
     swing?: number;
     levels?: Record<string, number>;
   };
-  /** The held chord under the kit; see normalizeDroneSettings in Drone.tsx. */
-  drone?: { key?: string; style?: string; volume?: number };
   /**
-   * The string pad the drone used to be half of. Rows written while it existed
-   * still carry it, and its style and level are read as the drone's when there
-   * is no `drone` of its own. Nothing writes it any more, and nothing deletes
-   * it either.
+   * The held chord that used to sit under the kit, which no longer exists.
+   * Rows written while it did still carry it. Nothing reads or writes it, and
+   * nothing deletes it either.
+   */
+  drone?: unknown;
+  /**
+   * The string pad the drone used to be half of, from before that. Nothing
+   * reads or writes it, and nothing deletes it either.
    */
   strings?: unknown;
   /**

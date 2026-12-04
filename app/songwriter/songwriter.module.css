@@ -507,22 +507,16 @@
   gap: var(--ds-space-8);
 }
 
-/* A choice with more options than the panel is wide (the drone's
-   variations) wraps onto a second row rather than running off the edge. */
+/* A choice with more options than the panel is wide wraps onto a second row
+   rather than running off the edge. */
 .drums .segctl {
   display: flex;
   flex-wrap: wrap;
 }
 
-.droneSummary {
+.kitSummary {
   font-size: 13px;
   color: var(--ds-color-text-muted);
-}
-
-.notes {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: var(--ds-space-4);
 }
 
 .layerRow {

@@ -84,7 +84,7 @@ export const DRUM_PATTERNS: Pattern[] = [
   // ── More roots & folk ─────────────────────────────────────────────────────
   //
   // Acoustic indie folk, in the same vein as Folk Stomp and Indie Kick: stomps
-  // and claps, brush snare, and a couple of 6/8 and 3/4 feels that use 12 of
+  // and claps, a light snare, and a couple of 6/8 and 3/4 feels that use 12 of
   // the 16 steps the way Waltz Feel does.
   {
     name: "Barn Stomp",
@@ -120,8 +120,8 @@ export const DRUM_PATTERNS: Pattern[] = [
   },
   {
     name: "Train Beat",
-    // Country/bluegrass chug: brush snare running 8ths and 16ths the whole bar
-    // with the kick only marking 1 and 3. Set the snare to Brush for this one.
+    // Country/bluegrass chug: snare running 8ths and 16ths the whole bar with
+    // the kick only marking 1 and 3.
     kick:  [1,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0],
     snare: [0,0,1,0, 1,1,1,1, 0,0,1,0, 1,1,1,1],
     hihat: [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
@@ -332,7 +332,7 @@ export const DRUM_PATTERNS: Pattern[] = [
   },
   // ── Slow & sultry ─────────────────────────────────────────────────────────
   //
-  // Slow-dance R&B for an acoustic track: brush snare and folk kick, mostly in
+  // Slow-dance R&B for an acoustic track: soft snare and folk kick, mostly in
   // the 65–95 bpm range where a half-time backbeat still moves.
   {
     name: "Neo Soul",
@@ -545,7 +545,6 @@ export function effectiveGrid(s: DrumSettings): DrumGrid {
 // ── Settings ─────────────────────────────────────────────────────────────────
 
 export type KickStyle  = "folk" | "808";
-export type SnareStyle = "regular" | "brush";
 
 /** What the drum machine remembers per song — stored on the sheet's metadata. */
 export interface DrumSettings {
@@ -560,7 +559,6 @@ export interface DrumSettings {
    */
   steps: DrumGrid | null;
   kick: KickStyle;
-  snare: SnareStyle;
   /** Which accent part the Shimmer layer plays; see ACCENT_VARIATIONS. */
   shimmer: string;
   volume: number;
@@ -579,7 +577,6 @@ export const DEFAULT_DRUM_SETTINGS: DrumSettings = {
   pattern: DRUM_PATTERNS[0].name,
   steps: null,
   kick: "folk",
-  snare: "regular",
   shimmer: DEFAULT_ACCENT,
   volume: 0.8,
   swing: 0,
@@ -601,7 +598,12 @@ export function laneLevel(s: DrumSettings, lane: GridLane): number {
   return s.levels[lane] ?? 1;
 }
 
-/** Coerce whatever came back from the database into usable settings. */
+/**
+ * Coerce whatever came back from the database into usable settings.
+ *
+ * A row saved while the snare had a choice of voice still carries `snare`
+ * ("regular" or "brush"). It is not read: there is one snare now.
+ */
 export function normalizeDrumSettings(raw: unknown): DrumSettings {
   if (!raw || typeof raw !== "object") return DEFAULT_DRUM_SETTINGS;
   const r = raw as Record<string, unknown>;
@@ -611,7 +613,6 @@ export function normalizeDrumSettings(raw: unknown): DrumSettings {
     pattern: known ? (r.pattern as string) : DEFAULT_DRUM_SETTINGS.pattern,
     steps:   normalizeGrid(r.steps),
     kick:    r.kick === "808" ? "808" : "folk",
-    snare:   r.snare === "brush" ? "brush" : "regular",
     shimmer: isAccentName(r.shimmer) ? r.shimmer : DEFAULT_DRUM_SETTINGS.shimmer,
     volume:  Math.min(1, Math.max(0, volume)),
     swing:   typeof r.swing === "number" && isFinite(r.swing) ? Math.min(MAX_SWING, Math.max(0, r.swing)) : 0,
@@ -630,7 +631,6 @@ export function isDefaultDrumSettings(s: DrumSettings): boolean {
     s.pattern === DEFAULT_DRUM_SETTINGS.pattern &&
     s.steps === null &&
     s.kick === DEFAULT_DRUM_SETTINGS.kick &&
-    s.snare === DEFAULT_DRUM_SETTINGS.snare &&
     s.shimmer === DEFAULT_DRUM_SETTINGS.shimmer &&
     s.volume === DEFAULT_DRUM_SETTINGS.volume &&
     s.swing === 0 &&
@@ -643,10 +643,11 @@ export function isDefaultDrumSettings(s: DrumSettings): boolean {
 // The settings also live in the song text as a preamble line, alongside Key and
 // Tempo, so they can be read and edited by hand:
 //
-//   Drums: Stomp & Brush, folk kick, brush snare, Tambourine, 80%
+//   Drums: Folk Stomp, folk kick, Tambourine, 80%
 //
 // No pattern or accent name contains a comma, so comma-separated fields parse
-// cleanly.
+// cleanly. A song written while the snare had a choice of voice may also say
+// "regular snare" or "brush snare"; that field is read and ignored.
 
 const DRUMS_LINE_RE = /\bDrums:\s*([^\n|]*)/i;
 
@@ -684,7 +685,7 @@ const LANE_FIELD_RE = /^([kschortz])\s*=\s*([-xXoO012 ]{1,16})$/i;
 
 /** The `Drums: …` line as written into the song text. */
 export function formatDrumSettings(s: DrumSettings): string {
-  const parts = [s.pattern, `${s.kick} kick`, `${s.snare} snare`];
+  const parts = [s.pattern, `${s.kick} kick`];
   // Only worth naming when it isn't the shimmer the layer has always played.
   if (s.shimmer !== DEFAULT_DRUM_SETTINGS.shimmer) parts.push(s.shimmer);
   parts.push(`${Math.round(s.volume * 100)}%`);
@@ -730,10 +731,9 @@ export function parseDrumSettingsLine(line: string): DrumSettings | null {
       settings.kick = "folk";
     } else if (/\b808\b/.test(lower)) {
       settings.kick = "808";
-    } else if (/\bbrush(ed)?\b/.test(lower)) {
-      settings.snare = "brush";
-    } else if (/\b(regular|snare)\b/.test(lower)) {
-      settings.snare = "regular";
+    } else if (/\b(brush(ed)?|regular|snare)\b/.test(lower)) {
+      // The snare's voice, from when it had a choice of one. There is only
+      // the one snare now, so the field is accepted and does nothing.
     } else {
       const pct = lower.match(/^(\d{1,3})\s*%$/);
       if (pct) settings.volume = Math.min(1, Math.max(0, parseInt(pct[1], 10) / 100));
@@ -823,7 +823,7 @@ function playKick(ctx: BaseAudioContext, dst: AudioNode, when: number) {
 }
 
 function playSnare(ctx: BaseAudioContext, dst: AudioNode, when: number) {
-  // Bandpass noise for brush/snare body
+  // Bandpass noise for the snare's body
   const len = Math.ceil(ctx.sampleRate * 0.22);
   const buf = ctx.createBuffer(1, len, ctx.sampleRate);
   const data = buf.getChannelData(0);
@@ -854,123 +854,6 @@ function playSnare(ctx: BaseAudioContext, dst: AudioNode, when: number) {
   og.connect(dst);
   osc.start(when);
   osc.stop(when + 0.09);
-}
-
-/**
- * Pink noise — 1/f rolloff via Paul Kellet's economy filter. Flat white noise
- * reads as hiss or, gated hard enough, as a snap; brushed nylon on a coated
- * head has most of its energy low and a gentle slope above it.
- *
- * One buffer per context, since a sweep needs far more noise than a single
- * stroke consumes and regenerating it per hit is wasted work.
- */
-const pinkNoiseByContext = new WeakMap<BaseAudioContext, AudioBuffer>();
-
-function pinkNoise(ctx: BaseAudioContext): AudioBuffer {
-  const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 2), ctx.sampleRate);
-  const data = buf.getChannelData(0);
-  let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
-  for (let i = 0; i < data.length; i++) {
-    const white = Math.random() * 2 - 1;
-    b0 = 0.99886 * b0 + white * 0.0555179;
-    b1 = 0.99332 * b1 + white * 0.0750759;
-    b2 = 0.96900 * b2 + white * 0.1538520;
-    b3 = 0.86650 * b3 + white * 0.3104856;
-    b4 = 0.55000 * b4 + white * 0.5329522;
-    b5 = -0.7616 * b5 - white * 0.0168980;
-    data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
-    b6 = white * 0.115926;
-  }
-  return buf;
-}
-
-function getPinkNoise(ctx: BaseAudioContext): AudioBuffer {
-  let buf = pinkNoiseByContext.get(ctx);
-  if (!buf) {
-    buf = pinkNoise(ctx);
-    pinkNoiseByContext.set(ctx, buf);
-  }
-  return buf;
-}
-
-/**
- * Brushed snare — a sweep across the head, not a stroke onto it.
- *
- * The character is entirely in the envelope: any fast attack, however quiet,
- * reads as a slap or a snap. So there is no transient here at all. The gain
- * swells in over 60ms and the band sweeps upward across the stroke, which is
- * the brush travelling over the coating.
- */
-const BRUSH_ATTACK = 0.06;
-const BRUSH_DECAY  = 0.44;
-
-function playSnareBrush(ctx: BaseAudioContext, dst: AudioNode, when: number) {
-  const buf = getPinkNoise(ctx);
-
-  // Brushes speak before the beat: start the swell early so its peak lands on
-  // the beat instead of dragging 60ms behind it. Clamped in case we're
-  // scheduling something already due.
-  const start = Math.max(ctx.currentTime, when - BRUSH_ATTACK);
-  const peak  = start + BRUSH_ATTACK;
-
-  const src = ctx.createBufferSource();
-  src.buffer = buf;
-
-  // Below this is drum body rather than brush, and it muddies the sweep.
-  const hp = ctx.createBiquadFilter();
-  hp.type = "highpass";
-  hp.frequency.value = 1100;
-
-  // Wide and shallow — a resonant peak whistles instead of whispering.
-  const bp = ctx.createBiquadFilter();
-  bp.type = "bandpass";
-  bp.Q.value = 0.5;
-  bp.frequency.setValueAtTime(2000, start);
-  bp.frequency.linearRampToValueAtTime(4300, peak + 0.22);
-
-  // Shaves the top fizz that would otherwise read as tape hiss.
-  const lp = ctx.createBiquadFilter();
-  lp.type = "lowpass";
-  lp.frequency.value = 7500;
-
-  // Pink noise carries far less energy than white, and the three filters take
-  // more still, so this sits well above 1 to land at a peak just under the old
-  // brush — quieter than a stick, but present.
-  const g = ctx.createGain();
-  g.gain.setValueAtTime(0, start);
-  g.gain.linearRampToValueAtTime(1.1, peak);
-  g.gain.exponentialRampToValueAtTime(0.001, peak + BRUSH_DECAY);
-
-  src.connect(hp);
-  hp.connect(bp);
-  bp.connect(lp);
-  lp.connect(g);
-  g.connect(dst);
-  // A random window keeps consecutive strokes from sounding stamped out of the
-  // same sample. The buffer is long enough that a stroke never runs off the end.
-  src.start(start, Math.random() * (buf.duration - 1));
-  src.stop(peak + BRUSH_DECAY + 0.05);
-
-  // A whisper of head resonance so the sweep sits on a drum rather than in
-  // open air. Same soft envelope — an instant attack here is what snapped.
-  const body = ctx.createBufferSource();
-  body.buffer = buf;
-
-  const bodyBp = ctx.createBiquadFilter();
-  bodyBp.type = "bandpass";
-  bodyBp.frequency.value = 420;
-  bodyBp.Q.value = 0.9;
-
-  const bg = ctx.createGain();
-  bg.gain.setValueAtTime(0, start);
-  bg.gain.linearRampToValueAtTime(0.17, peak);
-  bg.gain.exponentialRampToValueAtTime(0.001, peak + 0.2);
-
-  body.connect(bodyBp);
-  bodyBp.connect(bg);
-  bg.connect(dst);
-  body.start(start, Math.random() * (buf.duration - 1));
-  body.stop(peak + 0.25);
 }
 
 function playHihat(ctx: BaseAudioContext, dst: AudioNode, when: number) {
@@ -1156,7 +1039,6 @@ export interface PlayOptions {
   claps: boolean;
   shimmer: boolean;
   kick: KickStyle;
-  snare: SnareStyle;
   accent: AccentVariation;
   swing: number;
 }
@@ -1187,10 +1069,8 @@ export function playDrumStep(
       if (lane === "kick") {
         if (opts.kick === "808") playKick808(ctx, out, t);
         else playKick(ctx, out, t);
-      } else if (lane === "snare") {
-        if (opts.snare === "brush") playSnareBrush(ctx, out, t);
-        else playSnare(ctx, out, t);
-      } else if (lane === "hihat") playHihat(ctx, out, t);
+      } else if (lane === "snare") playSnare(ctx, out, t);
+      else if (lane === "hihat") playHihat(ctx, out, t);
       else if (lane === "ohat") playOpenHat(ctx, out, t);
       else if (lane === "rim") playRim(ctx, out, t);
       else if (lane === "tom") playTom(ctx, out, t);
@@ -1253,8 +1133,8 @@ export function encodeWav(channels: Float32Array[], sr: number): Blob {
 /**
  * How long a hit can still be sounding after the step it landed on.
  *
- * The kit is quick about it: the 808 kick is the slowest at 0.7s, and a brushed
- * snare or a bell tree is done inside 1.5. The percussion layer is not, because
+ * The kit is quick about it: the 808 kick is the slowest at 0.7s, and a bell
+ * tree is done inside 1.5. The percussion layer is not, because
  * some of its parts are built on the bar rather than on the step — the riser
  * sweeps across a whole one — so how long a step can ring for depends on the
  * tempo it was played at.
@@ -1311,7 +1191,6 @@ export function scheduleDrums(
     claps: layers.claps,
     shimmer: layers.shimmer,
     kick: settings.kick,
-    snare: settings.snare,
     accent: accentByName(settings.shimmer),
     swing: settings.swing,
   };
@@ -1342,7 +1221,6 @@ export function useDrumScheduler(
   running: boolean,
   volume: number,
   kickStyle: KickStyle,
-  snareStyle: SnareStyle,
   clapsEnabled: boolean,
   shimmerEnabled: boolean,
   drumsEnabled = true,
@@ -1361,7 +1239,6 @@ export function useDrumScheduler(
   const bpmRef            = useRef(bpm);
   const volumeRef         = useRef(volume);
   const kickStyleRef      = useRef(kickStyle);
-  const snareStyleRef     = useRef(snareStyle);
   const clapsEnabledRef   = useRef(clapsEnabled);
   const shimmerEnabledRef = useRef(shimmerEnabled);
   const drumsEnabledRef   = useRef(drumsEnabled);
@@ -1374,7 +1251,6 @@ export function useDrumScheduler(
   useEffect(() => { gridRef.current = grid; }, [grid]);
   useEffect(() => { bpmRef.current = bpm; }, [bpm]);
   useEffect(() => { kickStyleRef.current = kickStyle; }, [kickStyle]);
-  useEffect(() => { snareStyleRef.current = snareStyle; }, [snareStyle]);
   useEffect(() => { clapsEnabledRef.current = clapsEnabled; }, [clapsEnabled]);
   useEffect(() => { shimmerEnabledRef.current = shimmerEnabled; }, [shimmerEnabled]);
   useEffect(() => { drumsEnabledRef.current = drumsEnabled; }, [drumsEnabled]);
@@ -1432,7 +1308,6 @@ export function useDrumScheduler(
           claps: clapsEnabledRef.current,
           shimmer: shimmerEnabledRef.current,
           kick: kickStyleRef.current,
-          snare: snareStyleRef.current,
           accent: accentRef.current,
           swing: swingRef.current,
         });
@@ -1481,7 +1356,6 @@ export function auditionTrack(lane: GridLane, settings: DrumSettings): void {
     claps: lane === "clap",
     shimmer: false,
     kick: settings.kick,
-    snare: settings.snare,
     accent: accentByName(settings.shimmer),
     swing: 0,
   });

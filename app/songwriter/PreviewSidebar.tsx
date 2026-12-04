@@ -244,9 +244,7 @@ export interface PreviewSidebarProps {
   onKitChange: (next: KitSettings) => void;
   kitPlaying: boolean;
   onKitPlayingChange: (playing: boolean) => void;
-  /** For the drone's "song key" and the WAV's file name. */
-  songKey?: string | null;
-  transpose?: number;
+  /** For the WAV's file name. */
   songTitle?: string | null;
 
   // Share
@@ -262,8 +260,8 @@ export interface PreviewSidebarProps {
  * separate editor dialog. From the top: the Start/Stop loop button and the
  * beat dots, a dropdown to pick the kit, the tempo with tap-tempo, then the
  * kit's whole editor (DrumControls): the beat as a step grid, each track's
- * sound, the groove, the voices, the layers and volume, the drone, and the
- * WAV download. Edits apply as they are made.
+ * sound, the groove, the voices, the layers and volume, and the WAV
+ * download. Edits apply as they are made.
  *
  * Below that, the app's own extra groups (Playback, Display, Share) use
  * the existing Radix-themed sidebar vocabulary rather than the reference's
@@ -357,8 +355,6 @@ export default function PreviewSidebar(props: PreviewSidebarProps) {
           onChange={onKitChange}
           bpm={bpm}
           playing={kitPlaying}
-          songKey={props.songKey}
-          transpose={props.transpose}
           songTitle={props.songTitle}
         />
 

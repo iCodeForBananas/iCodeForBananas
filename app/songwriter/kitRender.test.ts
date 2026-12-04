@@ -29,25 +29,9 @@ describe("how long the render runs past the loop", () => {
     expect(kitRenderTail(kit, 200)).toBeGreaterThan(bar(200));
   });
 
-  it("waits for whichever layer takes longest to let go", () => {
-    const slow = kitWith({
-      layers: ["drum", "drone"],
-      drone: { ...DEFAULT_KIT.drone, style: "ethereal" },
-    });
-    const quick = kitWith({
-      layers: ["drum", "drone"],
-      drone: { ...DEFAULT_KIT.drone, style: "organ" },
-    });
-    // The organ stops the instant it is asked, so the drums are what decides.
-    expect(kitRenderTail(slow, 200)).toBeGreaterThan(kitRenderTail(quick, 200));
-    expect(kitRenderTail(quick, 200)).toBe(kitRenderTail(kitWith({ layers: ["drum"] }), 200));
-  });
-
   it("stays a tail rather than becoming another chorus", () => {
-    for (const style of ["warm", "bright", "ethereal", "lush", "organ"] as const) {
-      const kit = kitWith({ layers: ["drum", "drone"], drone: { ...DEFAULT_KIT.drone, style } });
-      expect(kitRenderTail(kit, 120)).toBeLessThan(KIT_RENDER_SECONDS / 10);
-    }
+    const kit = kitWith({ layers: ["drum", "claps", "shimmer"] });
+    expect(kitRenderTail(kit, 120)).toBeLessThan(KIT_RENDER_SECONDS / 10);
   });
 });
 

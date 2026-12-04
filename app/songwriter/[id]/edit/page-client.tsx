@@ -193,7 +193,7 @@ const FEEDBACK_OPTIONS: { label: string; prompt: string }[] = [
 
 const PLACEHOLDER = `Song Title
 Key: G  Tempo: 120
-Drums: Folk Stomp, folk kick, regular snare, 80%
+Drums: Folk Stomp, folk kick, 80%
 
 Performance notes (capo, feel, strumming pattern)...
 

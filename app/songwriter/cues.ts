@@ -14,11 +14,20 @@ import { DEFAULT_BPM, parseTimeMarker } from "./timing";
 // alone so chords keep rendering as chords.
 
 /** Layers the scheduler knows how to play. Adding a sound? Add its name here. */
-export const CUE_LAYERS = ["drum", "claps", "shimmer", "drone"] as const;
+export const CUE_LAYERS = ["drum", "claps", "shimmer"] as const;
 
 export type CueLayer = (typeof CUE_LAYERS)[number];
 
 const LAYER_SET: ReadonlySet<string> = new Set(CUE_LAYERS);
+
+/**
+ * Layers that used to exist and no longer play anything. A song written while
+ * they did can still have `[drone]` or `[drum, drone]` in its text, and that
+ * bracket is still read as a cue — so it is stripped from the page and the
+ * `drum` beside it still fires — but the retired name itself is dropped, as if
+ * it had never been written.
+ */
+const RETIRED_LAYERS: ReadonlySet<string> = new Set(["drone"]);
 const MODIFIERS: ReadonlySet<string> = new Set(["fade-in", "fade-out"]);
 
 /**
@@ -33,7 +42,6 @@ export const LAYER_LABELS: Record<string, string> = {
   drum: "drums",
   claps: "claps",
   shimmer: "shimmer",
-  drone: "drone",
   sub: "sub bass",
   all: "everything",
 };
@@ -55,10 +63,12 @@ export interface CueEvent extends CueTokens {
 
 const CUE_TAG_RE_G = /\[([^\[\]]*)\]/g;
 
+const isLayerWord = (word: string) => LAYER_SET.has(word) || RETIRED_LAYERS.has(word);
+
 function isCueWord(word: string): boolean {
   if (MODIFIERS.has(word)) return true;
-  if (word.startsWith("/")) return word === "/all" || LAYER_SET.has(word.slice(1));
-  return LAYER_SET.has(word);
+  if (word.startsWith("/")) return word === "/all" || isLayerWord(word.slice(1));
+  return isLayerWord(word);
 }
 
 /** Every word inside the bracket has to be a cue word, or it isn't a cue. */
@@ -90,12 +100,18 @@ export function readCueTokens(line: string): CueTokens | null {
     for (const word of tagWords(match[1])) {
       if (word === "fade-in") fadeIn = true;
       else if (word === "fade-out") fadeOut = true;
+      else if (RETIRED_LAYERS.has(word.replace(/^\//, ""))) continue;
       else if (word.startsWith("/")) stops.push(word.slice(1));
       else starts.push(word);
     }
   }
 
   return found ? { starts, stops, fadeIn, fadeOut } : null;
+}
+
+/** Whether the line carries a cue bracket at all, even one that cues nothing. */
+export function hasCueTag(line: string): boolean {
+  return readCueTokens(line) !== null;
 }
 
 /** Drop the cue brackets from a line, leaving chords and lyrics untouched. */

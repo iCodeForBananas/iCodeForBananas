@@ -47,6 +47,7 @@ import {
 } from "../../Tempo";
 import {
   getCueTagInfo,
+  hasCueTag,
   parseCueEvents,
   stripCueMarkers,
 } from "../../cues";
@@ -393,7 +394,10 @@ const SheetContent = memo(function SheetContent({
                     ) : null;
                   const blank = line.trim() === "";
                   const cueInfo = blank ? null : getCueTagInfo(line);
-                  const displayLine = cueInfo ? stripCueMarkers(line) : line;
+                  // A bracket can be a cue and still cue nothing — a `[drone]` from
+                  // before that layer was retired — so whether to strip is asked
+                  // separately from whether there is a badge to show.
+                  const displayLine = !blank && hasCueTag(line) ? stripCueMarkers(line) : line;
                   const cueIndex = timeline?.lineCue.get(lineKey(sectionIndex, i));
                   const active = cueIndex !== undefined && cueIndex === activeCueIndex;
                   const seekable = cueIndex !== undefined && !!onSeekToLine;
@@ -606,9 +610,10 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
   const [bpm, setBpm] = useState(DEFAULT_BPM);
   // Open-ended layer state: any cue tag layer name lives here, and the cue
   // events during a timed playback are what write it. Every name the kit knows
-  // is wired — drum, claps, shimmer, drone. A cue naming something else is
-  // still tracked here and simply makes no sound, which is what a song still
-  // carrying a [sub] from before that layer was removed now does.
+  // is wired — drum, claps, shimmer. A cue naming something else is still
+  // tracked here and simply makes no sound, which is what a song still
+  // carrying a [sub] from before that layer was removed now does. A [drone]
+  // never gets this far: the cue parser drops it.
   const [activeLayers, setActiveLayers] = useState<Set<string>>(new Set());
   const [kit, setKit] = useState<KitSettings>(DEFAULT_KIT);
   /**
@@ -1220,9 +1225,9 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
   /**
    * The kit is part of how the song is played, so it rides along on the sheet's
    * metadata rather than living on this device — someone opening the sheet on
-   * stage gets the same beat, the same bass and the same voices.
+   * stage gets the same beat and the same voices.
    *
-   * Written back under the four keys it was read from, which is what keeps the
+   * Written back under the keys it was read from, which is what keeps the
    * `Drums:` line in the song text working unchanged. Debounced
    * like the tempo, because a level slider fires on every pixel of a drag.
    */
@@ -1339,8 +1344,6 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
       onKitChange={updateKit}
       kitPlaying={kitPlaying}
       onKitPlayingChange={setKitPlaying}
-      songKey={sheet?.key ?? null}
-      transpose={transposeSteps}
       songTitle={sheet?.title ?? null}
       copied={copied}
       onCopy={handleCopy}
@@ -1514,8 +1517,6 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
           layers={soundingLayers}
           bpm={bpm}
           drumVolume={localVolume}
-          songKey={sheet?.key ?? null}
-          transpose={transposeSteps}
         />
 
         {playbackOpen && videoLink && withVideo && !offline && (

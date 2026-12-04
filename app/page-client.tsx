@@ -15,7 +15,7 @@ const FEATURED: (Tool & { points: string[] })[] = [
     title: "Songwriter",
     blurb: "Write lead sheets in ChordPro, play them back with a drum machine, and share or print them in one click.",
     icon: PenLine,
-    points: ["Chords over lyrics, aligned", "Drums, drone and tap tempo", "Share, print, perform"],
+    points: ["Chords over lyrics, aligned", "Drums and tap tempo", "Share, print, perform"],
   },
   {
     href: "/recorder",
