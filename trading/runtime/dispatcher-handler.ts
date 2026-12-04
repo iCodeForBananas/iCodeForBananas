@@ -13,7 +13,7 @@
 //     (runtime/order-history.ts), for scripts/backfill-fills.ts.
 
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, GetCommand } from '@aws-sdk/lib-dynamodb';
 import { GetSecretValueCommand, SecretsManagerClient } from '@aws-sdk/client-secrets-manager';
 import { AVAILABLE_STRATEGIES } from '@/app/strategies';
 import type { AppDeploymentRow } from './app-deployments';
@@ -21,12 +21,13 @@ import { dispatch, selectRunnable, type DeploymentSource, type DispatchEvent } f
 import { backendConfigFromEnv, createBackendRpc } from './backend';
 import { createEquityReporter, REPORT_TIMEOUT_MS } from './equity-report';
 import { collectOrderHistory } from './order-history';
-import type { DeploymentState, StateStore } from './run';
+import type { DeploymentState } from './run';
+import { createBackendStateStore } from './state-store';
 import { createTradierClient, type TradierCreds } from './tradier';
 
-const TABLE_NAME = process.env.TABLE_NAME;
+const LEGACY_STATE_TABLE = process.env.LEGACY_STATE_TABLE;
 const SECRET_ID = process.env.SECRET_ID;
-if (!TABLE_NAME || !SECRET_ID) throw new Error('TABLE_NAME and SECRET_ID must be set');
+if (!LEGACY_STATE_TABLE || !SECRET_ID) throw new Error('LEGACY_STATE_TABLE and SECRET_ID must be set');
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}), {
   marshallOptions: { removeUndefinedValues: true, convertClassInstanceToMap: false },
@@ -65,22 +66,16 @@ const source: DeploymentSource = {
   },
 };
 
-const store: StateStore = {
-  async load(pk) {
-    const r = await ddb.send(new GetCommand({ TableName: TABLE_NAME, Key: { pk }, ConsistentRead: true }));
-    return (r.Item as Partial<DeploymentState> | undefined) ?? null;
-  },
-  async save(state, barTime) {
-    await ddb.send(
-      new PutCommand({
-        TableName: TABLE_NAME,
-        Item: { ...state, lastProcessedBarTime: barTime, updatedAt: new Date().toISOString() },
-        ConditionExpression: 'attribute_not_exists(pk) OR attribute_not_exists(lastProcessedBarTime) OR lastProcessedBarTime < :t',
-        ExpressionAttributeValues: { ':t': barTime },
-      }),
-    );
-  },
-};
+// State lives in Postgres (runtime/state-store.ts). A deployment without a row
+// there yet is read once from the DynamoDB table it used to live in.
+const store = createBackendStateStore(rpc, async (pk) => {
+  const r = await ddb.send(new GetCommand({ TableName: LEGACY_STATE_TABLE, Key: { pk }, ConsistentRead: true }));
+  if (!r.Item) return null;
+  // updatedAt was the table's own stamp, not part of the state.
+  const state = { ...r.Item };
+  delete state.updatedAt;
+  return state as Partial<DeploymentState>;
+});
 
 export const handler = async (event?: DispatchEvent & { orderHistory?: boolean; listDeployments?: boolean }) => {
   if (event?.orderHistory === true) return collectOrderHistory(tradier);

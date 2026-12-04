@@ -1,6 +1,8 @@
 // The whole paper-trading system: one Lambda, tradier-dispatcher, that runs
 // every strategy deployed from the backtester (runtime/dispatch.ts), with its
-// state table, log group, schedule and errors alarm. The Tradier secret is
+// log group, schedule and errors alarm. Its state is in the site's Postgres
+// (runtime/state-store.ts); the DynamoDB table it used to keep it in stays,
+// read-only, for deployments that haven't saved there yet. The Tradier secret is
 // referenced, not owned.
 
 import * as path from 'node:path';
@@ -95,7 +97,7 @@ export class TradingStack extends Stack {
       maxEventAge: Duration.seconds(120),
       logGroup,
       environment: {
-        TABLE_NAME: table.tableName,
+        LEGACY_STATE_TABLE: table.tableName,
         SECRET_ID: secret.secretName,
         ...backendEnv,
         NODE_OPTIONS: '--enable-source-maps',
@@ -109,7 +111,7 @@ export class TradingStack extends Stack {
         mainFields: ['module', 'main'],
       },
     });
-    fn.addToRolePolicy(new iam.PolicyStatement({ actions: ['dynamodb:GetItem', 'dynamodb:PutItem'], resources: [table.tableArn] }));
+    fn.addToRolePolicy(new iam.PolicyStatement({ actions: ['dynamodb:GetItem'], resources: [table.tableArn] }));
     secret.grantRead(fn);
     fn.addToRolePolicy(backendAccess);
     fn.grantInvoke(schedulerRole);

@@ -49,7 +49,15 @@ to its row (`last_run_at`, `last_action`, `last_reason`, `last_error`).
 - The id comes from the settings,
   `<strategy>-<symbol>-<interval>-<param values>-<ls|l>`, so deploying the same
   settings again resumes that deployment and its state.
-- State lives in `tradier-trading-app-state`, one row per deployment id.
+- State lives in the site's Postgres, `public.trading_deployment_state`, one
+  row per deployment id
+  ([`migrations/20261204000000_trading_deployment_state.sql`](../migrations/20261204000000_trading_deployment_state.sql)),
+  read and written through `load_trading_state` and `save_trading_state`
+  ([`runtime/state-store.ts`](runtime/state-store.ts)). A save for a bar
+  already written, or an earlier one, is refused. It used to live in the
+  DynamoDB table `tradier-trading-app-state`: a deployment with no row in
+  Postgres yet is read from there once, and saves to Postgres from then on.
+  The table stays, read-only.
 - Only trading operators (`public.trading_operators`) can see or write rows.
 - Pausing or removing never touches Tradier: flatten an open position there.
 
@@ -183,7 +191,7 @@ drawdown inside a trade.
 | Dry-run every deployment | `npm run dry-run -- --latest` (or pass deployment ids) |
 | Backfill missed fills | `npm run backfill-fills`, then apply its `fills.sql` |
 | Pause everything | `aws scheduler update-schedule` the `tradier-dispatcher` schedule with `--state DISABLED`, or pause each one at `/strategy-deployments` |
-| Tear down | flatten positions in Tradier, then `npx cdk destroy`. The state table is retained; delete it by hand if you mean to. |
+| Tear down | flatten positions in Tradier, then `npx cdk destroy`. The old DynamoDB state table is retained; delete it by hand once every deployment has saved to Postgres. |
 
 The Tradier secret (`TRADIER_SECRET_NAME` in `settings.ts`, JSON
 `{"accessToken": "...", "accountId": "VA..."}`) lives outside the stack, so
