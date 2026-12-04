@@ -27,7 +27,8 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/lead-sheet-editor", destination: "/songwriter", permanent: true },
-      { source: "/lead-sheet-editor/:path*", destination: "/songwriter/:path*", permanent: true },
+      // Deeper paths: app/lead-sheet-editor/[...path]/route.ts. Amplify does
+      // not fill in :params in a destination here.
       // Chord Explorer's panels became the separate Guitar tools.
       { source: "/chord-explorer", destination: "/chord-finder", permanent: true },
       // Guitar settings now sit at the top of every Guitar tool.
@@ -36,7 +37,7 @@ const nextConfig: NextConfig = {
       { source: "/fretboard-quiz", destination: "/scale-tool", permanent: true },
       // The guitar tools moved from /guitar/<tool> to /<tool>.
       { source: "/guitar", destination: "/", permanent: true },
-      { source: "/guitar/:tool*", destination: "/:tool*", permanent: true },
+      // /guitar/<tool>: app/guitar/[...tool]/route.ts, for the same reason.
       // Trading Equity became the Trading Leaderboard.
       { source: "/trading-equity", destination: "/trading-leaderboard", permanent: true },
       // Old email links landed here; the backend's links open the page itself.
