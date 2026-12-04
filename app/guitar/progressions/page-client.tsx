@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FilePlus, Play } from "lucide-react";
+import { FilePlus, Play, Plus, X } from "lucide-react";
 import { Select } from "@radix-ui/themes";
 import {
   keyModeForChordType,
@@ -30,6 +30,7 @@ import {
   type GenreId,
   type SortOrder,
 } from "@/app/lib/progressionBrowse";
+import { nextChordSuggestions } from "@/app/lib/nextChords";
 import {
   TYPE_GROUPS,
   formatChordLabel,
@@ -114,6 +115,7 @@ function ProgressionChordCard({
   tuning,
   onTypeChange,
   onPositionChange,
+  onRemove,
 }: {
   roman: string;
   note: string;
@@ -131,13 +133,26 @@ function ProgressionChordCard({
   tuning: GuitarTuning;
   onTypeChange: (type: string) => void;
   onPositionChange: (voicing: NeckVoicing) => void;
+  /** Set on a chord added from the suggestions: takes it back off. */
+  onRemove?: () => void;
 }) {
   const shape = selected?.shape ?? null;
   const label = isPower ? powerChordLabel(note) : formatChordLabel(note, type);
   const allVoicings = [...voicings, ...powerVoicings];
 
   return (
-    <Bento className="flex flex-col items-center gap-2">
+    <Bento className={`relative flex flex-col items-center gap-2 ${onRemove ? "ring-1 ring-primary-solid/50" : ""}`}>
+      {onRemove && (
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label={`Remove added ${roman}`}
+          title="Remove this added chord"
+          className="absolute right-1.5 top-1.5 rounded-md p-1 text-ink-muted hover:bg-surface-overlay hover:text-ink-primary pointer-coarse:p-2"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      )}
       <span
         className="text-xs font-semibold tracking-wider text-ink-muted"
         title="Scale degree of this chord within the key — case shows major/minor (e.g. vi vs VI), ° shows diminished"
@@ -324,18 +339,33 @@ export default function ProgressionsTool() {
 
   // Per-chord type and position, scoped to the progression they were made on,
   // so picking another progression starts fresh without a reset effect.
-  const [custom, setCustom] = useState<{ progression: string; byIndex: Record<number, ChordPick> }>({
+  // Chords added from the suggestions ride along in the same scope.
+  const [custom, setCustom] = useState<{ progression: string; byIndex: Record<number, ChordPick>; added: string[] }>({
     progression: selectedProgressionName,
     byIndex: {},
+    added: [],
   });
-  const picks = useMemo<Record<number, ChordPick>>(
-    () => (custom.progression === selectedProgressionName ? custom.byIndex : {}),
-    [custom, selectedProgressionName]
+  const own = custom.progression === selectedProgressionName;
+  const picks = useMemo<Record<number, ChordPick>>(() => (own ? custom.byIndex : {}), [own, custom]);
+  const added = useMemo<string[]>(() => (own ? custom.added : []), [own, custom]);
+  const baseLength = selectedProgressionDef.pattern.split("–").length;
+  // The progression as it is being played: the catalog's chords, then any added.
+  const pattern = useMemo(
+    () => [selectedProgressionDef.pattern, ...added].join("–"),
+    [selectedProgressionDef, added]
   );
+  const suggestions = useMemo(() => nextChordSuggestions(pattern, PROGRESSIONS), [pattern]);
+  const addChord = (roman: string) =>
+    setCustom({ progression: selectedProgressionName, byIndex: picks, added: [...added, roman] });
+  const removeLastAdded = () => {
+    const { [baseLength + added.length - 1]: _dropped, ...rest } = picks;
+    void _dropped;
+    setCustom({ progression: selectedProgressionName, byIndex: rest, added: added.slice(0, -1) });
+  };
 
   const chords = useMemo(
     () =>
-      parseRomanPattern(selectedProgressionDef.pattern).map((c, i) => {
+      parseRomanPattern(pattern).map((c, i) => {
         const note = noteAtDegree(selectedNote, c.degree, useFlats);
         const pick = picks[i] ?? {};
         // Until a card says otherwise, the Chord Type setting fitted to the key:
@@ -361,11 +391,11 @@ export default function ProgressionsTool() {
           typeOptions: typeOptionsFor(c.quality),
         };
       }),
-    [selectedProgressionDef, selectedNote, useFlats, chordType, tuning, defaultFret, picks]
+    [pattern, selectedNote, useFlats, chordType, tuning, defaultFret, picks]
   );
 
   const setPick = (index: number, pick: ChordPick) =>
-    setCustom({ progression: selectedProgressionName, byIndex: { ...picks, [index]: pick } });
+    setCustom({ progression: selectedProgressionName, byIndex: { ...picks, [index]: pick }, added });
 
   // A new type keeps the hand where it was: the old shape's fret becomes the
   // target, and the new type's nearest shape is shown.
@@ -380,7 +410,7 @@ export default function ProgressionsTool() {
   const changePosition = (index: number, v: NeckVoicing) =>
     setPick(index, { type: chords[index].type, voicingId: v.id, fret: v.startFret });
 
-  const hasPicks = Object.keys(picks).length > 0;
+  const hasPicks = Object.keys(picks).length > 0 || added.length > 0;
 
   // Play mode steps through the list as it is showing, in the same order.
   const [playing, setPlaying] = useState(false);
@@ -407,7 +437,7 @@ export default function ProgressionsTool() {
       user.id,
       songFromProgression({
         name: selectedProgressionDef.name,
-        pattern: selectedProgressionDef.pattern,
+        pattern,
         rootNote: selectedNote,
         minor: keyMode === "minor",
         chords: chords.map((c) => ({ note: c.note, type: c.type, power: c.isPower })),
@@ -632,7 +662,7 @@ export default function ProgressionsTool() {
               className="text-xs font-mono text-ink-muted"
               title="The Roman numeral pattern — each numeral represents a scale degree relative to the selected root note"
             >
-              {selectedProgressionDef.pattern}
+              {pattern}
             </p>
           </div>
 
@@ -665,7 +695,7 @@ export default function ProgressionsTool() {
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={() => setCustom({ progression: selectedProgressionName, byIndex: {} })}
+                onClick={() => setCustom({ progression: selectedProgressionName, byIndex: {}, added: [] })}
               >
                 Reset chords
               </Button>
@@ -673,24 +703,77 @@ export default function ProgressionsTool() {
           </div>
         </div>
 
-        <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))" }}>
-          {chords.map((c, i) => (
-            <ProgressionChordCard
-              key={i}
-              roman={c.roman}
-              note={c.note}
-              type={c.type}
-              typeOptions={c.typeOptions}
-              voicings={c.voicings}
-              powerVoicings={c.powerVoicings}
-              selected={c.selected}
-              isPower={c.isPower}
-              useFlats={useFlats}
-              tuning={tuning}
-              onTypeChange={(t) => changeType(i, t)}
-              onPositionChange={(v) => changePosition(i, v)}
-            />
-          ))}
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+          <div
+            className="grid min-w-0 flex-1 gap-4"
+            style={{ gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))" }}
+          >
+            {chords.map((c, i) => (
+              <ProgressionChordCard
+                key={i}
+                roman={c.roman}
+                note={c.note}
+                type={c.type}
+                typeOptions={c.typeOptions}
+                voicings={c.voicings}
+                powerVoicings={c.powerVoicings}
+                selected={c.selected}
+                isPower={c.isPower}
+                useFlats={useFlats}
+                tuning={tuning}
+                onTypeChange={(t) => changeType(i, t)}
+                onPositionChange={(v) => changePosition(i, v)}
+                onRemove={i === chords.length - 1 && added.length > 0 ? removeLastAdded : undefined}
+              />
+            ))}
+          </div>
+
+          {/* What could come next: tap one to add it to the end. Ranked by
+              what follows this chord across the catalog (see nextChords.ts). */}
+          <aside
+            className="flex shrink-0 flex-col gap-2 rounded-lg border border-line-subtle p-3 lg:w-64"
+            aria-label="Chords that could come next"
+          >
+            <div>
+              <p className="text-sm font-semibold text-ink-primary">What could come next</p>
+              <p className="text-xs text-ink-muted">
+                After {chords[chords.length - 1].roman}, in the catalog&apos;s {keyMode}-key progressions. Tap to add.
+              </p>
+            </div>
+            <ul className="flex flex-col gap-1">
+              {suggestions.map((n) => {
+                const c = parseRomanPattern([pattern, n.roman].join("–")).at(-1)!;
+                const note = noteAtDegree(selectedNote, c.degree, useFlats);
+                const label = formatChordLabel(note, progressionChordType(c.quality, chordType));
+                const pct = n.share >= 0.01 ? `${Math.round(n.share * 100)}%` : n.count > 0 ? "<1%" : "";
+                return (
+                  <li key={n.roman}>
+                    <button
+                      type="button"
+                      onClick={() => addChord(n.roman)}
+                      className="group flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-surface-overlay pointer-coarse:py-2.5"
+                      title={pct ? `Follows ${chords[chords.length - 1].roman} in ${pct} of the catalog's ${keyMode}-key progressions` : undefined}
+                    >
+                      <span className="w-10 shrink-0 font-mono text-xs text-ink-muted">{n.roman}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-medium text-ink-primary">{label}</span>
+                        <span className="block text-[11px] text-ink-muted">{n.role}</span>
+                      </span>
+                      {pct && (
+                        <span className="flex w-14 shrink-0 flex-col items-end gap-0.5">
+                          <span className="text-[11px] tabular-nums text-ink-muted">{pct}</span>
+                          <span className="h-1 w-full overflow-hidden rounded-full bg-line-subtle">
+                            <span className="block h-full bg-primary-solid" style={{ width: `${Math.max(4, n.share * 100)}%` }} />
+                          </span>
+                        </span>
+                      )}
+                      <Plus className="h-4 w-4 shrink-0 text-ink-muted group-hover:text-ink-primary" aria-hidden />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </aside>
         </div>
       </div>
     </div>
@@ -710,7 +793,7 @@ export default function ProgressionsTool() {
       {playing && (
         <PlayMode
           name={selectedProgressionDef.name}
-          pattern={selectedProgressionDef.pattern}
+          pattern={pattern}
           keyLabel={`${selectedNote} ${keyMode}`}
           position={playIndex >= 0 ? `${playIndex + 1} of ${ordered.length}` : ""}
           chords={chords.map((c) => ({
