@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Callout, Select, Switch, Text, TextField } from "@radix-ui/themes";
 import Link from "next/link";
-import { Download, Mic, Minus, Pencil, Plus, Trash2 } from "lucide-react";
+import { Download, Loader2, Mic, Minus, Pencil, Play, Plus, Sparkles, Square, Trash2 } from "lucide-react";
 import BentoPageLayout from "@/app/components/BentoPageLayout";
 import { Bento } from "@/app/components/ui/bento";
 import { Button } from "@/app/components/ui/button";
@@ -13,6 +13,7 @@ import { BIT_DEPTHS, type BitDepth, concatChunks, encodeWav, formatDuration, met
 import { deleteTake, listTakes, saveTake, takeFileExtension, type Take, type TakeFile } from "./takesStore";
 import { LyricsPanel, SongBar, useRecordingSong } from "./SongPanel";
 import { startClick } from "./clickTrack";
+import { DEFAULT_FX, PRESET_OPTIONS, cleanFx, isDry, type FxSettings } from "./effects";
 import { MAX_BPM, MIN_BPM, clampBpm } from "@/app/songwriter/Tempo";
 
 /**
@@ -30,6 +31,17 @@ import { MAX_BPM, MIN_BPM, clampBpm } from "@/app/songwriter/Tempo";
  */
 
 const SETTINGS_KEY = "recorder-settings";
+const FX_KEY = "recorder-fx";
+
+function loadFx(): FxSettings {
+  try {
+    const raw = localStorage.getItem(FX_KEY);
+    if (raw) return cleanFx(JSON.parse(raw));
+  } catch {
+    // Bad JSON or no storage: no effects.
+  }
+  return DEFAULT_FX;
+}
 const BLOCK = 2048;
 const FLOOR_DB = -60;
 const TICKS = [-48, -36, -24, -12, -6, -3, 0];
@@ -149,6 +161,16 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
   const [elapsed, setElapsed] = useState(0);
   const [clipped, setClipped] = useState<[boolean, boolean]>([false, false]);
   const [takes, setTakes] = useState<Take[]>([]);
+  const [fx, setFx] = useState<FxSettings>(DEFAULT_FX);
+  const updateFx = (patch: Partial<FxSettings>) => {
+    const next = { ...fx, ...patch };
+    setFx(next);
+    try {
+      localStorage.setItem(FX_KEY, JSON.stringify(next));
+    } catch {
+      // Storage full or blocked: the choice lasts until reload.
+    }
+  };
 
   const graph = useRef<Graph | null>(null);
   const chunks = useRef<[Float32Array[], Float32Array[]]>([[], []]);
@@ -171,6 +193,7 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage isn't there during the server render
     setSettings(loadSettings());
+    setFx(loadFx());
     settingsLoaded.current = true;
     listTakes().then(setTakes, () => {});
   }, []);
@@ -645,6 +668,38 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
 
         </div>
 
+        <div className={songId ? "order-6 lg:order-none" : "lg:col-start-1"}>
+        <Bento title='Effects'>
+          <div className='flex flex-col gap-3' data-testid='effects'>
+            {([1, 2] as const).map((input) => {
+              const key = input === 1 ? "input1" : "input2";
+              return (
+                <div key={input} className='flex items-center gap-3'>
+                  <Text size='2' className='w-16 shrink-0'>
+                    Input {input}
+                  </Text>
+                  <Select.Root value={fx[key] || "none"} onValueChange={(v) => updateFx({ [key]: v === "none" ? "" : v })}>
+                    <Select.Trigger aria-label={`Input ${input} effects`} className='flex-1 min-w-0' />
+                    <Select.Content position='popper'>
+                      <Select.Item value='none'>None (dry)</Select.Item>
+                      {PRESET_OPTIONS.map((p) => (
+                        <Select.Item key={p.key} value={p.key}>
+                          {p.label}
+                        </Select.Item>
+                      ))}
+                    </Select.Content>
+                  </Select.Root>
+                </div>
+              );
+            })}
+            <Text size='2' className='text-ink-muted'>
+              Takes record dry. Pick a chain for what&apos;s on each input (your guitar, your voice), then use Play with effects or Download mix on a take.
+              These are the same presets as the desktop Recorder&apos;s editor.
+            </Text>
+          </div>
+        </Bento>
+        </div>
+
         <div className={songId ? "order-1 lg:order-none" : "lg:col-start-1"}>
         <Bento title='Record'>
           <div className='flex flex-col items-center gap-4 py-2'>
@@ -781,7 +836,7 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
           ) : (
             <ul className='flex flex-col divide-y divide-line-subtle'>
               {takes.map((take) => (
-                <TakeRow key={take.id} take={take} onRename={(name) => renameTake(take.id, name)} onDelete={() => removeTake(take)} />
+                <TakeRow key={take.id} take={take} fx={fx} onRename={(name) => renameTake(take.id, name)} onDelete={() => removeTake(take)} />
               ))}
             </ul>
           )}
@@ -812,7 +867,7 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
   );
 }
 
-function TakeRow({ take, onRename, onDelete }: { take: Take; onRename: (name: string) => void; onDelete: () => void }) {
+function TakeRow({ take, fx, onRename, onDelete }: { take: Take; fx: FxSettings; onRename: (name: string) => void; onDelete: () => void }) {
   const [name, setName] = useState(take.name);
   const [urls, setUrls] = useState<string[]>([]);
 
@@ -869,6 +924,74 @@ function TakeRow({ take, onRename, onDelete }: { take: Take; onRename: (name: st
           </Button>
         </div>
       ))}
+      {!isDry(fx) && <TakeFx take={take} fx={fx} />}
     </li>
+  );
+}
+
+/** Play a take through the chosen presets, or download it mixed with them. */
+function TakeFx({ take, fx }: { take: Take; fx: FxSettings }) {
+  const [playing, setPlaying] = useState<"loading" | "playing" | null>(null);
+  const [rendering, setRendering] = useState(false);
+  const [fxError, setFxError] = useState<string | null>(null);
+  const playback = useRef<{ stop: () => void } | null>(null);
+  useEffect(() => () => playback.current?.stop(), []);
+
+  const togglePlay = async () => {
+    if (playback.current) {
+      playback.current.stop();
+      return;
+    }
+    setFxError(null);
+    setPlaying("loading");
+    try {
+      const { playWithEffects } = await import("./effectsGraph");
+      const p = await playWithEffects(take, fx);
+      playback.current = p;
+      setPlaying("playing");
+      await p.ended;
+    } catch {
+      setFxError("Couldn't play this take with effects.");
+    } finally {
+      playback.current = null;
+      setPlaying(null);
+    }
+  };
+
+  const downloadMix = async () => {
+    setFxError(null);
+    setRendering(true);
+    try {
+      const { renderWithEffects } = await import("./effectsGraph");
+      const blob = await renderWithEffects(take, fx);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${safeFileName(take.name)} - Mix.wav`;
+      a.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch {
+      setFxError("Couldn't render the mix.");
+    } finally {
+      setRendering(false);
+    }
+  };
+
+  return (
+    <div className='flex flex-wrap items-center gap-2' data-testid='take-fx'>
+      <Sparkles size={16} className='text-ink-muted' aria-hidden />
+      <Button variant='secondary' onClick={() => void togglePlay()} disabled={playing === "loading"}>
+        {playing === "loading" ? <Loader2 size={16} className='animate-spin' /> : playing ? <Square size={16} /> : <Play size={16} />}
+        {playing === "playing" ? "Stop" : "Play with effects"}
+      </Button>
+      <Button variant='secondary' onClick={() => void downloadMix()} disabled={rendering}>
+        {rendering ? <Loader2 size={16} className='animate-spin' /> : <Download size={16} />} Download mix
+      </Button>
+      {fxError && (
+        <Text size='2' className='text-danger'>
+          {fxError}
+        </Text>
+      )}
+    </div>
   );
 }
