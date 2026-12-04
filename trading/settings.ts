@@ -7,7 +7,7 @@
  * Created outside the stack, so redeploying or destroying the stack never
  * touches the credentials.
  */
-export const TRADIER_SECRET_NAME = 'tradier-paper-ibs-mean-reversion-qqq/tradier-sandbox';
+export const TRADIER_SECRET_NAME = 'tradier-trading/equity-reporter';
 
 /**
  * The Amplify app (amplify.jsonc) whose backend the Lambdas read deployments
