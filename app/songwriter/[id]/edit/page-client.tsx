@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo, useRef, use } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/backend/client";
 import { useAuth } from "@/app/hooks/useAuth";
-import { Save, Replace, X, Sparkles, Play, Timer, TimerOff, Clock, HelpCircle, ChevronDown } from "lucide-react";
+import { Save, Replace, X, Sparkles, Timer, TimerOff, Clock, HelpCircle, ChevronDown } from "lucide-react";
 import { DropdownMenu, Select, Text, TextField } from "@radix-ui/themes";
 import { Button } from "@/app/components/ui/button";
 import TopBar from "../../TopBar";
@@ -648,12 +648,6 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
     goTo(router, "/songwriter");
   }
 
-  // Play always runs against the saved sheet, so timings typed a second ago count.
-  async function handlePlay() {
-    if (dirty) await saveSheet();
-    goTo(router, `/songwriter/${id}/preview?play=1`);
-  }
-
   if (authLoading || loading) {
     return (
       <div className="flex flex-col flex-1 min-h-0">
@@ -775,9 +769,6 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
                   </DropdownMenu.Item>
                   <DropdownMenu.Item disabled={!hasTiming} onSelect={handleClearTimings}>
                     <TimerOff className="w-4 h-4" /> Clear Times
-                  </DropdownMenu.Item>
-                  <DropdownMenu.Item disabled={!hasTiming} onSelect={handlePlay}>
-                    <Play className="w-4 h-4" /> Play
                   </DropdownMenu.Item>
                   <DropdownMenu.Item onSelect={() => setHistoryOpen(true)}>
                     <Clock className="w-4 h-4" /> History
