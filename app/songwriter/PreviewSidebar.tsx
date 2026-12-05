@@ -4,15 +4,11 @@ import { useRef } from "react";
 import {
   ArrowDown,
   ArrowUp,
-  Check,
-  Copy,
-  Link2,
   Maximize2,
   Minimize2,
   Minus,
   Play,
   Plus,
-  Printer,
   Square,
 } from "lucide-react";
 import { Text } from "@radix-ui/themes";
@@ -168,12 +164,6 @@ export interface PreviewSidebarProps {
   /** For the WAV's file name. */
   songTitle?: string | null;
 
-  // Share
-  copied: boolean;
-  onCopy: () => void;
-  shared: boolean;
-  onShare: () => void;
-  onPrint: () => void;
 }
 
 /**
@@ -184,7 +174,7 @@ export interface PreviewSidebarProps {
  * sound, the groove, the voices, the layers and volume, and the WAV
  * download. Edits apply as they are made.
  *
- * Below that, the app's own extra groups (Display, Share) use
+ * Below that, the app's own extra groups (Song, Display) use
  * the existing Radix-themed sidebar vocabulary rather than the reference's
  * raw classes, since they're additions the reference has no version of at
  * all, not a reference behavior being reinterpreted.
@@ -317,26 +307,6 @@ export default function PreviewSidebar(props: PreviewSidebarProps) {
             <ColumnCountControl count={props.columnCount} onChange={props.onColumnCountChange} />
             <ColumnWidthControl width={props.columnWidthVw} onChange={props.onColumnWidthVwChange} />
             <TransposeControl steps={props.transposeSteps} onChange={props.onTransposeStepsChange} />
-          </ExtraSection>
-
-          <ExtraSection title='Share'>
-            <RowButton
-              onClick={props.onCopy}
-              variant={props.copied ? "secondary" : "ghost"}
-            >
-              {props.copied ? <Check className='w-4 h-4' /> : <Copy className='w-4 h-4' />}
-              {props.copied ? "Copied!" : "Copy Text"}
-            </RowButton>
-            <RowButton
-              onClick={props.onShare}
-              variant={props.shared ? "secondary" : "ghost"}
-            >
-              {props.shared ? <Check className='w-4 h-4' /> : <Link2 className='w-4 h-4' />}
-              {props.shared ? "Link Copied!" : "Share"}
-            </RowButton>
-            <RowButton onClick={props.onPrint} title='Opens the print dialog: choose "Save as PDF" for a lead sheet with chord diagrams'>
-              <Printer className='w-4 h-4' /> Export PDF / Print
-            </RowButton>
           </ExtraSection>
         </div>
       </aside>

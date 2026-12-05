@@ -55,6 +55,7 @@ import { DEFAULT_KIT, kitFromMetadata, kitToMetadata, type KitSettings } from ".
 import { KitPlayer } from "../../KitPlayer";
 import styles from "../../songwriter.module.css";
 import TopBar from "../../TopBar";
+import ShareMenu from "../../ShareMenu";
 import { useAutoFit } from "../../useAutoFit";
 import { readPanelOpen, writePanelOpen } from "../../panelStorage";
 import { track } from "@/app/lib/analytics";
@@ -525,8 +526,6 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
   const [offline, setOffline] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [fontScale, setFontScale] = useState(() => loadFontScale(id));
-  const [copied, setCopied] = useState(false);
-  const [shared, setShared] = useState(false);
   const [columnCount, setColumnCount] = useState(() => loadColumnCount(id));
   const [columnWidthVw, setColumnWidthVw] = useState(() => loadColumnWidthVw(id));
   const [transposeSteps, setTransposeSteps] = useState(0);
@@ -1154,29 +1153,26 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
     if (params.get("mode") === "lines") setEditMode(true);
   }, [id]);
 
-  const handleCopy = async () => {
+  const handleCopyText = async () => {
     if (!sheet) return;
     await navigator.clipboard.writeText(getPlainText(sheet));
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleShare = async () => {
+  const isPrivate = (sheet?.visibility ?? "private") === "private";
+
+  /** The share link was copied, by the button or out of the field. */
+  const handleLinkCopied = async () => {
+    track("share", { method: "link", content_type: "song", item_id: id });
     // A private song's share link opens for nobody, so sharing it is what
     // makes it unlisted.
-    if (sheet && (sheet.visibility ?? "private") === "private") {
-      try {
-        await createClient()!.from("lead_sheets").update({ visibility: "unlisted" }).eq("id", id);
-        setSheet((prev) => (prev ? { ...prev, visibility: "unlisted" } : prev));
-      } catch {
-        // Offline or not the owner — the link is copied anyway; the picker on
-        // the library page is where visibility ultimately gets fixed up.
-      }
+    if (!isPrivate) return;
+    try {
+      await createClient()!.from("lead_sheets").update({ visibility: "unlisted" }).eq("id", id);
+      setSheet((prev) => (prev ? { ...prev, visibility: "unlisted" } : prev));
+    } catch {
+      // Offline or not the owner — the link is copied anyway; the picker on
+      // the library page is where visibility ultimately gets fixed up.
     }
-    await navigator.clipboard.writeText(`${window.location.origin}/songwriter/share/${id}`);
-    track("share", { method: "link", content_type: "song", item_id: id });
-    setShared(true);
-    setTimeout(() => setShared(false), 2000);
   };
 
   const updateFontScale = (next: number) => {
@@ -1334,11 +1330,6 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
       kitPlaying={kitPlaying}
       onKitPlayingChange={setKitPlaying}
       songTitle={sheet?.title ?? null}
-      copied={copied}
-      onCopy={handleCopy}
-      shared={shared}
-      onShare={handleShare}
-      onPrint={() => printSong(sheet.title)}
     />
   );
 
@@ -1347,6 +1338,7 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
   // bit of chrome but the sheet (both panels are still one tap away there
   // via the rail this component no longer has — fullscreen keeps its own
   // minimal exit affordance below).
+  const shareUrl = `${typeof window === "undefined" ? "" : window.location.origin}/songwriter/share/${id}`;
   const topBar = (
     <TopBar
       mode={editMode ? "lines" : "play"}
@@ -1391,6 +1383,15 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
       drumsPlaying={kitPlaying}
       onBackToSongs={() => goTo(router, "/songwriter")}
       recordHref={`/recorder?song=${id}`}
+      share={
+        <ShareMenu
+          url={shareUrl}
+          isPrivate={isPrivate}
+          onLinkCopied={() => void handleLinkCopied()}
+          onCopyText={handleCopyText}
+          onPrint={() => printSong(sheet.title)}
+        />
+      }
     />
   );
 

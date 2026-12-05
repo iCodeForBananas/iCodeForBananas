@@ -31,6 +31,7 @@ export default function TopBar({
   drumsPlaying,
   onBackToSongs,
   recordHref,
+  share,
 }: {
   /** Left out where the page shows the title itself (the song view's sheet bar). */
   title?: string;
@@ -52,6 +53,8 @@ export default function TopBar({
   onBackToSongs?: () => void;
   /** Opens the Recorder with this song's lyrics beside it. */
   recordHref?: string;
+  /** The Share button and its menu, preview page only. */
+  share?: React.ReactNode;
 }) {
   return (
     <header className={styles.topbar}>
@@ -94,6 +97,8 @@ export default function TopBar({
       <div className={styles.spacer} />
 
       {rightSlot}
+
+      {share}
 
       {recordHref && (
         <Button asChild variant='secondary' size='lg'>

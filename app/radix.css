@@ -4334,6 +4334,127 @@
 .rt-Link:where(:has(.rt-Code:not(.rt-variant-ghost):only-child)) {
     text-decoration-color: transparent;
 }
+.rt-PopoverContent {
+    background-color: var(--color-panel-solid);
+    box-shadow: var(--shadow-5);
+    min-width: var(--radix-popover-trigger-width);
+    outline: 0;
+    overflow: auto;
+    position: relative;
+    --inset-padding-top: var(--popover-content-padding);
+    --inset-padding-right: var(--popover-content-padding);
+    --inset-padding-bottom: var(--popover-content-padding);
+    --inset-padding-left: var(--popover-content-padding);
+    padding: var(--popover-content-padding);
+    box-sizing: border-box;
+    transform-origin: var(--radix-popover-content-transform-origin);
+}
+.rt-PopoverContent:where(.rt-r-size-1) {
+    --popover-content-padding: var(--space-3);
+    border-radius: var(--radius-4);
+}
+.rt-PopoverContent:where(.rt-r-size-2) {
+    --popover-content-padding: var(--space-4);
+    border-radius: var(--radius-4);
+}
+.rt-PopoverContent:where(.rt-r-size-3) {
+    --popover-content-padding: var(--space-5);
+    border-radius: var(--radius-5);
+}
+.rt-PopoverContent:where(.rt-r-size-4) {
+    --popover-content-padding: var(--space-6);
+    border-radius: var(--radius-5);
+}
+@media (min-width: 520px) {
+    .rt-PopoverContent:where(.xs\:rt-r-size-1) {
+        --popover-content-padding: var(--space-3);
+        border-radius: var(--radius-4);
+    }
+    .rt-PopoverContent:where(.xs\:rt-r-size-2) {
+        --popover-content-padding: var(--space-4);
+        border-radius: var(--radius-4);
+    }
+    .rt-PopoverContent:where(.xs\:rt-r-size-3) {
+        --popover-content-padding: var(--space-5);
+        border-radius: var(--radius-5);
+    }
+    .rt-PopoverContent:where(.xs\:rt-r-size-4) {
+        --popover-content-padding: var(--space-6);
+        border-radius: var(--radius-5);
+    }
+}
+@media (min-width: 768px) {
+    .rt-PopoverContent:where(.sm\:rt-r-size-1) {
+        --popover-content-padding: var(--space-3);
+        border-radius: var(--radius-4);
+    }
+    .rt-PopoverContent:where(.sm\:rt-r-size-2) {
+        --popover-content-padding: var(--space-4);
+        border-radius: var(--radius-4);
+    }
+    .rt-PopoverContent:where(.sm\:rt-r-size-3) {
+        --popover-content-padding: var(--space-5);
+        border-radius: var(--radius-5);
+    }
+    .rt-PopoverContent:where(.sm\:rt-r-size-4) {
+        --popover-content-padding: var(--space-6);
+        border-radius: var(--radius-5);
+    }
+}
+@media (min-width: 1024px) {
+    .rt-PopoverContent:where(.md\:rt-r-size-1) {
+        --popover-content-padding: var(--space-3);
+        border-radius: var(--radius-4);
+    }
+    .rt-PopoverContent:where(.md\:rt-r-size-2) {
+        --popover-content-padding: var(--space-4);
+        border-radius: var(--radius-4);
+    }
+    .rt-PopoverContent:where(.md\:rt-r-size-3) {
+        --popover-content-padding: var(--space-5);
+        border-radius: var(--radius-5);
+    }
+    .rt-PopoverContent:where(.md\:rt-r-size-4) {
+        --popover-content-padding: var(--space-6);
+        border-radius: var(--radius-5);
+    }
+}
+@media (min-width: 1280px) {
+    .rt-PopoverContent:where(.lg\:rt-r-size-1) {
+        --popover-content-padding: var(--space-3);
+        border-radius: var(--radius-4);
+    }
+    .rt-PopoverContent:where(.lg\:rt-r-size-2) {
+        --popover-content-padding: var(--space-4);
+        border-radius: var(--radius-4);
+    }
+    .rt-PopoverContent:where(.lg\:rt-r-size-3) {
+        --popover-content-padding: var(--space-5);
+        border-radius: var(--radius-5);
+    }
+    .rt-PopoverContent:where(.lg\:rt-r-size-4) {
+        --popover-content-padding: var(--space-6);
+        border-radius: var(--radius-5);
+    }
+}
+@media (min-width: 1640px) {
+    .rt-PopoverContent:where(.xl\:rt-r-size-1) {
+        --popover-content-padding: var(--space-3);
+        border-radius: var(--radius-4);
+    }
+    .rt-PopoverContent:where(.xl\:rt-r-size-2) {
+        --popover-content-padding: var(--space-4);
+        border-radius: var(--radius-4);
+    }
+    .rt-PopoverContent:where(.xl\:rt-r-size-3) {
+        --popover-content-padding: var(--space-5);
+        border-radius: var(--radius-5);
+    }
+    .rt-PopoverContent:where(.xl\:rt-r-size-4) {
+        --popover-content-padding: var(--space-6);
+        border-radius: var(--radius-5);
+    }
+}
 .rt-ProgressRoot {
     --progress-value: 0;
     --progress-max: 100;
