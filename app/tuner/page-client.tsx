@@ -51,8 +51,11 @@ const splitName = (midi: number) => {
  * Flat swings left, sharp right, and the needle and note go green in tune.
  * Tap a string to tune that one only (and hear it); otherwise it follows
  * whichever string is played.
+ *
+ * `embedded` is the tuner inside the header's dialog, which carries its own
+ * title and padding.
  */
-export default function Tuner() {
+export default function Tuner({ embedded = false }: { embedded?: boolean }) {
   const { tuning, ready } = useGuitarSettings();
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -147,7 +150,7 @@ export default function Tuner() {
   const [arcFrom, arcTo] = [onDial(-RANGE, R), onDial(RANGE, R)];
 
   return (
-    <div className='mx-auto flex w-full max-w-3xl flex-col items-center px-4 pb-8 pt-4 sm:px-6'>
+    <div className={cn("mx-auto flex w-full max-w-3xl flex-col items-center", embedded ? "pb-2 pt-2" : "px-4 pb-8 pt-4 sm:px-6")}>
       <div className='flex w-full justify-end'>
         <Select.Root
           size='3'
@@ -168,12 +171,12 @@ export default function Tuner() {
         </Select.Root>
       </div>
 
-      <h1 className='sr-only'>Tuner</h1>
+      {!embedded && <h1 className='sr-only'>Tuner</h1>}
 
       <div className='flex w-full flex-col items-center gap-1' data-testid='tuner'>
         <div
           className={cn("leading-none transition-colors duration-150", tone)}
-          style={{ ...SERIF, fontSize: "clamp(7rem, 26vw, 11rem)" }}
+          style={{ ...SERIF, fontSize: embedded ? "clamp(5rem, 18vw, 7rem)" : "clamp(7rem, 26vw, 11rem)" }}
           data-testid='tuner-note'
         >
           {note ? note.letter : <span className='opacity-30'>–</span>}
@@ -183,7 +186,7 @@ export default function Tuner() {
         {/* The dial: one hairline arc, five ticks, a band where it's in tune. */}
         <svg
           viewBox='0 0 400 230'
-          className='w-full max-w-lg'
+          className={cn("w-full", embedded ? "max-w-sm" : "max-w-lg")}
           role='meter'
           aria-label='Tuning'
           aria-valuemin={-50}
@@ -274,7 +277,7 @@ export default function Tuner() {
       </div>
 
       {/* The strings, low to high: just their notes. Tap one to tune only it. */}
-      <div className='mt-8 flex w-full max-w-lg justify-between' role='group' aria-label='Strings'>
+      <div className={cn("flex w-full max-w-lg justify-between", embedded ? "mt-4" : "mt-8")} role='group' aria-label='Strings'>
         {tuning.midi.map((midi, i) => {
           const active = reading?.string === i;
           const isLocked = locked === i;

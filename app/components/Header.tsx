@@ -12,6 +12,12 @@ type HeaderMenuModule = typeof import("./HeaderMenu");
 /** The dropdown loads on first use; hovering a trigger starts it early. */
 const loadHeaderMenu = (): Promise<HeaderMenuModule> => import("./HeaderMenu");
 
+type TunerDialogModule = typeof import("./TunerDialog");
+/** Likewise the tuner's dialog. */
+const loadTunerDialog = (): Promise<TunerDialogModule> => import("./TunerDialog");
+/** Opens over the current page from the header rather than navigating to it. */
+const TUNER = "/tuner";
+
 export type Category = "Music" | "Guitar" | "Trading" | "Tools" | "Education" | "Experiments";
 
 const CATEGORIES: Category[] = ["Music", "Guitar", "Trading", "Tools", "Education", "Experiments"];
@@ -56,6 +62,28 @@ export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [MenuComponent, setMenuComponent] = useState<HeaderMenuModule["default"] | null>(null);
   const [firstOpen, setFirstOpen] = useState<Category | null>(null);
+  const [tunerOpen, setTunerOpen] = useState(false);
+  const [TunerDialog, setTunerDialog] = useState<TunerDialogModule["default"] | null>(null);
+
+  /**
+   * The Tuner link opens the tuner over the page that is already up, so a
+   * song stays where it was. It is still a real link: a modified or middle
+   * click, or a click on the tuner's own page, goes to /tuner as before.
+   */
+  const linkProps = (href: string) =>
+    href !== TUNER
+      ? {}
+      : {
+          "aria-haspopup": "dialog" as const,
+          onPointerEnter: () => void loadTunerDialog(),
+          onClick: (e: React.MouseEvent) => {
+            setMenuOpen(false);
+            if (pathname === TUNER || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            setTunerOpen(true);
+            void loadTunerDialog().then((m) => setTunerDialog(() => m.default));
+          },
+        };
 
   // Close the mobile panel whenever the page changes, back/forward included.
   const [menuPath, setMenuPath] = useState(pathname);
@@ -124,6 +152,7 @@ export default function Header() {
                   ? "bg-surface-overlay text-ink-primary"
                   : "text-ink-muted hover:bg-surface-overlay hover:text-ink-primary"
               )}
+              {...linkProps(href)}
             >
               {text}
             </Link>
@@ -222,6 +251,7 @@ export default function Header() {
                         ? "bg-primary-solid text-ink-on-primary"
                         : "text-ink-primary hover:bg-surface-overlay"
                     )}
+                    {...linkProps(href)}
                   >
                     {text}
                   </Link>
@@ -258,6 +288,8 @@ export default function Header() {
           </nav>
         </>
       )}
+
+      {tunerOpen && TunerDialog && <TunerDialog onClose={() => setTunerOpen(false)} />}
     </header>
   );
 }
