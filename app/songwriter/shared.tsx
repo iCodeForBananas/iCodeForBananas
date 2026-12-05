@@ -38,6 +38,8 @@ export interface LeadSheetMetadata {
   favorite?: boolean;
   /** Marked done on the home page's pipeline: written, recorded, out. */
   finished?: boolean;
+  /** Comma-separated status labels, set in the library; see ./labels. */
+  labels?: string;
   /** Drum machine state; see normalizeDrumSettings in DrumMachine.tsx. */
   drums?: {
     pattern?: string;

@@ -88,3 +88,16 @@ describe("sortLibrary", () => {
     expect(sorted.map((s) => s.title)).toEqual(["Anthem", null]);
   });
 });
+
+describe("searching by label", () => {
+  const LABELLED = [
+    { id: "1", title: "Empty Road", metadata: { labels: "demo recorded, needs bridge" } },
+    { id: "2", title: "Help", metadata: { labels: "pitching" } },
+    { id: "3", title: "Twinkle", metadata: null },
+  ];
+
+  it("finds a song by one of its labels", () => {
+    expect(searchLibrary(LABELLED, "bridge").map((s) => s.id)).toEqual(["1"]);
+    expect(searchLibrary(LABELLED, "help pitching").map((s) => s.id)).toEqual(["2"]);
+  });
+});

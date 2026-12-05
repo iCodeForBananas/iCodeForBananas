@@ -4,6 +4,7 @@ import { createServerAdmin, defaultChainCredentialsProvider } from "@aws-amplify
 import { amplifyBackendUrl } from "@/utils/backend/config";
 import type { EquityCurveRow } from "@/app/lib/tradingEquity";
 import { filterDeployments, tradingStats } from "@/app/lib/tradingStats";
+import { songDetail, songSummary, withLabel } from "@/app/songwriter/mcpSong";
 
 export const dynamic = "force-dynamic";
 
@@ -58,13 +59,30 @@ const WORKOUT_MAX_LIMIT = 500;
 const TOOLS = [
   {
     name: "get_songs",
-    description: "List all songs (lead sheets) with their id, title, key, and tempo.",
-    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    description:
+      "List all songs (lead sheets) and where each one stands: id, title, artist, key, tempo, capo, time " +
+      "signature, labels, favorite, finished, visibility, created_at and updated_at. labels is a comma-separated " +
+      'string of status tags the owner puts on a song (e.g. "demo recorded, needs bridge"), empty when there are ' +
+      "none: read it to see what state a song is in and what is being done with it. Use get_song for the lyrics " +
+      "and chords.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        label: {
+          type: "string",
+          description: 'Only songs carrying this label, e.g. "needs bridge". Case-insensitive exact match.',
+        },
+      },
+      additionalProperties: false,
+    },
   },
   {
     name: "get_song",
     description:
-      "Get the full content of a song (lead sheet) by id, including its title, key, tempo, notes, and chord/lyric sections.",
+      "Get everything stored for a song (lead sheet) by id: title, artist, key, tempo, capo, time signature, " +
+      "labels (comma-separated status tags set by the owner, the song's current state), favorite, finished, " +
+      "visibility, notes, the full text as ChordPro (chordpro; null on older songs, whose text is in sections), " +
+      "playback settings (metadata), where it was duplicated from, created_at and updated_at.",
     inputSchema: {
       type: "object",
       properties: { id: { type: "string", description: "The lead sheet id" } },
@@ -134,11 +152,12 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
   if (name === "get_songs") {
     const { data, error } = await db
       .from("lead_sheets")
-      .select("id, title, key, tempo")
+      .select("id, title, artist, key, tempo, capo, time_signature, visibility, metadata, created_at, updated_at")
       .eq("user_id", ownerId)
       .order("title", { ascending: true });
     if (error) throw error;
-    return data ?? [];
+    const label = typeof args.label === "string" ? args.label : undefined;
+    return withLabel((data ?? []) as Record<string, unknown>[], label).map(songSummary);
   }
 
   if (name === "get_song") {
@@ -146,12 +165,12 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
     if (typeof id !== "string" || !id) throw new Error("id is required");
     const { data, error } = await db
       .from("lead_sheets")
-      .select("id, title, key, tempo, general_notes, sections, created_at, updated_at")
+      .select("*")
       .eq("id", id)
       .eq("user_id", ownerId)
       .single();
     if (error) throw error;
-    return data;
+    return songDetail(data as Record<string, unknown>);
   }
 
   if (name === "get_workouts") {

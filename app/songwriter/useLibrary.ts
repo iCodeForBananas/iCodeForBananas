@@ -152,6 +152,21 @@ export function useLeadSheetLibrary() {
     }
   }
 
+  /** Replace a song's labels with a clean comma-separated string ("" for none). */
+  async function setLabels(sheet: LeadSheet, labels: string) {
+    const metadata = { ...(sheet.metadata ?? {}), labels };
+    setFavoriteError(null);
+    setSheets((prev) => prev.map((s) => (s.id === sheet.id ? { ...s, metadata } : s)));
+    try {
+      const { error } = await (await getSb()).from("lead_sheets").update({ metadata }).eq("id", sheet.id);
+      if (error) throw error;
+      await cacheSheet({ ...sheet, metadata });
+    } catch {
+      setSheets((prev) => prev.map((s) => (s.id === sheet.id ? sheet : s)));
+      setFavoriteError("Couldn't save those labels: check your connection and try again.");
+    }
+  }
+
   async function toggleFavorite(sheet: LeadSheet) {
     const next = !sheet.metadata?.favorite;
     const metadata = { ...(sheet.metadata ?? {}), favorite: next };
@@ -196,6 +211,7 @@ export function useLeadSheetLibrary() {
     setVisibility,
     toggleFavorite,
     setFinished,
+    setLabels,
     deleteSheet,
   };
 }

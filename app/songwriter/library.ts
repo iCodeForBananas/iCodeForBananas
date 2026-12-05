@@ -1,3 +1,5 @@
+import { labelsOf } from "./labels";
+
 // ─── The library ────────────────────────────────────────────────────────────
 
 export type Density = "comfortable" | "compact";
@@ -13,17 +15,18 @@ export interface LibraryEntry {
   title?: string | null;
   artist?: string | null;
   key?: string | null;
+  metadata?: { labels?: unknown } | null;
 }
 
 /**
- * Match a song by title or artist. Every term has to appear somewhere, in any
- * order, so "road empty" finds "Empty Road" and "beatles help" finds a Beatles
- * song called Help without either being typed exactly.
+ * Match a song by title, artist or label. Every term has to appear somewhere,
+ * in any order, so "road empty" finds "Empty Road" and "beatles help" finds a
+ * Beatles song called Help without either being typed exactly.
  */
 export function matchesQuery(entry: LibraryEntry, query: string): boolean {
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (terms.length === 0) return true;
-  const haystack = `${entry.title ?? ""} ${entry.artist ?? ""}`.toLowerCase();
+  const haystack = [entry.title ?? "", entry.artist ?? "", ...labelsOf(entry.metadata)].join(" ").toLowerCase();
   return terms.every((term) => haystack.includes(term));
 }
 

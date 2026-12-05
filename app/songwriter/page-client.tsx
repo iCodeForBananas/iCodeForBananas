@@ -19,6 +19,7 @@ import {
   MoreHorizontal,
   Lock,
   Globe,
+  Tag,
 } from "lucide-react";
 import type { LeadSheet } from "./shared";
 import { getPlainText, OfflineBadge } from "./shared";
@@ -33,11 +34,13 @@ import { timeAgo } from "@/app/lib/timeAgo";
 import { SongAttribution } from "./SongAttribution";
 import { useSongbookPortal } from "./portal";
 import { track } from "@/app/lib/analytics";
+import { labelsOf } from "./labels";
+import LabelsDialog, { LabelChip } from "./LabelsDialog";
 
 /**
  * The full-page library, reached from the header link and from "Back to
  * songs" on a song. This is where the per-song management actions live:
- * favorite, copy text, visibility, share, delete.
+ * favorite, labels, copy text, visibility, share, delete.
  */
 export default function LeadSheetList() {
   const portal = useSongbookPortal();
@@ -60,8 +63,11 @@ export default function LeadSheetList() {
     createSheet,
     setVisibility,
     toggleFavorite,
+    setLabels,
     deleteSheet,
   } = useLeadSheetLibrary();
+  const [labelingId, setLabelingId] = useState<string | null>(null);
+  const labeling = labelingId ? sheets.find((s) => s.id === labelingId) : undefined;
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [sharedId, setSharedId] = useState<string | null>(null);
   const router = useRouter();
@@ -184,8 +190,8 @@ export default function LeadSheetList() {
                   type='search'
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder='Search by title or artist'
-                  aria-label='Search by title or artist'
+                  placeholder='Search by title, artist or label'
+                  aria-label='Search by title, artist or label'
                   data-testid='library-search'
                   className='h-11 w-full rounded-md border border-line-subtle bg-surface-raised pl-9 pr-3 text-16 text-ink-primary placeholder:text-ink-muted focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-focus'
                 />
@@ -273,6 +279,7 @@ export default function LeadSheetList() {
                   onEdit={() => goTo(router, `/songwriter/${sheet.id}/edit`)}
                   onWarm={() => warmSong(router, sheet.id)}
                   onFavorite={() => toggleFavorite(sheet)}
+                  onLabels={() => setLabelingId(sheet.id)}
                   onCopy={() => handleCopyText(sheet)}
                   onShare={() => handleShare(sheet)}
                   onVisibility={(next) => void setVisibility(sheet, next)}
@@ -285,6 +292,13 @@ export default function LeadSheetList() {
           )}
         </div>
       </div>
+      {labeling && (
+        <LabelsDialog
+          sheet={labeling}
+          onSave={(labels) => void setLabels(labeling, labels)}
+          onClose={() => setLabelingId(null)}
+        />
+      )}
     </div>
   );
 }
@@ -302,6 +316,7 @@ function SongCard({
   onEdit,
   onWarm,
   onFavorite,
+  onLabels,
   onCopy,
   onShare,
   onVisibility,
@@ -318,6 +333,7 @@ function SongCard({
   /** A finger or pointer is on the song: get its pages ready before the tap lands. */
   onWarm: () => void;
   onFavorite: () => void;
+  onLabels: () => void;
   onCopy: () => void;
   onShare: () => void;
   onVisibility: (next: Visibility) => void;
@@ -328,6 +344,7 @@ function SongCard({
   const VisIcon = VISIBILITY_ICONS[visibility];
   const visLabel = VISIBILITIES.find((v) => v.value === visibility)?.label;
   const card = layout === "card";
+  const labels = labelsOf(sheet.metadata);
 
   const meta = (
     <div className='flex flex-wrap items-center gap-1.5 text-12 text-ink-muted'>
@@ -348,6 +365,9 @@ function SongCard({
           <span className='sr-only'>Offline ready</span>
         </span>
       )}
+      {labels.map((label) => (
+        <LabelChip key={label.toLowerCase()} label={label} />
+      ))}
     </div>
   );
 
@@ -378,6 +398,10 @@ function SongCard({
           </Button>
         </DropdownMenu.Trigger>
         <DropdownMenu.Content container={portal} align='end' size='2' className='min-w-56'>
+          <DropdownMenu.Item onSelect={onLabels} className='h-10'>
+            <Tag className='h-4 w-4' />
+            {labels.length ? "Edit labels" : "Add labels"}
+          </DropdownMenu.Item>
           <DropdownMenu.Item onSelect={onCopy} className='h-10'>
             {copied ? <Check className='h-4 w-4' /> : <Copy className='h-4 w-4' />}
             {copied ? "Copied!" : "Copy text"}
