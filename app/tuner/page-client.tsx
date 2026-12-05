@@ -24,18 +24,8 @@ interface Reading {
   cents: number;
 }
 
-/** The needle's swing at full scale either way, in degrees. */
-const SWING = 60;
-/** The dial's pivot and radius, in the SVG's own units. */
-const CX = 200;
-const CY = 210;
-const R = 180;
-
-/** A point on the dial `cents` from centre, `r` out from the pivot. */
-const onDial = (cents: number, r: number) => {
-  const a = ((cents / RANGE) * SWING * Math.PI) / 180;
-  return [CX + r * Math.sin(a), CY - r * Math.cos(a)] as const;
-};
+/** Half the in-tune zone's width, as a percent of the band. */
+const ZONE = (IN_TUNE / RANGE) * 50;
 
 const SERIF = { fontFamily: 'ui-serif, "Iowan Old Style", Georgia, "Times New Roman", serif' };
 
@@ -146,9 +136,6 @@ export default function Tuner({ embedded = false }: { embedded?: boolean }) {
   const note = target !== null ? splitName(target) : null;
   const tone = inTune ? "text-success" : reading ? "text-ink-primary" : "text-ink-muted";
 
-  const [bandFrom, bandTo] = [onDial(-IN_TUNE, R), onDial(IN_TUNE, R)];
-  const [arcFrom, arcTo] = [onDial(-RANGE, R), onDial(RANGE, R)];
-
   return (
     <div className={cn("mx-auto flex w-full max-w-3xl flex-col items-center", embedded ? "pb-2 pt-2" : "px-4 pb-8 pt-4 sm:px-6")}>
       <div className='flex w-full justify-end'>
@@ -183,10 +170,10 @@ export default function Tuner({ embedded = false }: { embedded?: boolean }) {
           {note && <span className='ml-1 align-top text-[0.25em] text-ink-muted'>{note.octave}</span>}
         </div>
 
-        {/* The dial: one hairline arc, five ticks, a band where it's in tune. */}
-        <svg
-          viewBox='0 0 400 230'
-          className={cn("w-full", embedded ? "max-w-sm" : "max-w-lg")}
+        {/* The band: flat on the left, sharp on the right, and the in-tune
+            zone in the middle. Bring the marker into the zone and it lights. */}
+        <div
+          className={cn("w-full max-w-lg", embedded ? "py-4" : "py-8")}
           role='meter'
           aria-label='Tuning'
           aria-valuemin={-50}
@@ -194,51 +181,38 @@ export default function Tuner({ embedded = false }: { embedded?: boolean }) {
           aria-valuenow={reading ? Math.round(cents) : undefined}
           aria-valuetext={verdict || "Not listening"}
         >
-          <path
-            d={`M ${arcFrom[0]} ${arcFrom[1]} A ${R} ${R} 0 0 1 ${arcTo[0]} ${arcTo[1]}`}
-            fill='none'
-            className='stroke-line-strong'
-            strokeWidth={1.5}
-          />
-          <path
-            d={`M ${bandFrom[0]} ${bandFrom[1]} A ${R} ${R} 0 0 1 ${bandTo[0]} ${bandTo[1]}`}
-            fill='none'
-            className='stroke-success'
-            strokeWidth={8}
-            strokeLinecap='round'
-          />
-          {[-50, -25, 0, 25, 50].map((c) => {
-            const [x1, y1] = onDial(c, R + 6);
-            const [x2, y2] = onDial(c, c === 0 ? R - 26 : R - 14);
-            return <line key={c} x1={x1} y1={y1} x2={x2} y2={y2} className='stroke-line-strong' strokeWidth={c === 0 ? 2 : 1.5} />;
-          })}
-          <text x={onDial(-RANGE, R + 4)[0] - 4} y={CY - 4} textAnchor='middle' className='fill-ink-muted' style={{ ...SERIF, fontSize: 26 }}>
-            ♭
-          </text>
-          <text x={onDial(RANGE, R + 4)[0] + 4} y={CY - 4} textAnchor='middle' className='fill-ink-muted' style={{ ...SERIF, fontSize: 26 }}>
-            ♯
-          </text>
-          <g
-            style={{
-              transform: `rotate(${(cents / RANGE) * SWING}deg)`,
-              transformOrigin: `${CX}px ${CY}px`,
-              transition: "transform 120ms ease-out",
-            }}
-            className={cn("motion-reduce:transition-none", reading ? "opacity-100" : "opacity-25")}
-            data-testid='tuner-needle'
-          >
-            <line
-              x1={CX}
-              y1={CY}
-              x2={CX}
-              y2={CY - R + 4}
-              className={inTune ? "stroke-success" : "stroke-ink-primary"}
-              strokeWidth={3}
-              strokeLinecap='round'
+          <div className='relative h-16'>
+            <div className='absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-surface-overlay' />
+            {[-25, 25].map((c) => (
+              <div
+                key={c}
+                className='absolute top-1/2 h-4 w-px -translate-y-1/2 bg-line-strong'
+                style={{ left: `${50 + (c / RANGE) * 50}%` }}
+              />
+            ))}
+            <div
+              className={cn(
+                "absolute inset-y-0 rounded-xl border-2 transition-[background-color,border-color,box-shadow] duration-150 motion-reduce:transition-none",
+                inTune ? "border-success bg-success/25 shadow-[0_0_32px_var(--color-success)]" : "border-line-strong bg-surface-base/40"
+              )}
+              style={{ left: `${50 - ZONE}%`, width: `${2 * ZONE}%` }}
+              data-testid='tuner-band'
             />
-          </g>
-          <circle cx={CX} cy={CY} r={7} className={inTune ? "fill-success" : "fill-ink-primary"} />
-        </svg>
+            <div
+              className={cn(
+                "absolute inset-y-2 w-1.5 -translate-x-1/2 rounded-full transition-[left,background-color,opacity] duration-120 ease-out motion-reduce:transition-none",
+                inTune ? "bg-success" : "bg-ink-primary",
+                reading ? "opacity-100" : "opacity-0"
+              )}
+              style={{ left: `${50 + (cents / RANGE) * 50}%` }}
+              data-testid='tuner-marker'
+            />
+          </div>
+          <div className='mt-1 flex justify-between text-2xl text-ink-muted' style={SERIF} aria-hidden>
+            <span>♭</span>
+            <span>♯</span>
+          </div>
+        </div>
 
         <p
           className={cn("h-12 text-4xl transition-colors", inTune ? "text-success" : reading ? "text-ink-primary" : "text-ink-muted")}
