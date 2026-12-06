@@ -22,10 +22,20 @@ export type Category = "Music" | "Guitar" | "Trading" | "Tools" | "Education" | 
 
 const CATEGORIES: Category[] = ["Music", "Guitar", "Trading", "Tools", "Education", "Experiments"];
 
+/**
+ * The header shows one mode's tools at a time; the picker in the top-left
+ * corner swaps the menu between them.
+ */
+export type Mode = "Music" | "Trading" | "Workout";
+
+const MODES: Mode[] = ["Music", "Trading", "Workout"];
+const MODE_KEY = "header-mode";
+
 export const LINKS: {
   href: string;
   text: string;
   category: Category;
+  mode: Mode;
   auth?: boolean;
   /** Its own link in the header bar rather than an item in its category's menu. */
   topLevel?: boolean;
@@ -33,18 +43,18 @@ export const LINKS: {
   // Songwriter and Recorder lead. The guitar tools follow in the order a song
   // takes shape: pick a progression, place it in a key, voice the chords,
   // find the melody's scale.
-  { href: "/songwriter", text: "Songwriter", category: "Music", topLevel: true },
-  { href: "/recorder", text: "Recorder", category: "Music", topLevel: true },
-  { href: "/progressions", text: "Progressions", category: "Guitar", topLevel: true },
-  { href: "/circle-of-fifths", text: "Circle of Fifths", category: "Guitar", topLevel: true },
-  { href: "/chord-finder", text: "Chord Finder", category: "Guitar", topLevel: true },
-  { href: "/scale-tool", text: "Scales", category: "Guitar", topLevel: true },
-  { href: "/tuner", text: "Tuner", category: "Guitar", topLevel: true },
-  { href: "/voice-range", text: "Voice Range", category: "Guitar", topLevel: true },
+  { href: "/songwriter", mode: "Music", text: "Songwriter", category: "Music", topLevel: true },
+  { href: "/recorder", mode: "Music", text: "Recorder", category: "Music", topLevel: true },
+  { href: "/progressions", mode: "Music", text: "Progressions", category: "Guitar", topLevel: true },
+  { href: "/circle-of-fifths", mode: "Music", text: "Circle of Fifths", category: "Guitar", topLevel: true },
+  { href: "/chord-finder", mode: "Music", text: "Chord Finder", category: "Guitar", topLevel: true },
+  { href: "/scale-tool", mode: "Music", text: "Scales", category: "Guitar", topLevel: true },
+  { href: "/tuner", mode: "Music", text: "Tuner", category: "Guitar", topLevel: true },
+  { href: "/voice-range", mode: "Music", text: "Voice Range", category: "Guitar", topLevel: true },
   // Tools
-  { href: "/algo-backtest", text: "Backtester", category: "Tools" },
-  { href: "/trading-leaderboard", text: "Leaderboard", category: "Tools" },
-  { href: "/workout-tracker", text: "Workout", category: "Tools", auth: true },
+  { href: "/algo-backtest", mode: "Trading", text: "Backtester", category: "Tools", topLevel: true },
+  { href: "/trading-leaderboard", mode: "Trading", text: "Leaderboard", category: "Tools", topLevel: true },
+  { href: "/workout-tracker", mode: "Workout", text: "Workout", category: "Tools", topLevel: true },
   // Experiments
 ];
 
@@ -85,11 +95,34 @@ export default function Header() {
           },
         };
 
+  // Opening a tool's page puts the header in that tool's mode; elsewhere the
+  // last mode picked holds.
+  const modeOf = (path: string) => LINKS.find((l) => path === l.href || path.startsWith(`${l.href}/`))?.mode;
+  const [mode, setModeState] = useState<Mode>(() => modeOf(pathname) ?? "Music");
+  const setMode = (m: Mode) => {
+    setModeState(m);
+    try {
+      localStorage.setItem(MODE_KEY, m);
+    } catch {}
+  };
+
+  useEffect(() => {
+    if (modeOf(pathname)) return;
+    try {
+      const saved = localStorage.getItem(MODE_KEY) as Mode | null;
+      if (saved && MODES.includes(saved)) setModeState(saved);
+    } catch {}
+    // Only on first load: after that the picker and the page set it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Close the mobile panel whenever the page changes, back/forward included.
   const [menuPath, setMenuPath] = useState(pathname);
   if (menuPath !== pathname) {
     setMenuPath(pathname);
     setMenuOpen(false);
+    const m = modeOf(pathname);
+    if (m && m !== mode) setModeState(m);
   }
 
   useEffect(() => {
@@ -99,7 +132,7 @@ export default function Header() {
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
 
-  const visible = LINKS.filter((link) => !link.auth || !!user);
+  const visible = LINKS.filter((link) => link.mode === mode && (!link.auth || !!user));
   const topLinks = visible.filter((link) => link.topLevel);
   const groups = CATEGORIES.map((category) => ({
     category,
@@ -135,8 +168,32 @@ export default function Header() {
             focusRing
           )}
         >
-          iCodeForBananas
+          <span className='hidden sm:inline'>iCodeForBananas</span>
+          <span className='sm:hidden'>iCFB</span>
         </Link>
+
+        <div className='relative mr-1 shrink-0'>
+          <select
+            aria-label='Mode'
+            value={mode}
+            onChange={(e) => setMode(e.target.value as Mode)}
+            className={cn(
+              "h-8 cursor-pointer appearance-none rounded-md border border-line-subtle bg-surface-overlay pl-3 pr-7 text-13 font-medium text-ink-primary",
+              "transition-colors duration-120 ease-ui motion-reduce:transition-none hover:border-line-strong",
+              focusRing
+            )}
+          >
+            {MODES.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            className='pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted'
+            aria-hidden
+          />
+        </div>
 
         <nav className='hidden lg:flex items-center gap-1' aria-label='Main'>
           {topLinks.map(({ href, text }) => (
