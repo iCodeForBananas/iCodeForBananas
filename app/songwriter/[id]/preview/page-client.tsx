@@ -61,6 +61,7 @@ import { useSongComments } from "../../useSongComments";
 import { useAutoFit } from "../../useAutoFit";
 import { readPanelOpen, writePanelOpen } from "../../panelStorage";
 import { track } from "@/app/lib/analytics";
+import { labelsOf } from "../../labels";
 import {
   MIN_SCALE,
   MAX_SCALE,
@@ -291,6 +292,11 @@ const SheetContent = memo(function SheetContent({
         <div className='flex flex-wrap gap-2 text-[0.875em]'>
           {sheet.tempo && <span className={styles.chip}>{sheet.tempo} bpm</span>}
           <span className={styles.chip}>{kit?.preset ?? "Custom kit"}</span>
+          {labelsOf(sheet.metadata).map((label) => (
+            <span key={label.toLowerCase()} className={styles.chip} data-testid='song-label'>
+              {label}
+            </span>
+          ))}
         </div>
       </div>
       {afterBar}
