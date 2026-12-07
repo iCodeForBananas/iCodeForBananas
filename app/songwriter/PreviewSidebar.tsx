@@ -4,8 +4,6 @@ import { useRef } from "react";
 import {
   ArrowDown,
   ArrowUp,
-  Maximize2,
-  Minimize2,
   Minus,
   Play,
   Plus,
@@ -18,7 +16,7 @@ import type { KitSettings } from "./kit";
 import { useKitStep } from "./KitPlayer";
 import DrumControls, { KitPresetSelect } from "./DrumEditor";
 import { MAX_SWING } from "./DrumMachine";
-import { ControlRow, RowButton } from "./SidebarRows";
+import { ControlRow } from "./SidebarRows";
 import styles from "./songwriter.module.css";
 
 import {
@@ -141,10 +139,6 @@ export interface PreviewSidebarProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   offline: boolean;
-
-  // Song
-  fullscreen: boolean;
-  onFullscreenChange: (next: boolean) => void;
 
   // Display
   columnCount: number;
@@ -289,20 +283,6 @@ export default function PreviewSidebar(props: PreviewSidebarProps) {
             aside scrolls as one unit (see `.drums` in the CSS module), same
             as the reference — no separate scroll region nested inside it. ── */}
         <div>
-          <ExtraSection title='Song'>
-            <RowButton onClick={() => props.onFullscreenChange(!props.fullscreen)}>
-              {props.fullscreen ? (
-                <>
-                  <Minimize2 className='w-4 h-4' /> Exit Fullscreen
-                </>
-              ) : (
-                <>
-                  <Maximize2 className='w-4 h-4' /> Fullscreen
-                </>
-              )}
-            </RowButton>
-          </ExtraSection>
-
           <ExtraSection title='Display'>
             <ColumnCountControl count={props.columnCount} onChange={props.onColumnCountChange} />
             <ColumnWidthControl width={props.columnWidthVw} onChange={props.onColumnWidthVwChange} />

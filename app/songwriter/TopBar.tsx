@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AlignLeft, ArrowLeft, Drum, Eye, Mic, PencilLine } from "lucide-react";
+import { AlignLeft, ArrowLeft, Drum, Eye, Maximize2, Mic, PencilLine } from "lucide-react";
 import { ToggleButton } from "@/app/components/ui/toggle-button";
 import { Button } from "@/app/components/ui/button";
 import styles from "./songwriter.module.css";
@@ -17,7 +17,7 @@ const MODES: { id: EditorMode; label: string; icon: React.ReactNode }[] = [
 /**
  * The bar every songwriter page shares — the reference's `.topbar`:
  * on a song, a "Back to songs" button first; then the
- * song's name (when given), the Play / Edit Lines / Freeform switch, then (on Play) the text-size stepper, then the Drums toggle.
+ * song's name (when given), the Play / Edit Lines / Freeform switch, then (on Play) the text-size stepper, then Fullscreen and the Drums toggle.
  * Present in the same place whether you're reading the sheet, tapping
  * lines, or in the raw text editor.
  */
@@ -29,6 +29,7 @@ export default function TopBar({
   drumsOpen,
   onDrumsToggle,
   drumsPlaying,
+  onFullscreen,
   onBackToSongs,
   recordHref,
   share,
@@ -45,6 +46,8 @@ export default function TopBar({
   onDrumsToggle?: () => void;
   /** Shows the reference's live-dot on the Drums toggle while the loop plays. */
   drumsPlaying?: boolean;
+  /** Clears everything but the sheet, preview page only. This bar goes with it. */
+  onFullscreen?: () => void;
   /**
    * Puts a "Back to songs" button in the top-left corner. A handler behind a
    * real link to the list, so the edit page can keep its discard-changes guard
@@ -106,6 +109,13 @@ export default function TopBar({
             <Mic className='w-5 h-5' />
             <span className={styles.hideSm}>Record</span>
           </Link>
+        </Button>
+      )}
+
+      {onFullscreen && (
+        <Button variant='secondary' size='lg' onClick={onFullscreen} aria-label='Fullscreen' title='Fullscreen' data-testid='fullscreen'>
+          <Maximize2 className='w-5 h-5' />
+          <span className={styles.hideSm}>Fullscreen</span>
         </Button>
       )}
 

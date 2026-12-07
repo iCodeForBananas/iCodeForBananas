@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { createClient } from "@/utils/backend/client";
 import { useAuth } from "@/app/hooks/useAuth";
-import { Pencil, Plus } from "lucide-react";
+import { Minimize2, Pencil, Plus } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import {
   type LeadSheet,
@@ -535,6 +535,19 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
   // What readers of the share link said about the song, to go through and resolve.
   const comments = useSongComments(id, user);
   const [fullscreen, setFullscreen] = useState(false);
+  // Escape leaves fullscreen, unless something else (a field being edited,
+  // an open dialog or menu) has its own use for the key.
+  useEffect(() => {
+    if (!fullscreen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      const el = e.target as HTMLElement | null;
+      if (el?.closest("input, textarea, select, [contenteditable], [role='dialog'], [role='menu']")) return;
+      setFullscreen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [fullscreen]);
   const [fontScale, setFontScale] = useState(() => loadFontScale(id));
   const [columnCount, setColumnCount] = useState(() => loadColumnCount(id));
   const [columnWidthVw, setColumnWidthVw] = useState(() => loadColumnWidthVw(id));
@@ -1325,8 +1338,6 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
       // overlay on a narrow screen. A real close, so it persists.
       onOpenChange={() => closeDrums()}
       offline={offline}
-      fullscreen={fullscreen}
-      onFullscreenChange={setFullscreen}
       columnCount={columnCount}
       onColumnCountChange={updateColumnCount}
       columnWidthVw={columnWidthVw}
@@ -1345,9 +1356,8 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
 
 
   // Left out of fullscreen on purpose: that mode's job is to clear every
-  // bit of chrome but the sheet (both panels are still one tap away there
-  // via the rail this component no longer has — fullscreen keeps its own
-  // minimal exit affordance below).
+  // bit of chrome but the sheet. Fullscreen keeps its own exit button in
+  // the corner of the sheet, and Escape leaves it too.
   const shareUrl = `${typeof window === "undefined" ? "" : window.location.origin}/songwriter/share/${id}`;
   const topBar = (
     <TopBar
@@ -1391,6 +1401,7 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
       drumsOpen={drumsOpen}
       onDrumsToggle={toggleDrums}
       drumsPlaying={kitPlaying}
+      onFullscreen={() => setFullscreen(true)}
       onBackToSongs={() => goTo(router, "/songwriter")}
       recordHref={`/recorder?song=${id}`}
       share={
@@ -1442,9 +1453,21 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
         {editMode && <EditModeDone onDone={leaveEditMode} />}
         {fullscreen ? (
           <div className='fixed inset-0 z-50 flex bg-surface-base'>
-            <div className='flex flex-col flex-1 min-w-0'>
+            <div className='relative flex flex-col flex-1 min-w-0'>
+              <Button
+                variant='secondary'
+                size='lg'
+                onClick={() => setFullscreen(false)}
+                aria-label='Exit fullscreen'
+                title='Exit fullscreen (Esc)'
+                data-testid='exit-fullscreen'
+                className='absolute right-3 top-6 z-10 w-11 px-0'
+              >
+                <Minimize2 className='w-5 h-5' />
+              </Button>
               <div className='flex-1 overflow-y-auto overflow-x-hidden'>
-                <div className='w-full px-6 py-8 sm:px-8' style={{ fontSize: `${fontScale}%` }}>
+                {/* Room on the right for the exit button, so it never covers the song's bar. */}
+                <div className='w-full py-8 pl-6 pr-[4.25rem] sm:pl-8' style={{ fontSize: `${fontScale}%` }}>
                   <LineDndProvider onMove={editMode ? moveLine : undefined} lineTextAt={lineTextAt}>
                     <SheetContent
                       sheet={sheet}
