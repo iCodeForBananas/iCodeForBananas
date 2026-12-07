@@ -31,6 +31,17 @@ export type Mode = "Music" | "Trading" | "Workout";
 const MODES: Mode[] = ["Music", "Trading", "Workout"];
 const MODE_KEY = "header-mode";
 
+/**
+ * Each mode's own bright fill, so the corner says at a glance which set of
+ * tools the bar is showing. Dark ink on all three in both themes.
+ */
+const MODE_COLORS: Record<Mode, string> = {
+  Music: "#ff4fb0",
+  Trading: "#2ee87f",
+  Workout: "#ffb21f",
+};
+const MODE_INK = "#14110f";
+
 export const LINKS: {
   href: string;
   text: string;
@@ -175,25 +186,27 @@ export default function Header() {
 
         {/* Styled as part of the bar, not a form control: plain text with a
             divider, and a chevron that only appears on hover or focus. */}
-        <div className='group relative mr-1 flex shrink-0 items-center border-l border-line-subtle pl-2'>
+        <div className='group relative mr-1 flex h-12 shrink-0 items-stretch'>
           <select
             aria-label='Mode'
             value={mode}
             onChange={(e) => setMode(e.target.value as Mode)}
+            style={{ backgroundColor: MODE_COLORS[mode], color: MODE_INK }}
             className={cn(
-              "h-8 cursor-pointer appearance-none rounded-md border-0 bg-transparent pl-2 pr-6 text-13 font-semibold text-ink-primary",
-              "transition-colors duration-120 ease-ui motion-reduce:transition-none hover:bg-surface-overlay",
+              "h-12 cursor-pointer appearance-none rounded-none border-0 pl-4 pr-8 text-13 font-bold uppercase tracking-wider",
+              "transition-[background-color,filter] duration-120 ease-ui motion-reduce:transition-none hover:brightness-95",
               focusRing
             )}
           >
             {MODES.map((m) => (
-              <option key={m} value={m}>
+              <option key={m} value={m} style={{ backgroundColor: MODE_COLORS[m], color: MODE_INK }}>
                 {m}
               </option>
             ))}
           </select>
           <ChevronDown
-            className='pointer-events-none absolute right-1.5 top-1/2 h-3 w-3 -translate-y-1/2 text-ink-muted opacity-0 transition-opacity duration-120 group-hover:opacity-100 group-focus-within:opacity-100 motion-reduce:transition-none'
+            style={{ color: MODE_INK }}
+            className='pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 opacity-0 transition-opacity duration-120 group-hover:opacity-100 group-focus-within:opacity-100 motion-reduce:transition-none'
             aria-hidden
           />
         </div>
