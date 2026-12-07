@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown, LogIn, LogOut, Menu, UserPlus, X } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { useAuth } from "@/app/hooks/useAuth";
 import { cn } from "@/app/lib/utils";
+import ModePicker from "./ModePicker";
 
 type HeaderMenuModule = typeof import("./HeaderMenu");
 /** The dropdown loads on first use; hovering a trigger starts it early. */
@@ -31,17 +32,6 @@ export type Mode = "Music" | "Trading" | "Workout";
 const MODES: Mode[] = ["Music", "Trading", "Workout"];
 const MODE_KEY = "header-mode";
 
-/**
- * Each mode's own fill, from the design system's ANSI colours so it follows
- * the theme: the deep light-theme hues carry the page's light base as ink,
- * the pale dark-theme ones its dark base.
- */
-const MODE_COLORS: Record<Mode, string> = {
-  Music: "var(--ds-color-ansi-magenta)",
-  Trading: "var(--ds-color-ansi-green)",
-  Workout: "var(--ds-color-ansi-blue)",
-};
-const MODE_INK = "var(--ds-color-surface-base)";
 
 export const LINKS: {
   href: string;
@@ -70,6 +60,9 @@ export const LINKS: {
   { href: "/timer", mode: "Workout", text: "Timer", category: "Tools", topLevel: true },
   // Experiments
 ];
+
+/** The hamburger button and the gap before it, in px. */
+const HAMBURGER_SPACE = 40;
 
 const focusRing =
   "focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus";
@@ -145,6 +138,31 @@ export default function Header() {
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
 
+  /**
+   * Whether the mode's links fit on one line beside everything else in the
+   * bar. When they don't (Music's eight on a laptop, say) the bar keeps the
+   * hamburger instead of wrapping them onto two lines. The nav keeps its
+   * place in the layout while hidden, so it can be measured either way; the
+   * hamburger's own width is allowed for so the two states don't flip-flop.
+   */
+  const navRef = useRef<HTMLElement>(null);
+  const navInnerRef = useRef<HTMLDivElement>(null);
+  const [collapsed, setCollapsed] = useState(false);
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const inner = navInnerRef.current;
+    if (!nav || !inner) return;
+    const measure = () => {
+      if (nav.clientWidth === 0) return; // below lg: the panel already handles it
+      setCollapsed((was) => inner.scrollWidth > nav.clientWidth + (was ? HAMBURGER_SPACE : 0));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(nav);
+    ro.observe(inner);
+    return () => ro.disconnect();
+  }, []);
+
   const visible = LINKS.filter((link) => link.mode === mode && (!link.auth || !!user));
   const topLinks = visible.filter((link) => link.topLevel);
   const groups = CATEGORIES.map((category) => ({
@@ -185,41 +203,22 @@ export default function Header() {
           <span className='sm:hidden'>iCFB</span>
         </Link>
 
-        {/* Styled as part of the bar, not a form control: plain text with a
-            divider, and a chevron that only appears on hover or focus. */}
-        <div className='group relative mr-1 flex h-12 shrink-0 items-stretch'>
-          <select
-            aria-label='Mode'
-            value={mode}
-            onChange={(e) => setMode(e.target.value as Mode)}
-            style={{ backgroundColor: MODE_COLORS[mode], color: MODE_INK }}
-            className={cn(
-              "h-12 cursor-pointer appearance-none rounded-none border-0 pl-4 pr-8 text-13 font-bold uppercase tracking-wider",
-              "transition-[background-color,filter] duration-120 ease-ui motion-reduce:transition-none hover:brightness-95",
-              focusRing
-            )}
-          >
-            {MODES.map((m) => (
-              <option key={m} value={m} style={{ backgroundColor: MODE_COLORS[m], color: MODE_INK }}>
-                {m}
-              </option>
-            ))}
-          </select>
-          <ChevronDown
-            style={{ color: MODE_INK }}
-            className='pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 opacity-0 transition-opacity duration-120 group-hover:opacity-100 group-focus-within:opacity-100 motion-reduce:transition-none'
-            aria-hidden
-          />
-        </div>
+        <ModePicker modes={MODES} value={mode} onChange={setMode} />
 
-        <nav className='hidden lg:flex items-center gap-1' aria-label='Main'>
+        <nav
+          ref={navRef}
+          className={cn("hidden min-w-0 flex-1 overflow-hidden lg:flex", collapsed && "invisible")}
+          aria-label='Main'
+          aria-hidden={collapsed || undefined}
+        >
+          <div ref={navInnerRef} className='flex w-max shrink-0 items-center gap-1'>
           {topLinks.map(({ href, text }) => (
             <Link
               key={href}
               href={href}
               aria-current={isCurrent(href) ? "page" : undefined}
               className={cn(
-                "flex h-8 items-center rounded-md px-3 text-13 font-medium",
+                "flex h-8 items-center whitespace-nowrap rounded-md px-3 text-13 font-medium",
                 "transition-colors duration-120 ease-ui motion-reduce:transition-none",
                 focusRing,
                 isCurrent(href)
@@ -234,7 +233,7 @@ export default function Header() {
           {groups.map(({ category, items }) => {
             const active = items.some((i) => i.href === pathname);
             const triggerClassName = cn(
-              "flex h-8 items-center gap-1 rounded-md px-3 text-13 font-medium",
+              "flex h-8 items-center gap-1 whitespace-nowrap rounded-md px-3 text-13 font-medium",
               "transition-colors duration-120 ease-ui motion-reduce:transition-none",
               focusRing,
               active ? "bg-surface-overlay text-ink-primary" : "text-ink-muted hover:bg-surface-overlay hover:text-ink-primary"
@@ -269,9 +268,10 @@ export default function Header() {
               </button>
             );
           })}
+          </div>
         </nav>
 
-        <div className='ml-auto flex items-center gap-1'>
+        <div className='ml-auto flex shrink-0 items-center gap-1'>
           <div className='hidden lg:block'>{authButton}</div>
           {/* Signed out only, and not until auth has answered, so a signed-in
               visitor never sees it flash. On every screen size: it is the one
@@ -287,7 +287,7 @@ export default function Header() {
           <Button
             variant='ghost'
             size='icon'
-            className='lg:hidden'
+            className={cn(!collapsed && "lg:hidden")}
             onClick={() => setMenuOpen((o) => !o)}
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
@@ -301,14 +301,17 @@ export default function Header() {
       {menuOpen && (
         <>
           <div
-            className='fixed inset-x-0 top-12 bottom-0 bg-surface-sunken/70 lg:hidden'
+            className={cn("fixed inset-x-0 top-12 bottom-0 bg-surface-sunken/70", !collapsed && "lg:hidden")}
             onClick={() => setMenuOpen(false)}
             aria-hidden
           />
           <nav
             id='mobile-nav'
             aria-label='Main'
-            className='absolute inset-x-0 top-full max-h-[calc(100dvh-3rem)] overflow-y-auto border-b border-line-subtle bg-surface-sunken p-4 shadow-overlay lg:hidden'
+            className={cn(
+              "absolute inset-x-0 top-full max-h-[calc(100dvh-3rem)] overflow-y-auto border-b border-line-subtle bg-surface-sunken p-4 shadow-overlay",
+              !collapsed && "lg:hidden"
+            )}
           >
             {topLinks.length > 0 && (
               <div className='mb-5 grid grid-cols-2 gap-x-4'>
@@ -358,7 +361,7 @@ export default function Header() {
                 </div>
               ))}
             </div>
-            <div className='mt-4 border-t border-line-subtle pt-4'>{authButton}</div>
+            <div className='mt-4 border-t border-line-subtle pt-4 lg:hidden'>{authButton}</div>
           </nav>
         </>
       )}
