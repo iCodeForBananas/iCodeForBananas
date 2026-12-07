@@ -55,6 +55,7 @@ export const LINKS: {
   { href: "/algo-backtest", mode: "Trading", text: "Backtester", category: "Tools", topLevel: true },
   { href: "/trading-leaderboard", mode: "Trading", text: "Leaderboard", category: "Tools", topLevel: true },
   { href: "/workout-tracker", mode: "Workout", text: "Workout", category: "Tools", topLevel: true },
+  { href: "/timer", mode: "Workout", text: "Timer", category: "Tools", topLevel: true },
   // Experiments
 ];
 

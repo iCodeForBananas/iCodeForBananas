@@ -22,6 +22,7 @@ const PATHS = [
   "/ascii-player",
   "/brainy-bloom",
   "/workout-tracker",
+  "/timer",
   "/algo-backtest",
   "/trading-leaderboard",
 ];
