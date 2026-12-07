@@ -18,6 +18,7 @@ import {
 } from "./library";
 import type { Visibility } from "./sharing";
 import { warmOfflineLibrary } from "./offlineWarm";
+import { allLabels, hasLabel } from "./labels";
 
 /** The backend SDK loads on first use, so the home page draws before it arrives. */
 const loadClient = async () => (await import("@/utils/backend/client")).createClient();
@@ -54,6 +55,7 @@ export function useLeadSheetLibrary() {
   const [cachedIds, setCachedIds] = useState<Set<string>>(new Set());
   const [favoriteError, setFavoriteError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [pickedLabel, setLabelFilter] = useState<string | null>(null);
   const [density, setDensityState] = useState<Density>("comfortable");
   const [sortOrder, setSortOrderState] = useState<SortOrder>("alphabetical");
 
@@ -188,7 +190,14 @@ export function useLeadSheetLibrary() {
   }
 
   const sortedSheets = useMemo(() => sortLibrary(sheets, sortOrder), [sheets, sortOrder]);
-  const visibleSheets = useMemo(() => searchLibrary(sortedSheets, query), [sortedSheets, query]);
+  /** Every label in use, for the filter row and the dialog's suggestions. */
+  const libraryLabels = useMemo(() => allLabels(sheets), [sheets]);
+  // A filter on a label that has since left its last song filters nothing.
+  const labelFilter = pickedLabel && libraryLabels.some((l) => l.toLowerCase() === pickedLabel.toLowerCase()) ? pickedLabel : null;
+  const visibleSheets = useMemo(() => {
+    const found = searchLibrary(sortedSheets, query);
+    return labelFilter ? found.filter((s) => hasLabel(s.metadata, labelFilter)) : found;
+  }, [sortedSheets, query, labelFilter]);
 
   return {
     user,
@@ -202,6 +211,9 @@ export function useLeadSheetLibrary() {
     favoriteError,
     query,
     setQuery,
+    libraryLabels,
+    labelFilter,
+    setLabelFilter,
     density,
     setDensity,
     sortOrder,

@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Dialog, Flex } from "@radix-ui/themes";
 import { Button } from "@/app/components/ui/button";
 import { Input } from "@/app/components/ui/input";
-import { labelsOf, normalizeLabels, parseLabels } from "./labels";
+import { completeLabel, labelsOf, normalizeLabels, parseLabels, suggestLabels } from "./labels";
 import { useSongbookPortal } from "./portal";
 import type { LeadSheet } from "./shared";
 
@@ -19,20 +19,29 @@ export function LabelChip({ label }: { label: string }) {
 
 /**
  * Edit a song's labels as one comma-separated line. What is typed is shown
- * back as the labels it will become, and saved in that clean form.
+ * back as the labels it will become, and saved in that clean form. Labels
+ * already used on other songs are offered as you type, so one status keeps
+ * one spelling.
  */
 export default function LabelsDialog({
   sheet,
+  suggestions = [],
   onSave,
   onClose,
 }: {
   sheet: LeadSheet;
+  /** Every label in the library, to pick from instead of retyping. */
+  suggestions?: string[];
   onSave: (labels: string) => void;
   onClose: () => void;
 }) {
   const portal = useSongbookPortal();
-  const [text, setText] = useState(() => labelsOf(sheet.metadata).join(", "));
+  // Existing labels end in a comma, so the line is ready for the next one
+  // and the labels in use elsewhere are offered straight away.
+  const [text, setText] = useState(() => labelsOf(sheet.metadata).map((label) => `${label}, `).join(""));
   const labels = parseLabels(text);
+  const offered = suggestLabels(text, suggestions);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
@@ -51,6 +60,8 @@ export default function LabelsDialog({
           <Input
             size='3'
             autoFocus
+            ref={inputRef}
+            autoComplete='off'
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder='demo recorded, needs bridge'
@@ -62,6 +73,26 @@ export default function LabelsDialog({
               <LabelChip key={label.toLowerCase()} label={label} />
             ))}
           </div>
+          {offered.length > 0 && (
+            <div className='mt-3' data-testid='labels-suggestions'>
+              <p className='mb-1.5 text-12 text-ink-muted'>Already in use</p>
+              <div className='flex flex-wrap gap-1.5'>
+                {offered.map((label) => (
+                  <button
+                    key={label.toLowerCase()}
+                    type='button'
+                    onClick={() => {
+                      setText(completeLabel(text, label));
+                      inputRef.current?.focus();
+                    }}
+                    className='min-h-8 rounded-sm border border-dashed border-line-strong px-2 text-13 text-ink-primary hover:bg-surface-overlay focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-focus'
+                  >
+                    + {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <Flex justify='end' gap='2' mt='4'>
             <Button type='button' variant='ghost' size='lg' onClick={onClose}>
               Cancel

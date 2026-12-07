@@ -56,6 +56,9 @@ export default function LeadSheetList() {
     favoriteError,
     query,
     setQuery,
+    libraryLabels,
+    labelFilter,
+    setLabelFilter,
     density,
     setDensity,
     sortOrder,
@@ -238,6 +241,28 @@ export default function LeadSheetList() {
                 ))}
               </div>
             </div>
+            {libraryLabels.length > 0 && (
+              <div role='group' aria-label='Filter by label' data-testid='label-filter' className='flex flex-wrap gap-1.5'>
+                {libraryLabels.map((label) => {
+                  const on = labelFilter?.toLowerCase() === label.toLowerCase();
+                  return (
+                    <button
+                      key={label.toLowerCase()}
+                      type='button'
+                      aria-pressed={on}
+                      onClick={() => setLabelFilter(on ? null : label)}
+                      className={`min-h-9 rounded-full border px-3 text-13 font-medium transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-focus ${
+                        on
+                          ? "border-transparent bg-primary-solid text-ink-on-primary"
+                          : "border-line-subtle bg-surface-raised text-ink-primary hover:border-line-strong"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             {favoriteError && <p className='text-sm font-medium text-danger'>{favoriteError}</p>}
           </div>
         </div>
@@ -257,7 +282,9 @@ export default function LeadSheetList() {
               </Button>
             </div>
           ) : visibleSheets.length === 0 ? (
-            <p className='py-16 text-center text-15 text-ink-muted'>No songs match &ldquo;{query}&rdquo;.</p>
+            <p className='py-16 text-center text-15 text-ink-muted'>
+              No songs match &ldquo;{query}&rdquo;{labelFilter ? ` with the label ${labelFilter}` : ""}.
+            </p>
           ) : (
             <ul
               className={
@@ -295,6 +322,7 @@ export default function LeadSheetList() {
       {labeling && (
         <LabelsDialog
           sheet={labeling}
+          suggestions={libraryLabels}
           onSave={(labels) => void setLabels(labeling, labels)}
           onClose={() => setLabelingId(null)}
         />

@@ -60,11 +60,12 @@ const TOOLS = [
   {
     name: "get_songs",
     description:
-      "List all songs (lead sheets) and where each one stands: id, title, artist, key, tempo, capo, time " +
-      "signature, labels, favorite, finished, visibility, created_at and updated_at. labels is a comma-separated " +
-      'string of status tags the owner puts on a song (e.g. "demo recorded, needs bridge"), empty when there are ' +
-      "none: read it to see what state a song is in and what is being done with it. Use get_song for the lyrics " +
-      "and chords.",
+      "List all songs (lead sheets) with everything stored about each except its lyrics and chords: id, title, " +
+      "artist, key, tempo, capo, time signature, notes, labels, favorite, finished, visibility, the full metadata " +
+      "object (playback and drum kit settings, plus the raw labels, favorite and finished), where it was duplicated " +
+      "from, created_at and updated_at. labels is a comma-separated string of status tags the owner puts on a song " +
+      '(e.g. "demo recorded, needs bridge"), empty when there are none: read it to see what state a song is in and ' +
+      "what is being done with it. Use get_song for the lyrics and chords.",
     inputSchema: {
       type: "object",
       properties: {
@@ -152,7 +153,7 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
   if (name === "get_songs") {
     const { data, error } = await db
       .from("lead_sheets")
-      .select("id, title, artist, key, tempo, capo, time_signature, visibility, metadata, created_at, updated_at")
+      .select("*")
       .eq("user_id", ownerId)
       .order("title", { ascending: true });
     if (error) throw error;

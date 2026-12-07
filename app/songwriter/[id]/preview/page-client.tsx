@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { createClient } from "@/utils/backend/client";
 import { useAuth } from "@/app/hooks/useAuth";
-import { Minimize2, Pencil, Plus } from "lucide-react";
+import { Minimize2, Pencil, Plus, Tag } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import {
   type LeadSheet,
@@ -18,7 +18,7 @@ import {
   printSong,
   useSongDocumentTitle,
 } from "../../shared";
-import { cacheSheet, getCachedSheet } from "../../offlineCache";
+import { cacheSheet, getCachedSheet, getCachedSheetList } from "../../offlineCache";
 import { goTo } from "../../offlineNav";
 import { useCommands } from "@/app/components/ui/command-palette";
 import { SongTakes } from "../../SongTakes";
@@ -61,7 +61,8 @@ import { useSongComments } from "../../useSongComments";
 import { useAutoFit } from "../../useAutoFit";
 import { readPanelOpen, writePanelOpen } from "../../panelStorage";
 import { track } from "@/app/lib/analytics";
-import { labelsOf } from "../../labels";
+import { allLabels, labelsOf } from "../../labels";
+import LabelsDialog from "../../LabelsDialog";
 import {
   MIN_SCALE,
   MAX_SCALE,
@@ -216,9 +217,12 @@ const SheetContent = memo(function SheetContent({
   bpm,
   kit,
   afterBar,
+  onEditLabels,
 }: {
   sheet: LeadSheet;
   fullscreen: boolean;
+  /** Present on screen for the owner: makes the label chips the way to edit them. */
+  onEditLabels?: () => void;
   /** Sits between the song's bar and its sections: the printed sheet's chord diagrams. */
   afterBar?: React.ReactNode;
   columnCount?: number;
@@ -292,11 +296,37 @@ const SheetContent = memo(function SheetContent({
         <div className='flex flex-wrap gap-2 text-[0.875em]'>
           {sheet.tempo && <span className={styles.chip}>{sheet.tempo} bpm</span>}
           <span className={styles.chip}>{kit?.preset ?? "Custom kit"}</span>
-          {labelsOf(sheet.metadata).map((label) => (
-            <span key={label.toLowerCase()} className={styles.chip} data-testid='song-label'>
-              {label}
-            </span>
-          ))}
+          {labelsOf(sheet.metadata).map((label) =>
+            onEditLabels ? (
+              <button
+                key={label.toLowerCase()}
+                type='button'
+                onClick={onEditLabels}
+                title='Edit labels'
+                className={`${styles.chip} cursor-pointer`}
+                data-testid='song-label'
+              >
+                {label}
+              </button>
+            ) : (
+              <span key={label.toLowerCase()} className={styles.chip} data-testid='song-label'>
+                {label}
+              </span>
+            )
+          )}
+          {onEditLabels && (
+            <button
+              type='button'
+              onClick={onEditLabels}
+              aria-label='Edit labels'
+              title='Edit labels'
+              className={`${styles.chip} cursor-pointer border-dashed`}
+              data-testid='edit-labels'
+            >
+              <Tag className='h-[1em] w-[1em]' />
+              {labelsOf(sheet.metadata).length === 0 && <span className='ml-1'>Labels</span>}
+            </button>
+          )}
         </div>
       </div>
       {afterBar}
@@ -1267,6 +1297,34 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
 
   useEffect(() => () => { if (kitSaveTimer.current) clearTimeout(kitSaveTimer.current); }, []);
 
+  /**
+   * Labels, edited from the chips in the song's bar. Saved at once, on the
+   * same metadata the library writes; the list of labels already in use comes
+   * from this device's copy of the library, read when the dialog opens.
+   */
+  const [labelsOpen, setLabelsOpen] = useState(false);
+  const [knownLabels, setKnownLabels] = useState<string[]>([]);
+  const openLabels = useCallback(() => {
+    setLabelsOpen(true);
+    getCachedSheetList()
+      .then((list) => setKnownLabels(allLabels(list ?? [])))
+      .catch(() => {});
+  }, []);
+  const saveLabels = async (labels: string) => {
+    if (!sheet) return;
+    const metadata = { ...sheet.metadata, labels };
+    const next = { ...sheet, metadata };
+    setSheet(next);
+    try {
+      const { error } = await createClient()!.from("lead_sheets").update({ metadata }).eq("id", id);
+      if (error) throw error;
+      await cacheSheet(next);
+    } catch {
+      setSheet((prev) => (prev ? { ...prev, metadata: sheet.metadata } : prev));
+      showEditError("Couldn't save those labels: check your connection and try again.");
+    }
+  };
+
   const updateColumnWidthVw = (next: number) => {
     const clamped = Math.min(MAX_COLUMN_WIDTH_VW, Math.max(MIN_COLUMN_WIDTH_VW, next));
     setColumnWidthVw(clamped);
@@ -1448,6 +1506,10 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
         />
       )}
 
+      {labelsOpen && (
+        <LabelsDialog sheet={sheet} suggestions={knownLabels} onSave={(labels) => void saveLabels(labels)} onClose={() => setLabelsOpen(false)} />
+      )}
+
       {/* Screen view */}
       <div className='print:hidden flex flex-col flex-1 min-h-0'>
         {editMode && <EditModeDone onDone={leaveEditMode} />}
@@ -1485,6 +1547,7 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
                       onSeekToLine={playbackOpen ? seekToLine : undefined}
                       bpm={bpm}
                       kit={kit}
+                      onEditLabels={openLabels}
                     />
                   </LineDndProvider>
                 </div>
@@ -1527,6 +1590,7 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
                         onSeekToLine={playbackOpen ? seekToLine : undefined}
                         bpm={bpm}
                         kit={kit}
+                        onEditLabels={openLabels}
                       />
                     </LineDndProvider>
                   </div>

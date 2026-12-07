@@ -21,7 +21,7 @@ const ROW = {
 };
 
 describe("songSummary", () => {
-  it("carries the status and leaves the text out", () => {
+  it("carries everything stored but the song's text and its owner", () => {
     expect(songSummary(ROW)).toEqual({
       id: "s1",
       title: "Empty Road",
@@ -30,13 +30,20 @@ describe("songSummary", () => {
       tempo: 92,
       capo: 2,
       time_signature: "4/4",
+      general_notes: "Fingerpicked",
       labels: "demo recorded, needs bridge",
       favorite: true,
       finished: false,
+      metadata: ROW.metadata,
       visibility: "private",
+      forked_from_id: null,
       created_at: "2026-11-01T00:00:00Z",
       updated_at: "2026-12-01T00:00:00Z",
     });
+  });
+
+  it("includes a column it has never heard of", () => {
+    expect(songSummary({ ...ROW, mood: "wistful" })).toMatchObject({ mood: "wistful" });
   });
 
   it("reads a row with no metadata as unlabelled", () => {

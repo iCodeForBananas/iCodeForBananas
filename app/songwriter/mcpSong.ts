@@ -19,29 +19,24 @@ function status(row: Row) {
   };
 }
 
-/** One line of the song list: what it is and where it stands, without its text. */
-export function songSummary(row: Row) {
-  return {
-    id: row.id,
-    title: row.title,
-    artist: row.artist ?? null,
-    key: row.key,
-    tempo: row.tempo ?? null,
-    capo: row.capo ?? null,
-    time_signature: row.time_signature ?? null,
-    ...status(row),
-    visibility: row.visibility,
-    created_at: row.created_at,
-    updated_at: row.updated_at,
-  };
-}
-
 /** Everything stored for one song, minus whose account it is on. */
 export function songDetail(row: Row) {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { user_id, ...rest } = row;
   const { id, title, artist, ...others } = rest;
   return { id, title, artist: artist ?? null, ...status(row), ...others };
+}
+
+/**
+ * One entry of the song list: everything stored for the song except its text
+ * (the lyrics and chords, which get_song returns), so a whole library fits in
+ * one answer. Built from the detail rather than a list of columns, so a
+ * column added later is in the list without anyone remembering to add it.
+ */
+export function songSummary(row: Row) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { sections, chordpro, ...summary } = songDetail(row) as Row;
+  return summary;
 }
 
 /** The rows carrying a label (any case); every row when no label is asked for. */
