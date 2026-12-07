@@ -56,6 +56,8 @@ import { KitPlayer } from "../../KitPlayer";
 import styles from "../../songwriter.module.css";
 import TopBar from "../../TopBar";
 import ShareMenu from "../../ShareMenu";
+import { CommentsReview } from "../../LineComments";
+import { useSongComments } from "../../useSongComments";
 import { useAutoFit } from "../../useAutoFit";
 import { readPanelOpen, writePanelOpen } from "../../panelStorage";
 import { track } from "@/app/lib/analytics";
@@ -524,6 +526,8 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
   const [sheet, setSheet] = useState<LeadSheet | null>(null);
   const [loading, setLoading] = useState(true);
   const [offline, setOffline] = useState(false);
+  // What readers of the share link said about the song, to go through and resolve.
+  const comments = useSongComments(id, user);
   const [fullscreen, setFullscreen] = useState(false);
   const [fontScale, setFontScale] = useState(() => loadFontScale(id));
   const [columnCount, setColumnCount] = useState(() => loadColumnCount(id));
@@ -1384,13 +1388,21 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
       onBackToSongs={() => goTo(router, "/songwriter")}
       recordHref={`/recorder?song=${id}`}
       share={
-        <ShareMenu
-          url={shareUrl}
-          isPrivate={isPrivate}
-          onLinkCopied={() => void handleLinkCopied()}
-          onCopyText={handleCopyText}
-          onPrint={() => printSong(sheet.title)}
-        />
+        <>
+          <CommentsReview
+            store={comments}
+            sections={sheet.sections}
+            user={user}
+            ownerId={(sheet as LeadSheet & { user_id?: string }).user_id ?? user?.id ?? null}
+          />
+          <ShareMenu
+            url={shareUrl}
+            isPrivate={isPrivate}
+            onLinkCopied={() => void handleLinkCopied()}
+            onCopyText={handleCopyText}
+            onPrint={() => printSong(sheet.title)}
+          />
+        </>
       }
     />
   );

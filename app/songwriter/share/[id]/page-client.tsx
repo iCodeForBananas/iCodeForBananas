@@ -15,7 +15,9 @@ import {
 } from "../../shared";
 import { DuplicateButton } from "../../DuplicateButton";
 import { SongAttribution } from "../../SongAttribution";
-import { SongComments } from "../../SongComments";
+import { useAuth } from "@/app/hooks/useAuth";
+import { useSongComments } from "../../useSongComments";
+import { CommentableSong, CommentLine, GeneralComments, LineCommentsProvider } from "../../LineComments";
 
 const FONT_SCALE_KEY = "lead-sheet-print-font-scale";
 const MIN_SCALE = 70;
@@ -59,7 +61,7 @@ function SheetContent({ sheet }: { sheet: LeadSheet }) {
       </div>
 
       <div className='space-y-8'>
-        {sheet.sections.map((section: Section) => {
+        {sheet.sections.map((section: Section, sectionIndex: number) => {
           const lines = (section.content ?? "").split("\n");
           return (
             <div key={section.id} style={{ breakInside: "avoid" }}>
@@ -76,7 +78,11 @@ function SheetContent({ sheet }: { sheet: LeadSheet }) {
                   line.trim() === "" ? (
                     <div key={i} className='h-3' />
                   ) : (
-                    <ChordLyricLine key={i} line={line} />
+                    // Outside a LineCommentsProvider (the printed copy) this
+                    // is the line alone.
+                    <CommentLine key={i} sectionIndex={sectionIndex} lineIndex={i}>
+                      <ChordLyricLine line={line} />
+                    </CommentLine>
                   ),
                 )}
               </div>
@@ -95,8 +101,28 @@ function SharedSongFooter({ sheet }: { sheet: LeadSheet }) {
   return (
     <div className='mx-auto max-w-3xl px-6 pb-16 print:hidden'>
       <DuplicateButton song={{ ...sheet, author_name: null }} />
-      <SongComments songId={sheet.id} />
+      <GeneralComments />
     </div>
+  );
+}
+
+/**
+ * The song on screen with its comments: marked on their lines, and open to a
+ * signed-in reader's own, on a line or on the whole song.
+ */
+function CommentedSong({ sheet, fontScale }: { sheet: LeadSheet & { user_id?: string }; fontScale: number }) {
+  const { user } = useAuth();
+  const store = useSongComments(sheet.id, user);
+  return (
+    <LineCommentsProvider store={store} sections={sheet.sections} user={user} ownerId={sheet.user_id ?? null}>
+      <div className='max-w-3xl mx-auto px-6 pb-8' style={{ fontSize: `${fontScale}%` }}>
+        <SongAttribution song={sheet} className='mb-4' />
+        <CommentableSong>
+          <SheetContent sheet={sheet} />
+        </CommentableSong>
+      </div>
+      <SharedSongFooter sheet={sheet} />
+    </LineCommentsProvider>
   );
 }
 
@@ -190,11 +216,7 @@ export default function ShareLeadSheet({ params }: { params: Promise<{ id: strin
             </div>
           </div>
         </div>
-        <div className='max-w-3xl mx-auto px-6 pb-8' style={{ fontSize: `${fontScale}%` }}>
-          <SongAttribution song={sheet} className='mb-4' />
-          <SheetContent sheet={sheet} />
-        </div>
-        <SharedSongFooter sheet={sheet} />
+        <CommentedSong sheet={sheet} fontScale={fontScale} />
       </div>
     </>
   );
