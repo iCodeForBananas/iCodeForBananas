@@ -95,7 +95,7 @@ export default function ModePicker<M extends string>({
         }}
         style={{ backgroundColor: COLORS[value], color: INK }}
         className={cn(
-          "group flex h-12 min-w-32 items-center justify-between gap-2 px-4 text-13 font-bold uppercase tracking-wider",
+          "group flex h-12 min-w-28 items-center justify-between gap-2 px-4 text-13 font-bold uppercase tracking-wider",
           "transition-[background-color,filter] duration-120 ease-ui motion-reduce:transition-none hover:brightness-95",
           focusRing
         )}

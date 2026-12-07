@@ -176,15 +176,16 @@ export default function Header() {
 
   const authButton =
     user ? (
-      <Button variant='ghost' onClick={signOut} aria-label='Sign out'>
+      <Button variant='ghost' onClick={signOut} aria-label='Sign out' title='Sign out'>
         <LogOut className='h-4 w-4' />
-        Sign out
+        {/* Icon only on narrower desktops, so Music's links fit beside it. */}
+        <span className='lg:max-[1439px]:hidden'>Sign out</span>
       </Button>
     ) : (
       <Button asChild variant='ghost'>
-        <Link href='/login' aria-label='Sign in'>
+        <Link href='/login' aria-label='Sign in' title='Sign in'>
           <LogIn className='h-4 w-4' />
-          Sign in
+          <span className='lg:max-[1439px]:hidden'>Sign in</span>
         </Link>
       </Button>
     );
@@ -218,7 +219,7 @@ export default function Header() {
               href={href}
               aria-current={isCurrent(href) ? "page" : undefined}
               className={cn(
-                "flex h-8 items-center whitespace-nowrap rounded-md px-3 text-13 font-medium",
+                "flex h-8 items-center whitespace-nowrap rounded-md px-2.5 text-13 font-medium",
                 "transition-colors duration-120 ease-ui motion-reduce:transition-none",
                 focusRing,
                 isCurrent(href)
@@ -233,7 +234,7 @@ export default function Header() {
           {groups.map(({ category, items }) => {
             const active = items.some((i) => i.href === pathname);
             const triggerClassName = cn(
-              "flex h-8 items-center gap-1 whitespace-nowrap rounded-md px-3 text-13 font-medium",
+              "flex h-8 items-center gap-1 whitespace-nowrap rounded-md px-2.5 text-13 font-medium",
               "transition-colors duration-120 ease-ui motion-reduce:transition-none",
               focusRing,
               active ? "bg-surface-overlay text-ink-primary" : "text-ink-muted hover:bg-surface-overlay hover:text-ink-primary"
