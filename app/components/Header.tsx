@@ -172,14 +172,16 @@ export default function Header() {
           <span className='sm:hidden'>iCFB</span>
         </Link>
 
-        <div className='relative mr-1 shrink-0'>
+        {/* Styled as part of the bar, not a form control: plain text with a
+            divider, and a chevron that only appears on hover or focus. */}
+        <div className='group relative mr-1 flex shrink-0 items-center border-l border-line-subtle pl-2'>
           <select
             aria-label='Mode'
             value={mode}
             onChange={(e) => setMode(e.target.value as Mode)}
             className={cn(
-              "h-8 cursor-pointer appearance-none rounded-md border border-line-subtle bg-surface-overlay pl-3 pr-7 text-13 font-medium text-ink-primary",
-              "transition-colors duration-120 ease-ui motion-reduce:transition-none hover:border-line-strong",
+              "h-8 cursor-pointer appearance-none rounded-md border-0 bg-transparent pl-2 pr-6 text-13 font-semibold text-ink-primary",
+              "transition-colors duration-120 ease-ui motion-reduce:transition-none hover:bg-surface-overlay",
               focusRing
             )}
           >
@@ -190,7 +192,7 @@ export default function Header() {
             ))}
           </select>
           <ChevronDown
-            className='pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted'
+            className='pointer-events-none absolute right-1.5 top-1/2 h-3 w-3 -translate-y-1/2 text-ink-muted opacity-0 transition-opacity duration-120 group-hover:opacity-100 group-focus-within:opacity-100 motion-reduce:transition-none'
             aria-hidden
           />
         </div>
