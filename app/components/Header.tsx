@@ -32,15 +32,16 @@ const MODES: Mode[] = ["Music", "Trading", "Workout"];
 const MODE_KEY = "header-mode";
 
 /**
- * Each mode's own bright fill, so the corner says at a glance which set of
- * tools the bar is showing. Dark ink on all three in both themes.
+ * Each mode's own fill, from the design system's ANSI colours so it follows
+ * the theme: the deep light-theme hues carry the page's light base as ink,
+ * the pale dark-theme ones its dark base.
  */
 const MODE_COLORS: Record<Mode, string> = {
-  Music: "#ff4fb0",
-  Trading: "#2ee87f",
-  Workout: "#ffb21f",
+  Music: "var(--ds-color-ansi-magenta)",
+  Trading: "var(--ds-color-ansi-green)",
+  Workout: "var(--ds-color-ansi-blue)",
 };
-const MODE_INK = "#14110f";
+const MODE_INK = "var(--ds-color-surface-base)";
 
 export const LINKS: {
   href: string;
