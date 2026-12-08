@@ -69,7 +69,15 @@
  *   https://www.military.com/daily-news/how-do-you-measure-heres-how-soldiers-are-scoring-army-combat-fitness-test.html
  *
  * Gaps: NHANES measures only grip and knee strength, no barbell lifts. ExRx
- * standards were not retrievable. Barbell row has the least data of any lift.
+ * standards were not retrievable. Barbell row has the least data of any lift:
+ * no study gives untrained-male row 1RMs, so it is checked by ratio to bench
+ * instead. Strength Level's row/bench is ~0.87-0.92 at every level; rules of
+ * thumb run lower (Gravitus 0.6-0.7, FitnessVolt 0.7-0.8, though
+ * FitnessVolt's own row standards are derived from deadlift, not row data).
+ * This table's row/bench ratio is 0.86-0.92 in every band, so the row bands
+ * are as good as the bench bands and no better.
+ *   https://gravitus.com/strength-standards/barbell-row
+ *   https://fitnessvolt.com/rpe-training/how-much-should-i-barbell-row/
  */
 
 export type LiftGroup = "push" | "pull" | "legs";
