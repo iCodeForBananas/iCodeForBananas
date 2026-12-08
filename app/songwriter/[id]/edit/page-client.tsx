@@ -45,6 +45,7 @@ import {
 } from "../../DrumMachine";
 import TapTiming from "../../TapTiming";
 import SyntaxHelp from "../../SyntaxHelp";
+import FreeformPieces from "../../FreeformPieces";
 import { useSongbookPortal } from "../../portal";
 import { track } from "@/app/lib/analytics";
 
@@ -743,8 +744,8 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
 
   return (
     <div className="flex flex-col flex-1 min-h-0">
-      <main className="flex flex-col flex-1 min-h-0 p-2 sm:p-4">
-        <div className="flex flex-col flex-1 min-h-0 rounded-none border-none bg-surface-base overflow-hidden">
+      <main className="flex flex-col flex-1 min-h-0">
+        <div className="flex flex-col flex-1 min-h-0 bg-surface-base overflow-hidden">
           <TopBar
             onBackToSongs={handleLibraryClick}
             title={songTitle}
@@ -761,12 +762,12 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
               the More menu beside Save rather than occupying permanent space
               the reference's layout doesn't allocate for it. */}
           <div className="shrink-0">
-            <div className="flex items-center gap-3 flex-wrap w-full px-4 py-3 sm:max-w-3xl sm:mx-auto sm:px-8 sm:py-4">
+            <div className="flex items-end gap-3 flex-wrap w-full px-4 py-3">
               {/* Title and Capo share a row on a phone, so the writing area
                   below starts near the top of the screen instead of under
                   a stack of full-width fields. */}
               <div className="flex gap-3 basis-full sm:basis-auto sm:flex-1">
-                <label className={`${styles.field} flex-1 min-w-0 sm:min-w-[260px]`}>
+                <label className={`${styles.field} flex-1 min-w-0 sm:min-w-[260px] sm:max-w-xl`}>
                   Title
                   <input
                     className={styles.tinput}
@@ -961,24 +962,14 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
             )}
           </div>
 
-          {/* The reference's `.free` body: a labelled field wrapping the
-              textarea, the label itself doubling as the syntax hint — not
-              placeholder text nobody sees once the song has a first line.
-              On a phone it runs edge to edge; from sm up it's a centered
-              column the same width as the title row above it. */}
-          <div className="flex flex-col flex-1 min-h-0 w-full gap-3 pt-2 sm:max-w-3xl sm:mx-auto sm:px-8 sm:py-4">
-            <label className={`${styles.field} flex flex-col flex-1 min-h-0`}>
-              <span className={styles.freeHint}>
-                Chords in [brackets] · sections like [CHORUS] · notes start with ↳ or #
-              </span>
-              <textarea
-                value={rawText}
-                onChange={(e) => handleChange(e.target.value)}
-                placeholder={PLACEHOLDER}
-                spellCheck={false}
-                className={styles.freeTa}
-              />
-            </label>
+          {/* The song as a page of boxes, one per section, in as many columns
+              as fit, so all of it is in view and a click goes straight to
+              the line to change. The hint sits above in one quiet line. */}
+          <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-4">
+            <p className={`${styles.freeHint} mb-2 px-0! text-12 text-ink-muted`}>
+              Chords in [brackets] · sections like [CHORUS] start a new box · notes start with ↳ or #
+            </p>
+            <FreeformPieces value={rawText} onChange={handleChange} placeholder={PLACEHOLDER} />
           </div>
         </div>
       </main>
