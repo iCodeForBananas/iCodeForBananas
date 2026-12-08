@@ -14,6 +14,64 @@
  * percentile") would claim precision it doesn't have.
  */
 
+/*
+ * Supporting data (checked 2026-12). No study measures barbell strength
+ * across the whole male population, so none of these is the source of the
+ * table. They are the reference points it was sanity-checked against. Most
+ * sample people who already train, so they sit above the general
+ * population; the table should land below them, and it does. Rough 5x5 to
+ * 1RM conversion used when comparing: 1RM ≈ 5x5 weight / 0.85.
+ *
+ * Who trains at all:
+ * - CDC NHIS 2020: 35.2% of US men (44.5% aged 18-44) meet the
+ *   muscle-strengthening guideline (2+ days/week, push-ups count). Most men
+ *   don't train, so a year of steady barbell work clears most of them.
+ *   https://www.cdc.gov/mmwr/volumes/71/wr/mm7118a6.htm
+ *   https://www.cdc.gov/nchs/products/databriefs/db443.htm
+ *
+ * Untrained / average men (estimates, not measured samples):
+ * - Average man benches 68-88% of bodyweight (~135-175 lb 1RM).
+ *   https://melmagazine.com/en-us/story/how-much-can-the-average-man-bench-press
+ * - Untrained man: overhead press ~85 lb 1RM (ExRx/Rippetoe); beginner
+ *   deadlift 85-135 lb. Outlift survey of ~600 male newsletter readers: most
+ *   took a year to bench 135; ~1 in 10 press 135 after a year.
+ *   https://outlift.com/how-much-can-the-average-man-lift
+ * - Share of men who bench 225: estimates from ~0.4% to ~7%, none measured.
+ *   https://generationiron.com/how-many-people-can-bench-225/
+ *   https://fitnessvolt.com/how-many-people-can-bench-225-pounds/
+ *
+ * Trained or self-selected samples (upper reference, not population):
+ * - Cooper Institute norms, men 20-29, machine bench 1RM / bodyweight:
+ *   5th 0.72, 25th 0.90, 50th 1.06, 75th 1.26, 95th 1.63. Clinic patients,
+ *   fitter than average.
+ *   https://fitnessnorms.pages.dev/strength/cooper-bench-press/male/age-20-29
+ * - Barbell Medicine: after one year of training, bench 0.7-1.1x, squat
+ *   1-1.5x, deadlift 1.25-1.75x bodyweight; general population sits "well
+ *   below" the 50th percentile of competitive powerlifters.
+ *   https://www.barbellmedicine.com/blog/strength-standards/
+ * - van den Hoek et al. 2024 (J Sci Med Sport), 809,986 drug-tested
+ *   powerlifting entries: 90th percentile men 18-35 squat 2.83x, bench
+ *   1.95x, deadlift 3.25x bodyweight.
+ *   https://pubmed.ncbi.nlm.nih.gov/39060209/
+ * - Strength Level (users' logged lifts), 1RM at 180 lb bodyweight,
+ *   5th/20th/50th/80th/95th of lifters: bench 127/169/220/277/339, squat
+ *   169/228/298/377/462, deadlift 201/268/348/438/535, OHP
+ *   104/140/181/226 (from 20th), row 108/149/198/255/315.
+ *   https://strengthlevel.com/strength-standards/bench-press/lb
+ * - StrengthLog app users, average 1RM: bench 220, squat 265, deadlift 331.
+ *   https://www.strengthlog.com/strength-training-statistics
+ * - Boostcamp app users: median men's bench 160 lb; bench/squat 0.80,
+ *   bench/deadlift 0.67.
+ *   https://www.boostcamp.app/state-of-lifting/gender
+ *   https://www.boostcamp.app/state-of-lifting-2025
+ * - US Army fitness test: 3-rep-max deadlift scored 140 lb (60 pts) to
+ *   340 lb (100 pts); active-duty men average 86 pts.
+ *   https://www.military.com/daily-news/how-do-you-measure-heres-how-soldiers-are-scoring-army-combat-fitness-test.html
+ *
+ * Gaps: NHANES measures only grip and knee strength, no barbell lifts. ExRx
+ * standards were not retrievable. Barbell row has the least data of any lift.
+ */
+
 export type LiftGroup = "push" | "pull" | "legs";
 
 /** [percentile, weightLbs] boundaries between one band and the next, ascending. */
