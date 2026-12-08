@@ -29,6 +29,7 @@ import { snapshotRevision } from "../../revisions";
 import {
   cacheSheet,
   getCachedSheet,
+  getCachedSheetList,
   getPendingEdit,
   queuePendingEdit,
   clearPendingEdit,
@@ -46,6 +47,8 @@ import {
 import TapTiming from "../../TapTiming";
 import SyntaxHelp from "../../SyntaxHelp";
 import FreeformColumns from "../../FreeformColumns";
+import LyricSearch from "../../LyricSearch";
+import type { SearchableSong } from "../../lyricSearch";
 import { useSongbookPortal } from "../../portal";
 import { track } from "@/app/lib/analytics";
 
@@ -594,6 +597,22 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
     setStaleEdit(null);
   }
 
+  /** Every song of this user's, for the lyric search; the device's copy offline. */
+  async function loadOtherSongs(): Promise<SearchableSong[]> {
+    try {
+      const { data, error } = await getSb()
+        .from("lead_sheets")
+        .select("id,title,sections")
+        .eq("user_id", user!.id);
+      if (error) throw error;
+      return (data ?? []) as SearchableSong[];
+    } catch {
+      const cached = await getCachedSheetList();
+      if (!cached) throw new Error("No songs available offline");
+      return cached;
+    }
+  }
+
   function handleChange(value: string) {
     setRawText(value);
     setDirty(true);
@@ -788,6 +807,10 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
                     onChange={(e) => handleCapoChange(e.target.value)}
                   />
                 </label>
+              </div>
+
+              <div className="basis-full sm:basis-auto">
+                <LyricSearch excludeId={sheetId ?? undefined} loadSongs={loadOtherSongs} />
               </div>
 
               {offline && <OfflineBadge />}
