@@ -45,7 +45,7 @@ import {
 } from "../../DrumMachine";
 import TapTiming from "../../TapTiming";
 import SyntaxHelp from "../../SyntaxHelp";
-import FreeformPieces from "../../FreeformPieces";
+import FreeformColumns from "../../FreeformColumns";
 import { useSongbookPortal } from "../../portal";
 import { track } from "@/app/lib/analytics";
 
@@ -962,14 +962,16 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
             )}
           </div>
 
-          {/* The song as a page of boxes, one per section, in as many columns
-              as fit, so all of it is in view and a click goes straight to
-              the line to change. The hint sits above in one quiet line. */}
-          <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-4">
+          {/* The song as one text in newspaper columns, sized to fill the
+              space below without scrolling, so all of it is in view and a
+              click goes straight to the line to change. */}
+          <div className="flex flex-col flex-1 min-h-0 px-4 pb-4">
             <p className={`${styles.freeHint} mb-2 px-0! text-12 text-ink-muted`}>
-              Chords in [brackets] · sections like [CHORUS] start a new box · notes start with ↳ or #
+              Chords in [brackets] · sections like [CHORUS] · notes start with ↳ or #
             </p>
-            <FreeformPieces value={rawText} onChange={handleChange} placeholder={PLACEHOLDER} />
+            <div className="flex-1 min-h-0">
+              <FreeformColumns value={rawText} onChange={handleChange} placeholder={PLACEHOLDER} />
+            </div>
           </div>
         </div>
       </main>
