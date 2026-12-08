@@ -196,7 +196,7 @@ export default function Header() {
         <Link
           href='/'
           className={cn(
-            "mr-2 shrink-0 font-display text-14 font-semibold uppercase tracking-[0.18em] text-primary-text",
+            "shrink-0 font-display text-14 font-semibold uppercase tracking-[0.18em] text-primary-text",
             focusRing
           )}
         >

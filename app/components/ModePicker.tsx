@@ -5,19 +5,23 @@ import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/app/lib/utils";
 
 /**
- * The header's mode switch: a full-height block of the current mode's colour
- * that opens a short list, each row in its own colour.
+ * The header's mode switch, set as the second half of the wordmark:
+ * "ICODEFORBANANAS / MUSIC", in the logo's face, size and tracking.
  *
- * The fills are set in oklch at one lightness and chroma so the three read as
- * a family, and bright enough to carry the page's near-black ink in both
- * themes. Hues sit well apart from the brand's gold (~78°).
+ * Each mode's colour is the brand gold (the logo's own colour, which already
+ * differs per theme) with only its hue turned, via relative colour syntax: the
+ * same lightness, so all three sit beside the logo as siblings in light and
+ * dark alike. Music is the gold itself, so it reads as one word with the logo.
+ * Green and blue give up a little chroma to stay in gamut at the dark theme's
+ * lightness.
  */
 const COLORS: Record<string, string> = {
-  Music: "oklch(0.74 0.17 318)", // orchid
-  Trading: "oklch(0.82 0.17 160)", // mint
-  Workout: "oklch(0.76 0.14 236)", // sky
+  Music: "var(--ds-color-primary-text)",
+  Trading: "oklch(from var(--ds-color-primary-text) l calc(c * 0.85) 150)",
+  Workout: "oklch(from var(--ds-color-primary-text) l calc(c * 0.85) 250)",
 };
-const INK = "var(--ds-palette-light-foreground)";
+
+const WORDMARK = "font-display text-14 font-semibold uppercase tracking-[0.18em]";
 
 const focusRing =
   "focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus";
@@ -78,7 +82,7 @@ export default function ModePicker<M extends string>({
   };
 
   return (
-    <div ref={rootRef} className='relative mr-1 flex h-12 shrink-0'>
+    <div ref={rootRef} className='relative mr-2 flex h-12 shrink-0 items-center'>
       <button
         ref={buttonRef}
         type='button'
@@ -93,17 +97,22 @@ export default function ModePicker<M extends string>({
             openList();
           }
         }}
-        style={{ backgroundColor: COLORS[value], color: INK }}
+        style={{ color: COLORS[value] }}
         className={cn(
-          "group flex h-12 min-w-28 items-center justify-between gap-2 px-4 text-13 font-bold uppercase tracking-wider",
-          "transition-[background-color,filter] duration-120 ease-ui motion-reduce:transition-none hover:brightness-95",
+          WORDMARK,
+          "group flex h-8 items-center gap-1.5 rounded-md pl-1 pr-1.5",
+          "transition-colors duration-120 ease-ui motion-reduce:transition-none hover:bg-surface-overlay",
+          open && "bg-surface-overlay",
           focusRing
         )}
       >
+        <span className='text-primary-text opacity-40' aria-hidden>
+          /
+        </span>
         {value}
         <ChevronDown
           className={cn(
-            "h-3.5 w-3.5 transition-transform duration-120 motion-reduce:transition-none",
+            "h-3.5 w-3.5 opacity-60 transition-transform duration-120 motion-reduce:transition-none group-hover:opacity-100",
             open && "rotate-180"
           )}
           aria-hidden
@@ -116,7 +125,7 @@ export default function ModePicker<M extends string>({
           role='listbox'
           aria-label='Mode'
           onKeyDown={onListKey}
-          className='absolute left-0 top-full z-50 w-full min-w-40 overflow-hidden shadow-overlay'
+          className='absolute left-0 top-[calc(100%-0.25rem)] z-50 min-w-44 overflow-hidden rounded-md border border-line-subtle bg-surface-overlay p-1 shadow-overlay'
         >
           {modes.map((m, i) => (
             <li
@@ -129,10 +138,11 @@ export default function ModePicker<M extends string>({
               tabIndex={i === active ? 0 : -1}
               onClick={() => choose(m)}
               onPointerEnter={() => setActive(i)}
-              style={{ backgroundColor: COLORS[m], color: INK }}
+              style={{ color: COLORS[m] }}
               className={cn(
-                "flex h-11 cursor-pointer items-center justify-between gap-2 px-4 text-13 font-bold uppercase tracking-wider outline-none",
-                i === active && "brightness-90"
+                WORDMARK,
+                "flex h-10 cursor-pointer items-center justify-between gap-3 rounded-sm px-3 outline-none",
+                i === active && "bg-surface-raised"
               )}
             >
               {m}
