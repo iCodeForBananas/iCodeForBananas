@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import VoiceRange from "./page-client";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/voice-range" },
   title: "Voice Range Tester",
   description:
     "Find your vocal range in the browser: four short microphone tests give your lowest and highest notes, your comfortable range, and the keys your songs should be written in.",

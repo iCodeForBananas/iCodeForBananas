@@ -5,6 +5,7 @@ import type { DeploymentConfig } from "@/app/lib/deploymentDetails";
 import TradingLeaderboardContent from "./TradingLeaderboardContent";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/trading-leaderboard" },
   title: "Trading Leaderboard",
   description: "Your live paper-trading strategies ranked by return, each indexed to $10,000.",
   openGraph: {

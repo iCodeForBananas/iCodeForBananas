@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, use } from "react";
+import { useState, useEffect, use, useSyncExternalStore } from "react";
 import { Minus, Plus, Printer } from "lucide-react";
 import { Text } from "@radix-ui/themes";
 import { Button } from "@/app/components/ui/button";
@@ -23,6 +23,8 @@ const FONT_SCALE_KEY = "lead-sheet-print-font-scale";
 const MIN_SCALE = 70;
 const MAX_SCALE = 160;
 const SCALE_STEP = 10;
+
+const noSubscription = () => () => {};
 
 function loadFontScale(): number {
   if (typeof window === "undefined") return 100;
@@ -126,25 +128,49 @@ function CommentedSong({ sheet, fontScale }: { sheet: LeadSheet & { user_id?: st
   );
 }
 
-export default function ShareLeadSheet({ params }: { params: Promise<{ id: string }> }) {
+/** A row as the server read it: sections in whatever shape they were stored. */
+const fromRow = (data: { sections?: unknown }): LeadSheet => {
+  const row = data as LeadSheet;
+  return { ...row, sections: (Array.isArray(row.sections) ? row.sections : []).map(migrateSection) };
+};
+
+export default function ShareLeadSheet({
+  params,
+  initialSheet = null,
+}: {
+  params: Promise<{ id: string }>;
+  /**
+   * The song as the server read it (unlisted or public), so it is in the
+   * first HTML for crawlers and link previews. Null for a private song, which
+   * only its signed-in owner can read, from the browser.
+   */
+  initialSheet?: { sections?: unknown } | null;
+}) {
   const { id } = use(params);
-  const [sheet, setSheet] = useState<LeadSheet | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [fontScale, setFontScale] = useState(loadFontScale);
+  const [sheet, setSheet] = useState<LeadSheet | null>(() => (initialSheet ? fromRow(initialSheet) : null));
+  const [loading, setLoading] = useState(!initialSheet);
+  // The server renders at 100, and hydration reads the same before the saved
+  // scale takes over, so the server's HTML hydrates cleanly.
+  const savedScale = useSyncExternalStore(noSubscription, loadFontScale, () => 100);
+  const [chosenScale, setFontScale] = useState<number | null>(null);
+  const fontScale = chosenScale ?? savedScale;
 
   // Printing to PDF should offer the song's name, not "Lead Sheet".
   useSongDocumentTitle(sheet?.title);
 
+  const serverHadIt = Boolean(initialSheet);
   useEffect(() => {
+    if (serverHadIt) return;
     async function loadSheet() {
-      const { data } = await createClient()!.from("lead_sheets").select("*").eq("id", id).single();
-      if (data) {
-        setSheet({ ...data, sections: data.sections.map(migrateSection) });
-      }
+      const client = createClient();
+      const { data } = client
+        ? await client.from("lead_sheets").select("*").eq("id", id).single()
+        : { data: null };
+      if (data) setSheet(fromRow(data));
       setLoading(false);
     }
     loadSheet();
-  }, [id]);
+  }, [id, serverHadIt]);
 
   const updateFontScale = (next: number) => {
     const clamped = Math.min(MAX_SCALE, Math.max(MIN_SCALE, next));

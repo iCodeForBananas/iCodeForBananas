@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Roboto } from "next/font/google";
 import Script from "next/script";
+import { SITE_NAME, SITE_URL } from "./lib/site";
 import "./globals.css";
 import "./components/fretboard.css";
 import { Theme } from "@radix-ui/themes";
@@ -77,12 +78,28 @@ export const viewport: Viewport = {
   ],
 };
 
+const SITE_DESCRIPTION =
+  "Free music tools in the browser: write songs and lead sheets with chords, record takes, and learn the guitar fretboard.";
+
 export const metadata: Metadata = {
+  // Relative URLs in every page's metadata (canonical, Open Graph, images)
+  // resolve against the production origin.
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
   title: {
-    default: "iCodeForBananas",
-    template: "%s | iCodeForBananas",
+    default: SITE_NAME,
+    template: `%s | ${SITE_NAME}`,
   },
-  description: "Interactive music theory tools including harmonic flow and guitar fretboard explorer",
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    siteName: SITE_NAME,
+    locale: "en_US",
+    type: "website",
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+  },
+  twitter: { card: "summary_large_image" },
+  formatDetection: { telephone: false },
   manifest: "/manifest.json",
   icons: {
     icon: [{ url: "/icon.svg", type: "image/svg+xml" }],

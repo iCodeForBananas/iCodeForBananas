@@ -4,6 +4,7 @@ import RecorderContent from "./RecorderContent";
 import RecorderRoute from "./RecorderRoute";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/recorder" },
   title: "Recorder",
   description: "Record both inputs of a USB audio interface like the Focusrite Scarlett 2i2 straight to WAV files.",
   keywords: ["recorder", "audio interface", "Scarlett 2i2", "WAV", "record guitar", "record vocals"],
