@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Select } from "@radix-ui/themes";
-import { Mic, Square } from "lucide-react";
+import { Mic, MicOff } from "lucide-react";
 import { cn } from "@/app/lib/utils";
 import { updateGuitarSettings, useGuitarSettings } from "@/app/lib/guitarSettings";
 import { centsOff, detectPitch, median, midiName, nearestString } from "@/app/lib/pitch";
@@ -24,10 +24,8 @@ interface Reading {
   cents: number;
 }
 
-/** Half the in-tune zone's width, as a percent of the band. */
-const ZONE = (IN_TUNE / RANGE) * 50;
-
-const SERIF = { fontFamily: 'ui-serif, "Iowan Old Style", Georgia, "Times New Roman", serif' };
+/** The meter's ticks, in cents: every 5 from flat to sharp. */
+const TICKS = Array.from({ length: (2 * RANGE) / 5 + 1 }, (_, i) => -RANGE + i * 5);
 
 /** A note's letter and octave, apart, so the octave can sit small beside it. */
 const splitName = (midi: number) => {
@@ -43,7 +41,8 @@ const splitName = (midi: number) => {
  * whichever string is played.
  *
  * `embedded` is the tuner inside the header's dialog, which carries its own
- * title and padding.
+ * title and padding, and starts listening as soon as it opens: the click that
+ * opened it is the gesture the browser wants for the microphone.
  */
 export default function Tuner({ embedded = false }: { embedded?: boolean }) {
   const { tuning, ready } = useGuitarSettings();
@@ -67,12 +66,12 @@ export default function Tuner({ embedded = false }: { embedded?: boolean }) {
   }, []);
 
   const start = useCallback(async () => {
-    setError(null);
     try {
       // Voice-call processing off: noise suppression eats a decaying string.
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
       });
+      setError(null);
       const ctx = new AudioContext();
       await ctx.resume();
       const analyser = ctx.createAnalyser();
@@ -119,6 +118,16 @@ export default function Tuner({ embedded = false }: { embedded?: boolean }) {
 
   useEffect(() => () => session.current?.stop(), []);
 
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (!embedded || autoStarted.current) return;
+    autoStarted.current = true;
+    // Opening the microphone is the external system this effect syncs with;
+    // start() only sets state once the browser has answered.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void start();
+  }, [embedded, start]);
+
   if (!ready) return null;
 
   const cents = reading ? Math.max(-RANGE, Math.min(RANGE, reading.cents)) : 0;
@@ -135,19 +144,42 @@ export default function Tuner({ embedded = false }: { embedded?: boolean }) {
         : "Tune down";
   const note = target !== null ? splitName(target) : null;
   const tone = inTune ? "text-success" : reading ? "text-ink-primary" : "text-ink-muted";
+  const centsLabel = reading ? `${reading.cents > 0 ? "+" : reading.cents < 0 ? "−" : ""}${Math.abs(Math.round(reading.cents))}` : "–";
 
   return (
-    <div className={cn("mx-auto flex w-full max-w-3xl flex-col items-center", embedded ? "pb-2 pt-2" : "px-4 pb-8 pt-4 sm:px-6")}>
-      <div className='flex w-full justify-end'>
+    <div className={cn("mx-auto flex w-full max-w-3xl flex-col items-center", embedded ? "pt-2" : "px-4 pb-8 pt-4 sm:px-6")}>
+      {!embedded && <h1 className='sr-only'>Tuner</h1>}
+
+      <div className='flex w-full items-center justify-between gap-3'>
+        {/* Listening state on the left, the tuning on the right. */}
+        {listening ? (
+          <button
+            type='button'
+            onClick={stop}
+            aria-label='Stop listening'
+            className='flex h-8 items-center gap-2 rounded-full bg-surface-overlay pl-3 pr-3.5 text-13 font-medium text-ink-primary transition-colors hover:bg-surface-raised'
+          >
+            <span className='relative flex h-2 w-2'>
+              <span className='absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60 motion-reduce:animate-none' />
+              <span className='relative inline-flex h-2 w-2 rounded-full bg-success' />
+            </span>
+            Listening
+          </button>
+        ) : (
+          <span className='flex h-8 items-center gap-2 text-13 font-medium text-ink-muted'>
+            <MicOff className='h-4 w-4' aria-hidden />
+            Mic off
+          </span>
+        )}
         <Select.Root
-          size='3'
+          size='2'
           value={tuning.id}
           onValueChange={(v) => {
             setLocked(null);
             updateGuitarSettings({ tuningId: v });
           }}
         >
-          <Select.Trigger variant='ghost' aria-label='Tuning' className='text-ink-muted' />
+          <Select.Trigger variant='soft' color='gray' aria-label='Tuning' />
           <Select.Content position='popper'>
             {TUNINGS.map((t) => (
               <Select.Item key={t.id} value={t.id}>
@@ -158,22 +190,37 @@ export default function Tuner({ embedded = false }: { embedded?: boolean }) {
         </Select.Root>
       </div>
 
-      {!embedded && <h1 className='sr-only'>Tuner</h1>}
-
-      <div className='flex w-full flex-col items-center gap-1' data-testid='tuner'>
-        <div
-          className={cn("leading-none transition-colors duration-150", tone)}
-          style={{ ...SERIF, fontSize: embedded ? "clamp(5rem, 18vw, 7rem)" : "clamp(7rem, 26vw, 11rem)" }}
-          data-testid='tuner-note'
-        >
-          {note ? note.letter : <span className='opacity-30'>–</span>}
-          {note && <span className='ml-1 align-top text-[0.25em] text-ink-muted'>{note.octave}</span>}
+      <div
+        className={cn(
+          "mt-4 flex w-full flex-col items-center rounded-2xl border bg-surface-raised px-5 transition-colors duration-150 motion-reduce:transition-none",
+          inTune ? "border-success/60" : "border-line-subtle",
+          embedded ? "py-6" : "py-10"
+        )}
+        data-testid='tuner'
+      >
+        <div className='flex items-start' data-testid='tuner-note'>
+          <span
+            className={cn("font-semibold leading-none tracking-tight transition-colors duration-150", tone)}
+            style={{ fontSize: embedded ? "clamp(4.5rem, 16vw, 6.5rem)" : "clamp(6rem, 22vw, 9rem)" }}
+          >
+            {note ? note.letter : "–"}
+          </span>
+          {note && <span className='ml-1 mt-2 text-20 font-medium text-ink-muted'>{note.octave}</span>}
         </div>
 
-        {/* The band: flat on the left, sharp on the right, and the in-tune
-            zone in the middle. Bring the marker into the zone and it lights. */}
+        <div className='mt-3 flex items-baseline gap-4 text-13 tabular-nums text-ink-muted'>
+          <span>
+            <span className={cn("text-16 font-semibold", tone)}>{centsLabel}</span> cents
+          </span>
+          <span aria-hidden>·</span>
+          <span>{reading ? `${reading.hz.toFixed(1)} Hz` : "– Hz"}</span>
+        </div>
+
+        {/* The meter: a row of ticks, flat on the left and sharp on the right.
+            The ticks between centre and the reading light up; inside the
+            in-tune zone the centre glows green. */}
         <div
-          className={cn("w-full max-w-lg", embedded ? "py-4" : "py-8")}
+          className={cn("w-full max-w-lg", embedded ? "mt-6" : "mt-10")}
           role='meter'
           aria-label='Tuning'
           aria-valuemin={-50}
@@ -181,26 +228,31 @@ export default function Tuner({ embedded = false }: { embedded?: boolean }) {
           aria-valuenow={reading ? Math.round(cents) : undefined}
           aria-valuetext={verdict || "Not listening"}
         >
-          <div className='relative h-16'>
-            <div className='absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-surface-overlay' />
-            {[-25, 25].map((c) => (
-              <div
-                key={c}
-                className='absolute top-1/2 h-4 w-px -translate-y-1/2 bg-line-strong'
-                style={{ left: `${50 + (c / RANGE) * 50}%` }}
-              />
-            ))}
-            <div
+          <div className='relative flex h-14 items-center justify-between'>
+            {TICKS.map((t) => {
+              const centre = t === 0;
+              const lit = !!reading && !centre && Math.sign(t) === Math.sign(cents) && Math.abs(t) <= Math.abs(cents) + 2.5;
+              return (
+                <span
+                  key={t}
+                  className={cn(
+                    "w-1 rounded-full transition-[background-color,height] duration-120 motion-reduce:transition-none",
+                    centre ? "h-14" : t % 25 === 0 ? "h-9" : "h-6",
+                    centre
+                      ? inTune
+                        ? "bg-success shadow-[0_0_16px_var(--color-success)]"
+                        : "bg-line-strong"
+                      : lit
+                        ? "bg-ink-primary"
+                        : "bg-line-subtle"
+                  )}
+                  data-testid={centre ? "tuner-band" : undefined}
+                />
+              );
+            })}
+            <span
               className={cn(
-                "absolute inset-y-0 rounded-xl border-2 transition-[background-color,border-color,box-shadow] duration-150 motion-reduce:transition-none",
-                inTune ? "border-success bg-success/25 shadow-[0_0_32px_var(--color-success)]" : "border-line-strong bg-surface-base/40"
-              )}
-              style={{ left: `${50 - ZONE}%`, width: `${2 * ZONE}%` }}
-              data-testid='tuner-band'
-            />
-            <div
-              className={cn(
-                "absolute inset-y-2 w-1.5 -translate-x-1/2 rounded-full transition-[left,background-color,opacity] duration-120 ease-out motion-reduce:transition-none",
+                "pointer-events-none absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface-raised transition-[left,background-color,opacity] duration-120 ease-out motion-reduce:transition-none",
                 inTune ? "bg-success" : "bg-ink-primary",
                 reading ? "opacity-100" : "opacity-0"
               )}
@@ -208,50 +260,41 @@ export default function Tuner({ embedded = false }: { embedded?: boolean }) {
               data-testid='tuner-marker'
             />
           </div>
-          <div className='mt-1 flex justify-between text-2xl text-ink-muted' style={SERIF} aria-hidden>
-            <span>♭</span>
-            <span>♯</span>
+          <div className='mt-2 flex justify-between text-12 font-medium text-ink-muted' aria-hidden>
+            <span>Flat</span>
+            <span>Sharp</span>
           </div>
         </div>
 
         <p
-          className={cn("h-12 text-4xl transition-colors", inTune ? "text-success" : reading ? "text-ink-primary" : "text-ink-muted")}
-          style={SERIF}
+          className={cn("mt-4 h-7 text-20 font-semibold transition-colors", tone)}
           aria-live='polite'
           data-testid='tuner-verdict'
         >
           {verdict}
         </p>
 
-        {listening ? (
-          <button
-            type='button'
-            onClick={stop}
-            className='flex items-center gap-2 rounded-full px-4 py-2 text-ink-muted transition-colors hover:text-ink-primary'
-          >
-            <Square className='h-4 w-4' />
-            Stop
-          </button>
-        ) : (
+        {!listening && (
           <button
             type='button'
             onClick={() => void start()}
             aria-label='Start tuner'
             data-testid='tuner-start'
-            className='flex h-24 w-24 items-center justify-center rounded-full bg-primary-solid text-ink-on-primary shadow-md transition-transform active:scale-95'
+            className='mt-2 flex h-11 items-center gap-2 rounded-full bg-primary-solid px-5 text-15 font-semibold text-ink-on-primary shadow-sm transition-[transform,background-color] hover:bg-primary-hover active:scale-95'
           >
-            <Mic className='h-10 w-10' />
+            <Mic className='h-4 w-4' />
+            Start listening
           </button>
         )}
         {error && (
-          <p className='max-w-sm text-center text-13 text-danger' role='alert'>
+          <p className='mt-3 max-w-sm text-center text-13 text-danger' role='alert'>
             {error}
           </p>
         )}
       </div>
 
-      {/* The strings, low to high: just their notes. Tap one to tune only it. */}
-      <div className={cn("flex w-full max-w-lg justify-between", embedded ? "mt-4" : "mt-8")} role='group' aria-label='Strings'>
+      {/* The strings, low to high. Tap one to tune only it (and hear it). */}
+      <div className='mt-4 grid w-full max-w-lg grid-cols-6 gap-2' role='group' aria-label='Strings'>
         {tuning.midi.map((midi, i) => {
           const active = reading?.string === i;
           const isLocked = locked === i;
@@ -268,21 +311,19 @@ export default function Tuner({ embedded = false }: { embedded?: boolean }) {
               }}
               title={isLocked ? "Follow whichever string is played" : `Tune only this string, and hear ${midiName(midi)}`}
               className={cn(
-                "flex min-h-16 min-w-12 flex-col items-center justify-center px-2 transition-colors duration-120 ease-ui motion-reduce:transition-none",
-                active && inTune ? "text-success" : active ? "text-ink-primary" : isLocked ? "text-primary-text" : "text-ink-muted hover:text-ink-primary"
+                "flex h-12 items-baseline justify-center rounded-xl border pt-3 text-17 font-semibold transition-colors duration-120 ease-ui motion-reduce:transition-none",
+                isLocked
+                  ? "border-primary-solid bg-primary-solid text-ink-on-primary"
+                  : active && inTune
+                    ? "border-success bg-success/15 text-success"
+                    : active
+                      ? "border-line-strong bg-surface-overlay text-ink-primary"
+                      : "border-line-subtle text-ink-muted hover:bg-surface-overlay hover:text-ink-primary"
               )}
               data-testid='tuner-string'
             >
-              <span className='text-4xl leading-none' style={SERIF}>
-                {letter}
-                <span className='text-[0.4em] align-top'>{octave}</span>
-              </span>
-              <span
-                className={cn(
-                  "mt-2 h-0.5 w-6 rounded-full transition-colors",
-                  isLocked ? "bg-primary-solid" : active ? (inTune ? "bg-success" : "bg-ink-primary") : "bg-transparent"
-                )}
-              />
+              {letter}
+              <span className='ml-0.5 text-10 font-medium opacity-70'>{octave}</span>
             </button>
           );
         })}
