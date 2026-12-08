@@ -5,7 +5,7 @@ import { useAuth } from "@/app/hooks/useAuth";
 import { track } from "@/app/lib/analytics";
 import type { LeadSheet } from "./shared";
 import { defaultSections } from "./defaultTemplate";
-import { cacheSheet, cacheSheetList, getCachedSheetList, getCachedSheetIds } from "./offlineCache";
+import { cacheSheet, cacheSheetList, forgetSheet, getCachedSheetList, getCachedSheetIds } from "./offlineCache";
 import {
   loadDensity,
   loadSortOrder,
@@ -187,6 +187,7 @@ export function useLeadSheetLibrary() {
   async function deleteSheet(id: string) {
     await (await getSb()).from("lead_sheets").delete().eq("id", id);
     setSheets((prev) => prev.filter((s) => s.id !== id));
+    await forgetSheet(id).catch(() => {});
   }
 
   const sortedSheets = useMemo(() => sortLibrary(sheets, sortOrder), [sheets, sortOrder]);

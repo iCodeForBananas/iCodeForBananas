@@ -104,6 +104,18 @@ export async function getCachedSheetIds(): Promise<Set<string>> {
   return new Set([...(meta?.sheetIds ?? []), ...keys]);
 }
 
+/**
+ * Drop every offline trace of a deleted song: its copy, any queued edit, and
+ * its place in the cached library list, so it can't come back offline.
+ */
+export async function forgetSheet(id: string): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+  await Promise.all([db.delete("sheets", id), db.delete("pending", id)]);
+  const meta = await db.get("meta", "list");
+  if (meta) await db.put("meta", { ...meta, sheetIds: meta.sheetIds.filter((s) => s !== id) });
+}
+
 // ── Pending edits ──────────────────────────────────────────────────────────
 
 export async function queuePendingEdit(

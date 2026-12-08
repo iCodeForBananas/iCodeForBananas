@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { createClient } from "@/utils/backend/client";
 import { useAuth } from "@/app/hooks/useAuth";
-import { Minimize2, Pencil, Plus, Tag } from "lucide-react";
+import { Minimize2, Pencil, Plus, Tag, Trash2 } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import {
   type LeadSheet,
@@ -18,7 +18,7 @@ import {
   printSong,
   useSongDocumentTitle,
 } from "../../shared";
-import { cacheSheet, getCachedSheet, getCachedSheetList } from "../../offlineCache";
+import { cacheSheet, forgetSheet, getCachedSheet, getCachedSheetList } from "../../offlineCache";
 import { goTo } from "../../offlineNav";
 import { useCommands } from "@/app/components/ui/command-palette";
 import { SongTakes } from "../../SongTakes";
@@ -1228,6 +1228,28 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
     }
   };
 
+  const [deleting, setDeleting] = useState(false);
+  /**
+   * Delete the song for good, after asking. Row level security only lets the
+   * owner delete, and a refused delete removes no row without an error, so
+   * the row count is what says it worked.
+   */
+  const handleDelete = async () => {
+    if (!sheet || deleting) return;
+    if (!confirm(`Delete "${sheet.title || "Untitled"}"? This can't be undone.`)) return;
+    setDeleting(true);
+    try {
+      const { data, error } = await createClient()!.from("lead_sheets").delete().eq("id", id).select("id");
+      if (error || !data?.length) throw error ?? new Error("not deleted");
+      await forgetSheet(id).catch(() => {});
+      track("delete_song", { item_id: id });
+      goTo(router, "/songwriter");
+    } catch {
+      setDeleting(false);
+      alert("Couldn't delete this song. Check your connection and try again.");
+    }
+  };
+
   const updateFontScale = (next: number) => {
     const clamped = Math.min(MAX_SCALE, Math.max(MIN_SCALE, next));
     setFontScale(clamped);
@@ -1414,6 +1436,7 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
   // Left out of fullscreen on purpose: that mode's job is to clear every
   // bit of chrome but the sheet. Fullscreen keeps its own exit button in
   // the corner of the sheet, and Escape leaves it too.
+  const isOwner = Boolean(user && (sheet as LeadSheet & { user_id?: string }).user_id === user.id);
   const shareUrl = `${typeof window === "undefined" ? "" : window.location.origin}/songwriter/share/${id}`;
   const topBar = (
     <TopBar
@@ -1475,6 +1498,20 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
             onCopyText={handleCopyText}
             onPrint={() => printSong(sheet.title)}
           />
+          {isOwner && (
+            <Button
+              variant='secondary'
+              size='lg'
+              onClick={() => void handleDelete()}
+              disabled={deleting || offline}
+              aria-label='Delete song'
+              title={offline ? "Reconnect to delete this song" : "Delete song"}
+              data-testid='delete-song'
+            >
+              <Trash2 className='w-5 h-5' />
+              <span className={styles.hideSm}>{deleting ? "Deleting…" : "Delete"}</span>
+            </Button>
+          )}
         </>
       }
     />
