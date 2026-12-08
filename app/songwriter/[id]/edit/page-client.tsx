@@ -252,6 +252,19 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
    * Null until the first successful load or save.
    */
   const baseUpdatedAt = useRef<string | null>(null);
+  /**
+   * The song's text as it stood at `baseUpdatedAt`. When a save's condition
+   * misses, comparing the server's text with this tells a real edit from
+   * elsewhere apart from a write that only moved the timestamp (the Play
+   * page's tempo and drum kit, or this session's own earlier save).
+   */
+  const baseText = useRef<string | null>(null);
+  /** The save on the wire, so autosaves queue behind it instead of racing it
+   *  with a baseline it is about to replace. */
+  const saveInFlight = useRef(false);
+  const saveAgain = useRef<{ manual: boolean } | null>(null);
+  /** The text on screen now, for a save that finishes after more typing. */
+  const latestText = useRef("");
   // Set every render so the `online` listener (attached once, below) always
   // calls the current saveSheet/dirty rather than whatever closed over them
   // the one time the listener was attached.
@@ -318,6 +331,7 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
       const sheet: LeadSheet = { ...row, sections: row.sections.map(migrateSection) };
       sheetMetadata.current = sheet.metadata ?? {};
       baseUpdatedAt.current = row.updated_at;
+      baseText.current = serializeSheet(sheet);
       setOffline(offlineCopy);
       if (pending && pending.baseUpdatedAt === row.updated_at) {
         // Nothing's moved since this edit was queued — safe to resume it.
@@ -388,36 +402,77 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
    */
   async function saveSheet(manual = false, text = rawText, cp = capo) {
     if (!sheetId) return;
+    // One save at a time: a second one sent while the first is out would
+    // carry the baseline the first is about to replace, and come back as a
+    // conflict with this very session. It runs once the first lands, with
+    // whatever text is on screen by then.
+    if (saveInFlight.current) {
+      saveAgain.current = { manual: manual || !!saveAgain.current?.manual };
+      return;
+    }
+    saveInFlight.current = true;
+    try {
+      await writeSheet(manual, text, cp);
+    } finally {
+      saveInFlight.current = false;
+      const again = saveAgain.current;
+      saveAgain.current = null;
+      if (again && dirtyRef.current) void saveSheetRef.current(again.manual);
+    }
+  }
+
+  /**
+   * A save whose condition missed. Fetch what the server has: if its text is
+   * what this session built on, or what it is saving now, nobody else changed
+   * the song, so take the server's timestamp and metadata as the new baseline
+   * and report it as not a conflict. Only a text change from elsewhere is.
+   */
+  async function onlyTimestampMoved(text: string): Promise<boolean> {
+    try {
+      const { data } = await getSb().from("lead_sheets").select("*").eq("id", sheetId!).single();
+      if (!data) return false;
+      const row = data as LeadSheet;
+      const serverText = serializeSheet({ ...row, sections: row.sections.map(migrateSection) });
+      if (serverText !== baseText.current && serverText !== text) return false;
+      baseUpdatedAt.current = row.updated_at;
+      baseText.current = serverText;
+      sheetMetadata.current = row.metadata ?? {};
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function writeSheet(manual: boolean, text: string, cp: number | null, retried = false) {
+    if (!sheetId) return;
     setSaving(true);
     setSaveError(false);
     const parsed = parseText(text);
     await queuePendingEdit(sheetId, text, cp, baseUpdatedAt.current);
     try {
       const nextUpdatedAt = new Date().toISOString();
-      let query = getSb()
-        .from("lead_sheets")
-        .update({
-          title: parsed.title ?? "",
-          key: parsed.key ?? "",
-          tempo: parsed.tempo ?? null,
-          capo: cp,
-          general_notes: parsed.general_notes ?? "",
-          // Merge so keys this editor doesn't know about survive a save. The
-          // drum line doesn't carry swing or per-track levels, so those come
-          // from what was stored rather than being reset by the text.
-          metadata: {
-            ...sheetMetadata.current,
-            ...parsed.metadata,
-            drums: {
-              ...parsed.metadata?.drums,
-              swing: sheetMetadata.current.drums?.swing ?? 0,
-              levels: sheetMetadata.current.drums?.levels ?? {},
-            },
+      const written = {
+        title: parsed.title ?? "",
+        key: parsed.key ?? "",
+        tempo: parsed.tempo ?? null,
+        capo: cp,
+        general_notes: parsed.general_notes ?? "",
+        // Merge so keys this editor doesn't know about survive a save. The
+        // drum line doesn't carry swing or per-track levels, so those come
+        // from what was stored rather than being reset by the text.
+        metadata: {
+          ...sheetMetadata.current,
+          ...parsed.metadata,
+          drums: {
+            ...parsed.metadata?.drums,
+            swing: sheetMetadata.current.drums?.swing ?? 0,
+            levels: sheetMetadata.current.drums?.levels ?? {},
           },
-          sections: parsed.sections ?? [],
-          updated_at: nextUpdatedAt,
-        })
-        .eq("id", sheetId);
+        },
+        sections: parsed.sections ?? [],
+        updated_at: nextUpdatedAt,
+      };
+      let query = getSb().from("lead_sheets").update(written).eq("id", sheetId);
       // No known baseline (e.g. this session opened entirely from an old
       // cache and never reached the server) — nothing to compare against,
       // so write through rather than refuse to ever save at all.
@@ -427,18 +482,25 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
       if (!data || data.length === 0) {
         // The filter matched nothing: the row's updated_at had already moved
         // past what this session knew. The edit is still queued above.
+        if (!retried && (await onlyTimestampMoved(text))) return writeSheet(manual, text, cp, true);
         setSaveConflict(true);
         setQueued(true);
         return;
       }
 
       baseUpdatedAt.current = data[0].updated_at;
+      baseText.current = serializeSheet({
+        ...written,
+        sections: written.sections.map(migrateSection),
+      } as unknown as LeadSheet);
       if (manual || !trackedEdit.current) {
         trackedEdit.current = true;
         track("song_save", { manual });
       }
-      await clearPendingEdit(sheetId);
-      setDirty(false);
+      // Typing that came in while this was on the wire is still unsaved.
+      const caughtUp = latestText.current === text;
+      if (caughtUp) await clearPendingEdit(sheetId!);
+      setDirty(!caughtUp);
       setSaveError(false);
       setQueued(false);
       setSaveConflict(false);
@@ -467,6 +529,7 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
   // time the listener was attached.
   dirtyRef.current = dirty;
   saveSheetRef.current = saveSheet;
+  latestText.current = rawText;
 
   useEffect(() => {
     function retry() {

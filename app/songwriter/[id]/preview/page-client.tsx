@@ -1253,11 +1253,11 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
     if (bpmSaveTimer.current) clearTimeout(bpmSaveTimer.current);
     bpmSaveTimer.current = setTimeout(async () => {
       try {
-        await createClient()!
-          .from("lead_sheets")
-          .update({ tempo: clamped, updated_at: new Date().toISOString() })
-          .eq("id", id);
-        if (sheet) await cacheSheet({ ...sheet, tempo: clamped });
+        // The cached copy takes the same timestamp, so the editor opening it
+        // next builds on the row as it now stands.
+        const updated_at = new Date().toISOString();
+        await createClient()!.from("lead_sheets").update({ tempo: clamped, updated_at }).eq("id", id);
+        if (sheet) await cacheSheet({ ...sheet, tempo: clamped, updated_at });
       } catch {
         // Offline or not the owner — playback still runs at the new tempo.
       }
@@ -1284,11 +1284,9 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
     kitSaveTimer.current = setTimeout(async () => {
       const metadata = { ...sheet?.metadata, ...patch };
       try {
-        await createClient()!
-          .from("lead_sheets")
-          .update({ metadata, updated_at: new Date().toISOString() })
-          .eq("id", id);
-        if (sheet) await cacheSheet({ ...sheet, metadata });
+        const updated_at = new Date().toISOString();
+        await createClient()!.from("lead_sheets").update({ metadata, updated_at }).eq("id", id);
+        if (sheet) await cacheSheet({ ...sheet, metadata, updated_at });
       } catch {
         // Offline or not the owner — the kit still plays with the new settings.
       }
