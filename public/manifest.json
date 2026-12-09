@@ -1,7 +1,7 @@
 {
   "name": "iCodeForBananas",
   "short_name": "iCFB",
-  "description": "Music theory tools, trading tools, and more",
+  "description": "Free songwriting, chord and guitar tools in your browser",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
