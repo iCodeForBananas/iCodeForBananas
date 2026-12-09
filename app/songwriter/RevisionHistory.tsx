@@ -181,7 +181,7 @@ export function RevisionHistory({
 
   // Restore a version (replace editor content)
   function handleRestore(rev: Revision) {
-    if (!confirm(`Restore to revision #${rev.num} (${formatDate(rev.created_at)})? The editor will be updated and you can save to keep this version.`)) return;
+    if (!confirm(`Restore to revision #${rev.num} (${formatDate(rev.created_at)})? It opens in the editor, and saving keeps it.`)) return;
     onRestore(rev.raw_text);
     onClose();
   }

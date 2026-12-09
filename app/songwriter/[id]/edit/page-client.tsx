@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo, useRef, use } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/backend/client";
 import { useAuth } from "@/app/hooks/useAuth";
-import { Save, Replace, X, Sparkles, Timer, TimerOff, Clock, HelpCircle, ChevronDown } from "lucide-react";
+import { Save, Replace, X, Timer, TimerOff, History, HelpCircle, ChevronDown } from "lucide-react";
 import { DropdownMenu, Select, Text, TextField } from "@radix-ui/themes";
 import { Button } from "@/app/components/ui/button";
 import TopBar from "../../TopBar";
@@ -161,41 +161,6 @@ function parseText(text: string): Partial<LeadSheet> {
 
   return { title, key, tempo, general_notes, metadata, sections };
 }
-
-// ─── AI feedback ──────────────────────────────────────────────────────────────
-
-const FEEDBACK_OPTIONS: { label: string; prompt: string }[] = [
-  {
-    label: "Rhyme check",
-    prompt:
-      "Review this song's rhyme scheme. Do the rhymes land naturally, or do any feel forced? Suggest specific improvements where the rhyming could be stronger.",
-  },
-  {
-    label: "Lyric flow",
-    prompt:
-      "Analyze the lyric flow and rhythm of this song. Are there any lines that feel choppy, awkward, or hard to sing? Suggest smoother alternatives where needed.",
-  },
-  {
-    label: "Chord progression",
-    prompt:
-      "Review the chord progression in this song. Is it well-suited to the genre and emotional feel? Suggest any alternate progressions that might work better or add more interest.",
-  },
-  {
-    label: "Hook strength",
-    prompt:
-      "Evaluate the hook and chorus of this song. Is it memorable and earworm-worthy? What makes it stick (or not), and how could it be improved?",
-  },
-  {
-    label: "Overall songwriting",
-    prompt:
-      "Give me comprehensive feedback on this song as a complete piece — lyrics, chord progression, structure, hook, and overall feel. I'm going for something catchy and memorable.",
-  },
-  {
-    label: "Line rewrite suggestions",
-    prompt:
-      "Go through this song line by line and suggest at least 2–3 alternative versions for any lines that could be punchier, more vivid, or more singable.",
-  },
-];
 
 const PLACEHOLDER = `Song Title
 Key: G  Tempo: 120
@@ -705,21 +670,6 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
     replaceInputRef.current?.focus();
   }
 
-  function handleAiFeedback(label: string) {
-    const option = FEEDBACK_OPTIONS.find((o) => o.label === label);
-    if (!option) return;
-
-    const parsed = parseText(rawText);
-    const title = parsed.title || "Untitled";
-    const key = parsed.key || "Unknown";
-    const content = (parsed.sections ?? [])
-      .map((s) => `[${s.label}]\n${s.content}`.trim())
-      .join("\n\n");
-
-    const fullPrompt = `${option.prompt}\n\n---\nSong: ${title}\nKey: ${key}\n\n${content}`;
-    window.open(`https://claude.ai/new?q=${encodeURIComponent(fullPrompt)}`, "_blank");
-  }
-
   /**
    * Leave for another view of this song without waiting for the save. The
    * text goes into the device's copy, which is what that page draws first,
@@ -885,6 +835,11 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
                 </Text>
               ) : null}
 
+              <Button variant='secondary' size='lg' onClick={() => setHistoryOpen(true)} data-testid='revisions'>
+                <History className="w-4 h-4" />
+                Revisions
+              </Button>
+
               <DropdownMenu.Root>
                 <DropdownMenu.Trigger>
                   <Button variant='secondary' size='lg'>
@@ -905,21 +860,6 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
                   <DropdownMenu.Item disabled={!hasTiming} onSelect={handleClearTimings}>
                     <TimerOff className="w-4 h-4" /> Clear Times
                   </DropdownMenu.Item>
-                  <DropdownMenu.Item onSelect={() => setHistoryOpen(true)}>
-                    <Clock className="w-4 h-4" /> History
-                  </DropdownMenu.Item>
-                  <DropdownMenu.Sub>
-                    <DropdownMenu.SubTrigger>
-                      <Sparkles className="w-4 h-4" /> Get Feedback
-                    </DropdownMenu.SubTrigger>
-                    <DropdownMenu.SubContent>
-                      {FEEDBACK_OPTIONS.map((o) => (
-                        <DropdownMenu.Item key={o.label} onSelect={() => handleAiFeedback(o.label)}>
-                          {o.label}
-                        </DropdownMenu.Item>
-                      ))}
-                    </DropdownMenu.SubContent>
-                  </DropdownMenu.Sub>
                 </DropdownMenu.Content>
               </DropdownMenu.Root>
 

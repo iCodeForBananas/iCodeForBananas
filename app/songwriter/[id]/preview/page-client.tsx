@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { createClient } from "@/utils/backend/client";
 import { useAuth } from "@/app/hooks/useAuth";
-import { Minimize2, Pencil, Plus, Tag, Trash2 } from "lucide-react";
+import { History, Minimize2, Pencil, Plus, Tag, Trash2 } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import {
   type LeadSheet,
@@ -18,7 +18,7 @@ import {
   printSong,
   useSongDocumentTitle,
 } from "../../shared";
-import { cacheSheet, forgetSheet, getCachedSheet, getCachedSheetList } from "../../offlineCache";
+import { cacheSheet, forgetSheet, getCachedSheet, getCachedSheetList, queuePendingEdit } from "../../offlineCache";
 import { goTo } from "../../offlineNav";
 import { forgetWrite, trackWrite, writeSettled } from "../../pendingWrites";
 import { forgetInLibrary } from "../../useLibrary";
@@ -58,6 +58,7 @@ import { KitPlayer } from "../../KitPlayer";
 import styles from "../../songwriter.module.css";
 import TopBar from "../../TopBar";
 import ShareMenu from "../../ShareMenu";
+import FeedbackMenu from "../../FeedbackMenu";
 import { CommentsReview } from "../../LineComments";
 import { useSongComments } from "../../useSongComments";
 import { useAutoFit } from "../../useAutoFit";
@@ -78,6 +79,8 @@ import {
 
 // Loaded when first opened rather than with the song: the drums panel carries
 // the whole kit editor and WAV export, and most visits just read the song.
+/** The revisions dialog and its diff, loaded when it is first opened. */
+const RevisionHistory = dynamic(() => import("../../RevisionHistory").then((m) => m.RevisionHistory), { ssr: false });
 const PreviewSidebar = dynamic(() => import("../../PreviewSidebar"), { ssr: false });
 const PerformanceView = dynamic(() => import("../../PerformanceView").then((m) => m.PerformanceView), {
   ssr: false,
@@ -1233,6 +1236,20 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
     }
   };
 
+  /**
+   * Revisions, from the song's own bar. Restoring one is an edit of the whole
+   * text, which is the editor's to save: it is queued the way the editor
+   * queues its own unsaved text, on top of the copy this device holds, and
+   * the editor opens with it and saves it like anything typed there.
+   */
+  const [revisionsOpen, setRevisionsOpen] = useState(false);
+  const restoreRevision = async (text: string) => {
+    if (!sheet) return;
+    const base = (await getCachedSheet(id).catch(() => null))?.updated_at ?? sheet.updated_at;
+    await queuePendingEdit(id, text, sheet.capo ?? null, base);
+    goTo(router, `/songwriter/${id}/edit`);
+  };
+
   const [deleting, setDeleting] = useState(false);
   /**
    * Delete the song for good, after asking. Row level security only lets the
@@ -1522,6 +1539,21 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
             user={user}
             ownerId={(sheet as LeadSheet & { user_id?: string }).user_id ?? user?.id ?? null}
           />
+          {isOwner && (
+            <Button
+              variant='secondary'
+              size='lg'
+              onClick={() => setRevisionsOpen(true)}
+              disabled={offline}
+              aria-label='Revisions'
+              title={offline ? "Reconnect to see this song's revisions" : "Revisions"}
+              data-testid='revisions'
+            >
+              <History className='w-5 h-5' />
+              <span className={styles.hideSm}>Revisions</span>
+            </Button>
+          )}
+          {isOwner && <FeedbackMenu song={sheet} />}
           <ShareMenu
             url={shareUrl}
             isPrivate={isPrivate}
@@ -1569,6 +1601,15 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
           songId={id}
           view={{ transpose: transposeSteps, capo: sheet.capo ?? 0 }}
           onExit={() => setPerforming(false)}
+        />
+      )}
+
+      {revisionsOpen && (
+        <RevisionHistory
+          sheetId={id}
+          currentRawText={serializeSheet(sheet)}
+          onRestore={(text) => void restoreRevision(text)}
+          onClose={() => setRevisionsOpen(false)}
         />
       )}
 
