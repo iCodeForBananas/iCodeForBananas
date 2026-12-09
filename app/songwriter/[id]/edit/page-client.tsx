@@ -49,7 +49,7 @@ import {
 import TapTiming from "../../TapTiming";
 import SyntaxHelp from "../../SyntaxHelp";
 import FreeformColumns from "../../FreeformColumns";
-import LyricSearch from "../../LyricSearch";
+import DuplicateLyrics from "../../DuplicateLyrics";
 import type { SearchableSong } from "../../lyricSearch";
 import { useSongbookPortal } from "../../portal";
 import { track } from "@/app/lib/analytics";
@@ -807,9 +807,7 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
                 </label>
               </div>
 
-              <div className="basis-full sm:basis-auto">
-                <LyricSearch excludeId={sheetId ?? undefined} loadSongs={loadOtherSongs} />
-              </div>
+              <DuplicateLyrics text={rawText} excludeId={sheetId ?? undefined} loadSongs={loadOtherSongs} />
 
               {offline && <OfflineBadge />}
               {/* One line, whichever of these is true — saving, a clean save,

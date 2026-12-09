@@ -25,33 +25,54 @@ export const ENERGY_LABEL: Record<Energy, string> = {
 };
 
 export const FEELINGS = [
-  { id: "joyful", label: "Joyful / Uplifting", blurb: "Bright major chords that resolve home. Feel-good choruses and celebration." },
-  { id: "triumphant", label: "Triumphant / Anthemic", blurb: "Big and open, built for a crowd singing it back. Victory laps and stadium choruses." },
-  { id: "hopeful", label: "Hopeful", blurb: "Looking forward. Minor colour that keeps turning toward the light." },
-  { id: "carefree", label: "Carefree / Sunny", blurb: "Loose and easy, nothing at stake. Road trips, beaches, windows down." },
-  { id: "playful", label: "Playful / Quirky", blurb: "Bouncy, wry, a little off-kilter. Novelty, swing, cartoon mischief." },
-  { id: "romantic", label: "Romantic / Tender", blurb: "Soft, intimate and devoted. Love songs and first dances." },
-  { id: "warm", label: "Warm / Homely", blurb: "Familiar and comforting. Front porches, old friends, Sunday afternoons." },
-  { id: "peaceful", label: "Peaceful / Calm", blurb: "Very little harmonic pull. Lullabies, mornings, ambient stillness." },
-  { id: "dreamy", label: "Dreamy / Ethereal", blurb: "Floating, hazy, slightly out of focus. Dream pop and reverb clouds." },
-  { id: "nostalgic", label: "Nostalgic / Bittersweet", blurb: "Sweet with an ache under it. Old photographs and the way things were." },
-  { id: "longing", label: "Longing / Yearning", blurb: "Reaching for something and not quite getting it. Resolution withheld." },
-  { id: "melancholy", label: "Melancholy / Sad", blurb: "Grey and heavy. Minor colour that sits with the feeling instead of fixing it." },
-  { id: "heartbroken", label: "Heartbroken", blurb: "The breakup song. Love chords with the floor pulled out." },
-  { id: "mysterious", label: "Mysterious", blurb: "Modal and unresolved. Something hidden; you don't know where it goes." },
-  { id: "sultry", label: "Sultry / Late Night", blurb: "Smoky, slow and close. R&B, noir jazz, the last hour of the night." },
-  { id: "tense", label: "Tense / Suspenseful", blurb: "Pressure that won't release. Thrillers, standoffs, the moment before." },
-  { id: "restless", label: "Unsettled / Restless", blurb: "Can't settle on a mode or a home. Anxiety and second thoughts." },
-  { id: "dark", label: "Dark / Brooding", blurb: "Heavy minor and flat-two shadows. Gothic, trap, doom." },
-  { id: "angry", label: "Angry / Defiant", blurb: "Minor power and hammered roots. Built for distortion and shouting." },
-  { id: "rebellious", label: "Rebellious / Swaggering", blurb: "Flat-seven attitude and three-chord punk. Not angry, just not asking permission." },
-  { id: "groovy", label: "Groovy / Funky", blurb: "Few chords, all rhythm. Vamps that leave room for the bass and drums." },
-  { id: "bluesy", label: "Bluesy / Gritty", blurb: "Blues forms and dominant grit. Shuffles, turnarounds, slow burns." },
-  { id: "driving", label: "Driving / Danceable", blurb: "Loops that never land so they can repeat forever. Night drives and dance floors." },
-  { id: "epic", label: "Epic / Cinematic", blurb: "Borrowed chords and wide motion. Film scores, trailers, quests." },
-  { id: "spiritual", label: "Spiritual / Gospel", blurb: "Plagal amens and choir lifts. Church, hymns, revival." },
-  { id: "sophisticated", label: "Smooth / Sophisticated", blurb: "Jazz cadences and chains of fifths. Add sevenths and let it glide." },
+  { id: "happy", label: "Happy", blurb: "Bright major chords that resolve home. Feel-good choruses, sunshine and play." },
+  { id: "hopeful", label: "Hopeful", blurb: "Looking up and getting bigger. Anthems, gospel lifts and film-score swells." },
+  { id: "romantic", label: "Romantic", blurb: "Soft, warm and close. Love songs, first dances and late-night slow jams." },
+  { id: "calm", label: "Calm", blurb: "Very little harmonic pull. Lullabies, mornings and dreamy stillness." },
+  { id: "sad", label: "Sad", blurb: "Minor colour that sits with the feeling. Nostalgia, longing and heartbreak." },
+  { id: "dark", label: "Dark", blurb: "Modal, tense and unresolved. Mystery, suspense and brooding minor." },
+  { id: "angry", label: "Angry", blurb: "Minor power and flat-seven attitude. Built for distortion and defiance." },
+  { id: "energetic", label: "Energetic", blurb: "Few chords, all rhythm. Funk vamps, blues shuffles and dance-floor loops." },
 ] as const;
+
+/**
+ * The finer shades the catalog is written in. Each folds into one of the
+ * basic feelings above, which is all the app shows.
+ */
+const SHADES = {
+  joyful: "happy",
+  triumphant: "hopeful",
+  hopeful: "hopeful",
+  carefree: "happy",
+  playful: "happy",
+  romantic: "romantic",
+  warm: "romantic",
+  peaceful: "calm",
+  dreamy: "calm",
+  nostalgic: "sad",
+  longing: "sad",
+  melancholy: "sad",
+  heartbroken: "sad",
+  mysterious: "dark",
+  sultry: "romantic",
+  tense: "dark",
+  restless: "dark",
+  dark: "dark",
+  angry: "angry",
+  rebellious: "angry",
+  groovy: "energetic",
+  bluesy: "energetic",
+  driving: "energetic",
+  epic: "hopeful",
+  spiritual: "hopeful",
+  sophisticated: "romantic",
+} as const satisfies Record<string, (typeof FEELINGS)[number]["id"]>;
+
+export type Shade = keyof typeof SHADES;
+
+/** The basic feeling for an id, including a shade saved before they were folded together. */
+export const basicFeeling = (id: string): FeelingId | null =>
+  FEELINGS.some((f) => f.id === id) ? (id as FeelingId) : id in SHADES ? SHADES[id as Shade] : null;
 
 export type Feeling = (typeof FEELINGS)[number];
 export type FeelingId = Feeling["id"];
@@ -84,7 +105,7 @@ type Entry = Omit<FeelingProgression, "feeling" | "feelings" | "styles">;
 // themes: which of Michael's short-form songwriting themes (see THEME_TAGS)
 // each popular progression suits. Craft judgment, not research.
 
-const CATALOG: { feeling: FeelingId; items: Entry[] }[] = [
+const CATALOG: { feeling: Shade; items: Entry[] }[] = [
   {
     feeling: "joyful",
     items: [
@@ -469,7 +490,7 @@ const CATALOG: { feeling: FeelingId; items: Entry[] }[] = [
  * entries, then the longer list in progressionCatalogMore.ts.
  *
  * The lists file the same pattern under several feelings and names (I–V–vi–IV
- * is joyful, triumphant and romantic). Those are one progression, so the
+ * is happy, hopeful and romantic). Those are one progression, so the
  * entries merge: the shortlist entry if there is one, otherwise the first
  * filed, keeps its name, energy and description, and picks up the other
  * entries' feelings and styles so filtering by any of them still finds it.
@@ -478,7 +499,7 @@ const CATALOG: { feeling: FeelingId; items: Entry[] }[] = [
  */
 export const PROGRESSIONS: FeelingProgression[] = (() => {
   const filed = CATALOG.flatMap((g) =>
-    [...g.items, ...MORE_PROGRESSIONS[g.feeling]].map((p) => ({ ...p, feeling: g.feeling }))
+    [...g.items, ...MORE_PROGRESSIONS[g.feeling]].map((p) => ({ ...p, feeling: SHADES[g.feeling] as FeelingId }))
   );
   const byPattern = new Map<string, (typeof filed)[number][]>();
   for (const p of filed) byPattern.set(p.pattern, [...(byPattern.get(p.pattern) ?? []), p]);

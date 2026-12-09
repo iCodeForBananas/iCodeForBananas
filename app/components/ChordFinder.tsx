@@ -1,13 +1,35 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import "./fretboard.css";
 import { Button } from "@/app/components/ui/button";
 import { Badge, Card, Text } from "@radix-ui/themes";
 import { Bento } from "@/app/components/ui/bento";
 import { allNotes, getNoteAt, generateChordsAndScales, defaultTuning } from "../lib/music";
 import { strum } from "@/app/lib/strum";
 import { STANDARD_TUNING } from "@/app/lib/tunings";
+
+// The neck is drawn the way the Scales tool draws it (ScaleTool.tsx): the same
+// sizes and the same tokens, so the two read as one instrument.
+const BOARD_BG = "var(--ds-color-surface-sunken)";
+const BOARD_FACE = "var(--ds-color-surface-base)";
+const NUT = "var(--ds-color-text-primary)";
+const FRET_WIRE = "var(--ds-color-border-strong)";
+const INLAY = "var(--ds-color-border-subtle)";
+const DOT_FILL = "var(--ds-color-primary-solid)";
+const DOT_TEXT = "var(--ds-color-text-on-primary)";
+const ROOT_FILL = "var(--ds-color-accent-solid)";
+const MUTED_FILL = "var(--ds-color-surface-raised)";
+const MUTED_TEXT = "var(--ds-color-text-muted)";
+const FRET_MARKER_FRETS = [3, 5, 7, 9, 12, 15, 17, 19, 21, 24];
+const DOUBLE_MARKER_FRETS = new Set([12, 24]);
+const STRING_THICKNESS = [1.8, 1.5, 1.2, 0.9, 0.75, 0.6]; // low E to high e
+const FW = 52; // column width per fret
+const SH = 36; // row height per string
+const LW = 44; // left label width
+const HH = 30; // header height (fret numbers)
+const PR = 16; // right padding
+const PB = 12; // bottom padding
+const DR = 12; // dot radius
 
 interface ChordMatch {
   name: string;
@@ -125,6 +147,14 @@ export default function ChordFinder({
 
   const rootUpper = rootNote ? rootNote.toUpperCase() : null;
 
+  const rows = tuning.length;
+  const W = LW + (totalFrets + 1) * FW + PR;
+  const H = HH + rows * SH + PB;
+  /** Centre of a column: 0 is the open string. */
+  const cx = (col: number) => LW + col * FW + FW / 2;
+  /** Centre of a string's row, the highest string on top. */
+  const cy = (s: number) => HH + (rows - 1 - s) * SH + SH / 2;
+
   const matchTypeBadgeColor = (m: ChordMatch) =>
     m.matchType === "exact" ? "green" : m.matchType === "subset" ? "gray" : "amber";
 
@@ -188,62 +218,133 @@ export default function ChordFinder({
         )}
       </div>
 
-      {/* Fretboard */}
-      <div className='fretboard-wrapper overflow-auto'>
-        {/* Fret numbers */}
-        <div className='flex mb-1'>
-          {[...Array(totalFrets + 1).keys()].map((fret) => (
-            <div key={fret} className='fret-number text-center flex-1 text-10 text-ink-muted'>
+      {/* Fretboard: the same neck the Scales tool draws */}
+      <div className='overflow-x-auto rounded-lg' style={{ background: BOARD_BG }}>
+        <svg width='100%' viewBox={`0 0 ${W} ${H}`} style={{ display: "block", minWidth: 800 }} data-testid='chord-neck'>
+          <rect width={W} height={H} fill={BOARD_BG} />
+          <rect x={LW} y={HH} width={(totalFrets + 1) * FW + PR} height={rows * SH} fill={BOARD_FACE} />
+          <rect x={LW} y={HH} width={FW} height={rows * SH} fill={BOARD_BG} />
+
+          {/* Nut */}
+          <line x1={LW + FW} y1={HH + 4} x2={LW + FW} y2={HH + rows * SH - 4} stroke={NUT} strokeWidth={5} strokeLinecap='round' />
+
+          {/* Fret wires */}
+          {Array.from({ length: totalFrets }, (_, i) => i + 1).map((fret) => (
+            <line
+              key={fret}
+              x1={LW + (fret + 1) * FW}
+              y1={HH + 4}
+              x2={LW + (fret + 1) * FW}
+              y2={HH + rows * SH - 4}
+              stroke={FRET_WIRE}
+              strokeWidth={1.5}
+              strokeLinecap='round'
+            />
+          ))}
+
+          {/* Position markers */}
+          {FRET_MARKER_FRETS.filter((f) => f <= totalFrets).map((fret) =>
+            DOUBLE_MARKER_FRETS.has(fret) ? (
+              <g key={fret}>
+                <circle cx={cx(fret)} cy={(cy(1) + cy(2)) / 2} r={4.5} fill={INLAY} />
+                <circle cx={cx(fret)} cy={(cy(3) + cy(4)) / 2} r={4.5} fill={INLAY} />
+              </g>
+            ) : (
+              <circle key={fret} cx={cx(fret)} cy={(cy(2) + cy(3)) / 2} r={4.5} fill={INLAY} />
+            )
+          )}
+
+          {/* Strings */}
+          {tuning.map((_, s) => (
+            <line key={s} x1={LW} y1={cy(s)} x2={W - PR} y2={cy(s)} stroke={FRET_WIRE} strokeWidth={STRING_THICKNESS[s] ?? 1} />
+          ))}
+
+          {/* Every place a finger can go. Picked notes are dots; the rest are
+              a name on the string until they are pointed at. */}
+          {tuning.map((baseNote, stringIndex) =>
+            Array.from({ length: totalFrets + 1 }, (_, fret) => {
+              const note = getNoteAt(baseNote, fret).toUpperCase();
+              const isSelected = selectedPositions.has(`${stringIndex}-${fret}`);
+              const isHighlighted = pinnedChord ? pinnedNoteSet.has(note) : isSelected;
+              const isRoot = rootUpper !== null && note === rootUpper;
+              const where = `${note} — string ${stringIndex + 1}, fret ${fret}`;
+              return (
+                <g
+                  key={`${stringIndex}-${fret}`}
+                  className='group select-none'
+                  data-note={note}
+                  data-on={isHighlighted ? "" : undefined}
+                  opacity={pinnedChord && !isHighlighted ? 0.45 : 1}
+                  onClick={() => (pinnedChord ? undefined : handleNoteClick(stringIndex, fret))}
+                  style={{ cursor: pinnedChord ? "default" : "pointer" }}
+                >
+                  <title>{isRoot ? `${where} (your root note)` : where}</title>
+                  <circle
+                    cx={cx(fret)}
+                    cy={cy(stringIndex)}
+                    r={DR}
+                    className={isHighlighted || pinnedChord ? undefined : "opacity-0 group-hover:opacity-100"}
+                    fill={isHighlighted ? (isRoot ? ROOT_FILL : DOT_FILL) : MUTED_FILL}
+                    stroke={isHighlighted && isRoot ? NUT : FRET_WIRE}
+                    strokeWidth={isRoot ? 2.5 : 1.5}
+                    opacity={isHighlighted || !pinnedChord ? undefined : 0}
+                  />
+                  <text
+                    x={cx(fret)}
+                    y={cy(stringIndex)}
+                    textAnchor='middle'
+                    dominantBaseline='central'
+                    fill={isHighlighted ? DOT_TEXT : MUTED_TEXT}
+                    stroke={isHighlighted ? undefined : fret === 0 ? BOARD_BG : BOARD_FACE}
+                    strokeWidth={isHighlighted ? undefined : 4}
+                    paintOrder='stroke'
+                    fontSize={note.length > 1 ? 8 : 9}
+                    fontWeight='bold'
+                    fontFamily='system-ui, -apple-system, sans-serif'
+                  >
+                    {note}
+                  </text>
+                </g>
+              );
+            })
+          )}
+
+          {/* String names */}
+          {tuning.map((note, s) => (
+            <text
+              key={s}
+              x={LW / 2}
+              y={cy(s)}
+              textAnchor='middle'
+              dominantBaseline='central'
+              fill='var(--ds-color-primary-text)'
+              fontSize={12}
+              fontWeight={600}
+              fontFamily='var(--ds-font-sans)'
+            >
+              {note}
+            </text>
+          ))}
+
+          {/* Fret numbers */}
+          <text x={cx(0)} y={HH / 2} textAnchor='middle' dominantBaseline='central' fill={MUTED_TEXT} fontSize={9} fontFamily='var(--ds-font-sans)'>
+            Open
+          </text>
+          {Array.from({ length: totalFrets }, (_, i) => i + 1).map((fret) => (
+            <text
+              key={fret}
+              x={cx(fret)}
+              y={HH / 2}
+              textAnchor='middle'
+              dominantBaseline='central'
+              fill={MUTED_TEXT}
+              fontSize={11}
+              fontFamily='var(--ds-font-sans)'
+            >
               {fret}
-            </div>
+            </text>
           ))}
-        </div>
-
-        {/* Fret grid */}
-        <div className='fretboard flex' style={{ minWidth: 800 }}>
-          {[...Array(totalFrets + 1).keys()].map((fret) => (
-            <div key={fret} className='fret flex flex-col flex-1 gap-1'>
-              {tuning
-                .slice()
-                .reverse()
-                .map((baseNote, reversedIndex) => {
-                  const stringIndex = tuning.length - 1 - reversedIndex;
-                  const note = getNoteAt(baseNote, fret).toUpperCase();
-                  const posKey = `${stringIndex}-${fret}`;
-                  const isSelected = selectedPositions.has(posKey);
-                  const isPinnedNote = pinnedChord ? pinnedNoteSet.has(note) : false;
-                  const isHighlighted = pinnedChord ? isPinnedNote : isSelected;
-                  const isRoot = rootUpper !== null && note === rootUpper;
-
-                  return (
-                    <div
-                      key={reversedIndex}
-                      onClick={() => (pinnedChord ? undefined : handleNoteClick(stringIndex, fret))}
-                      className={`note transition-colors select-none ${fret === 0 ? "open" : ""} ${
-                        isHighlighted
-                          ? "highlight"
-                          : pinnedChord
-                            ? "opacity-40"
-                            : "cursor-pointer hover:bg-primary-solid hover:text-ink-on-primary"
-                      }`}
-                      // The root gets a ring rather than a fill: it is already
-                      // one of the highlighted notes, and a second fill colour
-                      // would say it is a different kind of note instead of the
-                      // same note with a name.
-                      style={isRoot ? { boxShadow: "inset 0 0 0 2px var(--ds-color-primary-text)" } : undefined}
-                      title={
-                        isRoot
-                          ? `${note} — string ${stringIndex + 1}, fret ${fret} (your root note)`
-                          : `${note} — string ${stringIndex + 1}, fret ${fret}`
-                      }
-                    >
-                      {note}
-                    </div>
-                  );
-                })}
-            </div>
-          ))}
-        </div>
+        </svg>
       </div>
 
       {/* Chord Results */}

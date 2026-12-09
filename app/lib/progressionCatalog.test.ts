@@ -70,7 +70,7 @@ describe("catalog by feeling", () => {
   it("keeps every feeling and style a repeated pattern was filed under", () => {
     const four = PROGRESSIONS.find((p) => p.pattern === "I–V–vi–IV")!;
     expect(four.name).toBe("Four Chords");
-    expect(four.feelings).toEqual(expect.arrayContaining(["joyful", "triumphant", "romantic"]));
+    expect(four.feelings).toEqual(expect.arrayContaining(["happy", "hopeful", "romantic"]));
     expect(four.styles).toEqual(expect.arrayContaining(["Pop", "Pop Punk"]));
     expect(filterProgressions(PROGRESSIONS, { feeling: "romantic" })).toContain(four);
   });
@@ -87,12 +87,12 @@ describe("catalog by feeling", () => {
 
 describe("filterProgressions", () => {
   it("narrows by feeling, energy and key together", () => {
-    const hits = filterProgressions(PROGRESSIONS, { feeling: "heartbroken", energy: "high", mode: "minor" });
+    const hits = filterProgressions(PROGRESSIONS, { feeling: "sad", energy: "high", mode: "minor" });
     // The longer list fills the gap the first one left: loud heartbreak in a major key.
-    expect(filterProgressions(PROGRESSIONS, { feeling: "heartbroken", energy: "high", mode: "major" }).length).toBeGreaterThan(0);
+    expect(filterProgressions(PROGRESSIONS, { feeling: "sad", energy: "high", mode: "major" }).length).toBeGreaterThan(0);
     expect(hits.length).toBeGreaterThan(0);
     for (const p of hits) {
-      expect(p.feelings).toContain("heartbroken");
+      expect(p.feelings).toContain("sad");
       expect(p.energy).toBe("high");
       expect(progressionKeyMode(p.pattern)).toBe("minor");
     }
@@ -107,7 +107,7 @@ describe("filterProgressions", () => {
   it("searches name, style, feeling and numerals, every word", () => {
     expect(filterProgressions(PROGRESSIONS, { query: "pop punk" }).every((p) => /pop punk/i.test(p.styles.join(" ") + p.description + p.name))).toBe(true);
     expect(filterProgressions(PROGRESSIONS, { query: "bachata" }).map((p) => p.name)).toContain("Bachata");
-    expect(filterProgressions(PROGRESSIONS, { query: "heartbroken" }).length).toBeGreaterThan(5);
+    expect(filterProgressions(PROGRESSIONS, { query: "sad" }).length).toBeGreaterThan(5);
     expect(filterProgressions(PROGRESSIONS, { query: "I–V–vi–IV" }).map((p) => p.name)).toContain("Four Chords");
     expect(filterProgressions(PROGRESSIONS, { query: "  " })).toHaveLength(PROGRESSIONS.length);
   });

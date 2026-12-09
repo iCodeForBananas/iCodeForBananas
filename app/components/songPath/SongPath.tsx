@@ -8,7 +8,7 @@ import { Button } from "@/app/components/ui/button";
 import { cn } from "@/app/lib/utils";
 import { useAuth } from "@/app/hooks/useAuth";
 import { track } from "@/app/lib/analytics";
-import { FEELINGS, PROGRESSIONS, type FeelingProgression } from "@/app/lib/progressionCatalog";
+import { FEELINGS, PROGRESSIONS, basicFeeling, type FeelingProgression } from "@/app/lib/progressionCatalog";
 import { chordsInKey, keyLabel, progressionsFor, verseText } from "@/app/lib/songPath";
 import { updateGuitarSettings, useGuitarSettings } from "@/app/lib/guitarSettings";
 import { insertSheet } from "@/app/songwriter/useLibrary";
@@ -36,7 +36,10 @@ const EMPTY: Draft = { feeling: null, progression: null, title: "", lyrics: "", 
 function loadDraft(): Draft {
   try {
     const raw = localStorage.getItem(DRAFT_KEY);
-    return raw ? { ...EMPTY, ...(JSON.parse(raw) as Partial<Draft>) } : EMPTY;
+    if (!raw) return EMPTY;
+    const saved = { ...EMPTY, ...(JSON.parse(raw) as Partial<Draft>) };
+    // A draft saved under one of the older, finer feelings keeps its place.
+    return { ...saved, feeling: saved.feeling ? basicFeeling(saved.feeling) : null };
   } catch {
     return EMPTY;
   }
