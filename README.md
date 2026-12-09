@@ -12,7 +12,7 @@ A Chrome extension that copies the page you're looking at as a clean, structured
 
 [![Space Math](https://raw.githubusercontent.com/iCodeForBananas/space-math/main/docs/marquee/marquee.png)](https://github.com/iCodeForBananas/space-math)
 
-A space-themed math game for kids in kindergarten through grade 3, on iPad, iPhone, Android and the web. Spaced repetition picks what to practice next, and there are no ads, no accounts and no tracking. → [Play in the browser](https://icodeforbananas.github.io/space-math/) · [Source on GitHub](https://github.com/iCodeForBananas/space-math)
+A space-themed math game for kids in kindergarten through grade 3, on iPad, iPhone, Android and the web. Spaced repetition picks what to practice next, and there are no ads, no accounts and no tracking. → [Play in the browser](https://icodeforbananas.com/space-math) · [Source on GitHub](https://github.com/iCodeForBananas/space-math)
 
 ## Word Climb
 
