@@ -30,6 +30,7 @@ const PATHS = [
   "/workout-tracker",
   "/timer",
   "/space-math",
+  "/space-spelling",
   "/algo-backtest",
   "/trading-leaderboard",
 ];

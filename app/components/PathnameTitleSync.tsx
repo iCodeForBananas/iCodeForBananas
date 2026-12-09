@@ -21,6 +21,8 @@ const TITLES: Record<string, string> = {
   "/settings":                            "Settings | iCodeForBananas",
   "/songwriter":                          "Songwriter | iCodeForBananas",
   "/space-math":                          "Space Math | iCodeForBananas",
+  "/space-spelling":                      "Space Spelling | iCodeForBananas",
+  "/learning-progress":                    "Learning Progress | iCodeForBananas",
   "/spelling-bee":                        "Spelling Bee | iCodeForBananas",
   "/timer":                               "Rest Timer | iCodeForBananas",
   "/trading-leaderboard":                 "Trading Leaderboard | iCodeForBananas",

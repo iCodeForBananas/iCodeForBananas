@@ -65,3 +65,32 @@ describe("normalizeProgress", () => {
     expect(normalizeProgress({ version: 99 })).toEqual(emptyProgress());
   });
 });
+
+describe("daily totals and growth", () => {
+  it("counts each day's questions and charts first mastery", async () => {
+    const { growthHistory, localDay } = await import("./progressStore");
+    let d = emptyProgress();
+    d = recordAnswer(d, { skillId: "add-1-5", sessionId: "s1", correct: true, mastered: false }, T0);
+    d = recordAnswer(d, { skillId: "add-1-5", sessionId: "s1", correct: false, mastered: false }, T0);
+    d = recordAnswer(d, { skillId: "add-1-5", sessionId: "s2", correct: true, mastered: true }, days(2));
+    d = recordAnswer(d, { skillId: "sub-1-5", sessionId: "s2", correct: true, mastered: false }, days(2));
+    expect(d.days[localDay(T0)]).toEqual({ questions: 2, correct: 1 });
+    const g = growthHistory(d);
+    expect(g.map((p) => [p.questions, p.accuracy, p.masteredToDate])).toEqual([
+      [2, 0.5, 0],
+      [2, 1, 1],
+    ]);
+  });
+
+  it("rebuilds daily totals for saves from before them", () => {
+    const old = { ...recordAnswer(emptyProgress(), { skillId: "add-1-5", sessionId: "s1", correct: true, mastered: false }, T0) } as Partial<ReturnType<typeof emptyProgress>>;
+    delete old.days;
+    expect(Object.values(normalizeProgress(old).days)).toEqual([{ questions: 1, correct: 1 }]);
+  });
+
+  it("records another game's skills against its own catalog", () => {
+    const catalog = { skills: [{ key: "w", name: "W", standard: "", subject: "x" }], subjects: [{ id: "x", label: "X", description: "" }] };
+    const d = recordAnswer(emptyProgress(), { skillId: "w", sessionId: "s", correct: true, mastered: false }, T0, catalog);
+    expect(summarizeProgress(d, T0, catalog).subjects[0].practicingCount).toBe(1);
+  });
+});

@@ -59,6 +59,8 @@ export const LINKS: {
   { href: "/workout-tracker", mode: "Workout", text: "Workout", category: "Tools", topLevel: true },
   { href: "/timer", mode: "Workout", text: "Timer", category: "Tools", topLevel: true },
   { href: "/space-math", mode: "Education", text: "Space Math", category: "Education", topLevel: true },
+  { href: "/space-spelling", mode: "Education", text: "Space Spelling", category: "Education", topLevel: true },
+  { href: "/learning-progress", mode: "Education", text: "Learning Progress", category: "Education", topLevel: true },
   // Experiments
 ];
 
