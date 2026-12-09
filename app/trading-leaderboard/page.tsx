@@ -1,19 +1,10 @@
-import type { Metadata } from "next";
+import { toolMetadata } from "@/app/lib/seo";
 import { getRequestUser } from "@/utils/backend/server";
 import { backendConfigured } from "@/utils/backend/config";
 import type { DeploymentConfig } from "@/app/lib/deploymentDetails";
 import TradingLeaderboardContent from "./TradingLeaderboardContent";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/trading-leaderboard" },
-  title: "Trading Leaderboard",
-  description: "Your live paper-trading strategies ranked by return, each indexed to $10,000.",
-  openGraph: {
-    title: "Trading Leaderboard",
-    description: "Your live paper-trading strategies ranked by return, each indexed to $10,000.",
-    type: "website",
-  },
-};
+export const metadata = toolMetadata("/trading-leaderboard");
 
 // How each of the signed-in user's deployments is set to run, from
 // public.strategy_deployments (the dispatcher's list). Per user, so read on

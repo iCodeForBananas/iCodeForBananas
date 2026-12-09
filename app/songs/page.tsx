@@ -3,6 +3,7 @@ import Link from "next/link";
 import { listPublicSongs } from "@/utils/backend/public";
 import { jsonLdString, songPath, songTitle, songUrl } from "@/app/songwriter/seo";
 import { SITE_URL } from "@/app/lib/site";
+import { pageMetadata } from "@/app/lib/seo";
 
 // Rebuilt at most every ten minutes: new public songs show up without a deploy.
 export const revalidate = 600;
@@ -10,13 +11,12 @@ export const revalidate = 600;
 const DESCRIPTION =
   "Free chord charts and lyrics shared by songwriters on iCodeForBananas. Open any song, print it, or copy it into your own library.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
+  path: "/songs",
   title: "Song Chords & Lyrics",
   description: DESCRIPTION,
   keywords: ["chord charts", "song chords", "lyrics with chords", "lead sheets", "guitar chords", "songbook"],
-  alternates: { canonical: "/songs" },
-  openGraph: { title: "Song Chords & Lyrics", description: DESCRIPTION, type: "website", url: "/songs" },
-};
+});
 
 /** Every public song, linked, so crawlers find each one from a page as well as the sitemap. */
 export default async function SongsPage() {

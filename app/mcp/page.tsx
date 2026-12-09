@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { MCP_PATH, MCP_TOOLS } from "@/app/lib/mcpTools";
+import { MCP_PATH, MCP_SERVER, MCP_TOOLS } from "@/app/lib/mcpTools";
+import { SERVER_CARD_PATH } from "@/app/lib/mcpCard";
+import { pageMetadata } from "@/app/lib/seo";
 import { SITE_NAME, SITE_URL } from "@/app/lib/site";
 import { jsonLdString } from "@/app/songwriter/seo";
 
@@ -11,11 +13,13 @@ const DESCRIPTION =
   `to ${ENDPOINT} to read public songs with chords and lyrics, workout logs and live trading strategy stats. No API key needed.`;
 
 export const metadata: Metadata = {
+  ...pageMetadata({
+    path: "/mcp",
+    title: TITLE,
+    description: DESCRIPTION,
+    keywords: ["MCP server", "Model Context Protocol", "iCodeForBananas MCP", "Claude connector", "AI tools", "songs API"],
+  }),
   title: { absolute: TITLE },
-  description: DESCRIPTION,
-  keywords: ["MCP server", "Model Context Protocol", "iCodeForBananas MCP", "Claude connector", "AI tools", "songs API"],
-  alternates: { canonical: "/mcp" },
-  openGraph: { title: TITLE, description: DESCRIPTION, type: "website", url: "/mcp" },
 };
 
 const CLAUDE_CODE = `claude mcp add --transport http icodeforbananas ${ENDPOINT}`;
@@ -84,7 +88,15 @@ export default function McpPage() {
 
       <h2 className='text-xl font-semibold mb-2'>Server URL</h2>
       <Code>{ENDPOINT}</Code>
-      <p className='mt-2 mb-8 text-13 text-ink-muted'>Transport: Streamable HTTP (JSON-RPC over POST). Protocol version 2025-03-26.</p>
+      <p className='mt-2 text-13 text-ink-muted'>
+        Transport: Streamable HTTP (JSON-RPC over POST). Protocol version {MCP_SERVER.protocolVersion}.
+      </p>
+      <p className='mt-1 mb-8 text-13 text-ink-muted'>
+        MCP Registry name: <code className='font-mono text-ink-primary'>{MCP_SERVER.name}</code>.{" "}
+        <a href={SERVER_CARD_PATH} className='underline underline-offset-2'>
+          Server card
+        </a>
+      </p>
 
       <h2 className='text-xl font-semibold mb-3'>Connect</h2>
       <h3 className='font-semibold mt-4 mb-1'>Claude (claude.ai and the desktop app)</h3>

@@ -2,6 +2,10 @@
 
 Personal exploration app built with Next.js 16, React 19, TypeScript, and an Amplify backend.
 
+**[icodeforbananas.com](https://www.icodeforbananas.com)**: free tools in the browser. [Songwriter](https://www.icodeforbananas.com/songwriter) · [Song chords & lyrics](https://www.icodeforbananas.com/songs) · [Chord Finder](https://www.icodeforbananas.com/chord-finder) · [Scales](https://www.icodeforbananas.com/scale-tool) · [Tuner](https://www.icodeforbananas.com/tuner) · [Recorder](https://www.icodeforbananas.com/recorder)
+
+**MCP server** for Claude, Cursor and other AI assistants: `https://www.icodeforbananas.com/api/mcp` ([how to connect](https://www.icodeforbananas.com/mcp)). Read-only, no API key.
+
 ## Page Context Copier
 
 [![Page Context Copier](https://raw.githubusercontent.com/iCodeForBananas/page-context-copier/main/store/promo-marquee.png)](https://github.com/iCodeForBananas/page-context-copier)
@@ -12,7 +16,7 @@ A Chrome extension that copies the page you're looking at as a clean, structured
 
 [![Space Math](https://raw.githubusercontent.com/iCodeForBananas/space-math/main/docs/marquee/marquee.png)](https://github.com/iCodeForBananas/space-math)
 
-A space-themed math game for kids in kindergarten through grade 3, on iPad, iPhone, Android and the web. Spaced repetition picks what to practice next, and there are no ads, no accounts and no tracking. → [Play in the browser](https://icodeforbananas.com/space-math) · [Source on GitHub](https://github.com/iCodeForBananas/space-math)
+A space-themed math game for kids in kindergarten through grade 3, on iPad, iPhone, Android and the web. Spaced repetition picks what to practice next, and there are no ads, no accounts and no tracking. → [Play in the browser](https://www.icodeforbananas.com/space-math) · [Source on GitHub](https://github.com/iCodeForBananas/space-math)
 
 ## Word Climb
 

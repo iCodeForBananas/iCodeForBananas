@@ -1,16 +1,14 @@
-import type { Metadata } from "next";
+import ToolJsonLd from "@/app/components/ToolJsonLd";
+import { toolMetadata } from "@/app/lib/seo";
 import AlgoBacktestPage from "./page-client";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/algo-backtest" },
-  title: "Algo Back Tester",
-  description: "Backtest algorithmic trading strategies against real historical data. Compare momentum, moving average, and custom strategies.",
-  keywords: ["algorithmic trading", "backtesting", "trading strategies", "momentum", "moving average", "quantitative trading"],
-  openGraph: {
-    title: "Algo Back Tester",
-    description: "Backtest algorithmic trading strategies against real historical data. Compare momentum, moving average, and custom strategies.",
-    type: "website",
-  },
-};
+export const metadata = toolMetadata("/algo-backtest");
 
-export default AlgoBacktestPage;
+export default function Page() {
+  return (
+    <>
+      <ToolJsonLd path='/algo-backtest' />
+      <AlgoBacktestPage />
+    </>
+  );
+}
