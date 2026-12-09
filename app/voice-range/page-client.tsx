@@ -573,16 +573,12 @@ function VoiceRangeTester() {
   const lastCents = matchCents[matchIndex];
 
   return (
-    <div className='mx-auto flex w-full max-w-3xl flex-col gap-4 p-4 sm:p-6'>
-      <header className='flex flex-col gap-1'>
-        <h1 className='font-display text-20 font-semibold text-ink-primary'>Voice Range Tester</h1>
-        <Text as='p' size='2' className='text-ink-muted'>
-          Four short tests find your range and the keys your songs should be in.
-        </Text>
-      </header>
+    <div className='flex w-full flex-1 flex-col gap-4 p-4 sm:p-6'>
+      <h1 className='font-display text-20 font-semibold text-ink-primary'>Voice Range Tester</h1>
 
+      {/* The test's card takes the rest of the page, with its content in the middle. */}
       {step === "intro" && (
-        <Bento>
+        <Bento className='flex flex-1 flex-col' bodyClassName='flex flex-1 flex-col justify-center'>
           <div className='flex flex-col items-center gap-5 py-4 text-center' data-testid='voice-intro'>
             <ol className='grid w-full grid-cols-2 gap-2 text-left sm:grid-cols-4'>
               {STEPS.map((s, i) => (
@@ -611,6 +607,8 @@ function VoiceRangeTester() {
 
       {stepNumber >= 0 && (
         <Bento
+          className='flex flex-1 flex-col'
+          bodyClassName='flex flex-1 flex-col justify-center'
           title={`Test ${stepNumber + 1} of ${STEPS.length} · ${STEPS[stepNumber].title}`}
           actions={
             <Button variant='ghost' size='sm' onClick={cancel}>
@@ -782,7 +780,11 @@ function VoiceRangeTester() {
         </Bento>
       )}
 
-      {step === "result" && result && <Results key={`${result.low}-${result.high}`} result={result} onAgain={() => void begin()} />}
+      {step === "result" && result && (
+        <div className='grid gap-4 lg:grid-cols-2 lg:items-start'>
+          <Results key={`${result.low}-${result.high}`} result={result} onAgain={() => void begin()} />
+        </div>
+      )}
       {step === "result" && error && (
         <p className='text-13 text-danger' role='alert'>
           {error}

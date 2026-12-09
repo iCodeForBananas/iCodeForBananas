@@ -21,6 +21,8 @@ export interface Take {
   files: TakeFile[];
   /** The Songwriter song this was recorded against, when there was one. */
   songId?: string;
+  /** The folder on this computer its files were written into, by name; see takesFolder. */
+  savedTo?: string;
 }
 
 interface RecorderDB extends DBSchema {

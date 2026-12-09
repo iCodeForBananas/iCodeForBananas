@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Callout, Select, Switch, Text, TextField } from "@radix-ui/themes";
 import Link from "next/link";
-import { Download, Loader2, Mic, Minus, Pencil, Play, Plus, Sparkles, Square, Trash2 } from "lucide-react";
+import { Check, Download, FolderOpen, Loader2, Mic, Minus, Pencil, Play, Plus, Sparkles, Square, Trash2 } from "lucide-react";
 import BentoPageLayout from "@/app/components/BentoPageLayout";
 import { Bento } from "@/app/components/ui/bento";
 import { Button } from "@/app/components/ui/button";
@@ -11,6 +11,7 @@ import { ToggleButton } from "@/app/components/ui/toggle-button";
 import { cn } from "@/app/lib/utils";
 import { BIT_DEPTHS, type BitDepth, concatChunks, encodeWav, formatDuration, meterPosition, safeFileName } from "./wav";
 import { deleteTake, listTakes, saveTake, takeFileExtension, type Take, type TakeFile } from "./takesStore";
+import { chooseFolder, folderAccess, folderSupported, forgetFolder, savedFolder, writeTake, type TakesFolder } from "./takesFolder";
 import { LyricsPanel, SongBar, useRecordingSong } from "./SongPanel";
 import { startClick } from "./clickTrack";
 import { DEFAULT_FX, PRESET_OPTIONS, cleanFx, isDry, type FxSettings } from "./effects";
@@ -29,6 +30,9 @@ import { MAX_BPM, MIN_BPM, clampBpm } from "@/app/songwriter/Tempo";
  * Inputs are not played back here. The interface's Direct Monitor does that
  * with no latency and no risk of feedback.
  */
+
+/** Whether the browser can write to a folder never changes while the page is open. */
+const noSubscription = () => () => {};
 
 const SETTINGS_KEY = "recorder-settings";
 const FX_KEY = "recorder-fx";
@@ -206,6 +210,62 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
   useEffect(() => {
     takeCount.current = takes.length;
   }, [takes]);
+
+  /**
+   * The folder on this computer takes are written into, where the browser
+   * can do that (takesFolder.ts). `ready` is the permission to write, which
+   * the browser takes back on every reload until a click gives it again.
+   */
+  const canUseFolder = useSyncExternalStore(noSubscription, folderSupported, () => false);
+  const [folder, setFolder] = useState<{ handle: TakesFolder; ready: boolean } | null>(null);
+  const [folderError, setFolderError] = useState<string | null>(null);
+  const folderRef = useRef(folder);
+  useEffect(() => {
+    folderRef.current = folder;
+  }, [folder]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void savedFolder().then(async (handle) => {
+      if (!handle || cancelled) return;
+      const ready = await folderAccess(handle);
+      if (!cancelled) setFolder({ handle, ready });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  /** Write a take into the folder and mark it saved, here and in the browser's copy. */
+  const saveToFolder = useCallback(async (take: Take, into: TakesFolder) => {
+    try {
+      await writeTake(into, take);
+      const saved = { ...take, savedTo: into.name };
+      void saveTake(saved);
+      setTakes((prev) => prev.map((t) => (t.id === take.id ? { ...t, savedTo: into.name } : t)));
+      setFolderError(null);
+    } catch {
+      setFolderError(`Couldn't write "${take.name}" to ${into.name}. The take is still here: download it, or allow the folder again.`);
+      setFolder((f) => (f && f.handle === into ? { ...f, ready: false } : f));
+    }
+  }, []);
+
+  const pickFolder = async () => {
+    const handle = await chooseFolder();
+    if (!handle) return;
+    setFolderError(null);
+    setFolder({ handle, ready: await folderAccess(handle, true) });
+  };
+  const allowFolder = async () => {
+    if (!folder) return;
+    setFolderError(null);
+    setFolder({ handle: folder.handle, ready: await folderAccess(folder.handle, true) });
+  };
+  const stopUsingFolder = () => {
+    void forgetFolder();
+    setFolder(null);
+    setFolderError(null);
+  };
 
   const update = useCallback((patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch })), []);
 
@@ -455,11 +515,13 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
       };
       void saveTake(take);
       setTakes((prev) => [take, ...prev]);
+      const into = folderRef.current;
+      if (into?.ready) void saveToFolder(take, into.handle);
       setLastTake(take.name);
       setStatus("ready");
     };
     g.node.port.postMessage("stop");
-  }, [settings, songId, songTitle]);
+  }, [settings, songId, songTitle, saveToFolder]);
 
   // Space bar starts and stops, unless you're typing.
   useEffect(() => {
@@ -486,7 +548,8 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
   };
 
   const removeTake = (take: Take) => {
-    if (!window.confirm(`Delete "${take.name}"? This can't be undone.`)) return;
+    const kept = take.savedTo ? ` The files already saved in ${take.savedTo} stay there.` : "";
+    if (!window.confirm(`Delete "${take.name}"? This can't be undone.${kept}`)) return;
     void deleteTake(take.id);
     setTakes((prev) => prev.filter((t) => t.id !== take.id));
   };
@@ -524,7 +587,7 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
   }, [clicking]);
 
   return (
-    <BentoPageLayout title='Recorder' hideTitle={!!songId} maxWidth={songId ? "w-full" : "max-w-4xl lg:max-w-7xl w-full"}>
+    <BentoPageLayout title='Recorder' hideTitle={!!songId} maxWidth='w-full'>
       {songId && songState && (
         <div className='shrink-0 pb-4'>
           <SongBar songId={songId} state={songState} />
@@ -537,7 +600,7 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
         className={
           songId
             ? "grid gap-4 pb-8 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:grid-rows-1 lg:pb-0"
-            : "grid gap-4 pb-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start"
+            : "grid gap-4 pb-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
         }
       >
         {/* The controls. On a wide screen they are one column that scrolls by
@@ -826,17 +889,71 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
 
         </div>
 
-        {/* Without a song, takes get the right-hand column on a wide screen. */}
-        <div className={songId ? "order-3 lg:order-none" : "lg:col-start-2 lg:row-span-3 lg:row-start-1"}>
-        <Bento title={`Takes${takes.length ? ` (${takes.length})` : ""}`}>
+        {/* Without a song, takes get the right-hand column on a wide screen,
+            as tall as the controls beside them and scrolling inside that. */}
+        <div className={songId ? "order-3 lg:order-none" : "lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:h-0 lg:min-h-full"}>
+        <Bento title={`Takes${takes.length ? ` (${takes.length})` : ""}`} fill={!songId} bodyClassName={songId ? undefined : "flex flex-col gap-3"}>
+          {/* Where takes go on this computer. */}
+          <div className={cn("flex flex-col gap-2", songId && "mb-3")} data-testid='takes-folder'>
+            {!canUseFolder ? (
+              <Text size='1' className='text-ink-muted'>
+                Takes are kept in this browser; download the ones you want. Chrome and Edge on a computer can save them straight into a folder instead.
+              </Text>
+            ) : !folder ? (
+              <div className='flex flex-wrap items-center gap-2'>
+                <Button variant='secondary' onClick={() => void pickFolder()} data-testid='choose-folder'>
+                  <FolderOpen size={16} /> Save takes to a folder
+                </Button>
+                <Text size='1' className='text-ink-muted'>
+                  Pick a folder on this computer and each take is written there as a WAV file when it finishes.
+                </Text>
+              </div>
+            ) : (
+              <div className='flex flex-wrap items-center gap-2'>
+                <Text size='2' className='min-w-0 flex-1 truncate text-ink-primary' data-testid='folder-name'>
+                  <FolderOpen size={16} className='mr-1.5 inline align-text-bottom' aria-hidden />
+                  {folder.ready ? "Saving takes to " : "Takes went to "}
+                  <span className='font-semibold'>{folder.handle.name}</span>
+                </Text>
+                {!folder.ready && (
+                  <Button variant='primary' onClick={() => void allowFolder()} data-testid='allow-folder'>
+                    Allow this folder again
+                  </Button>
+                )}
+                <Button variant='secondary' onClick={() => void pickFolder()}>
+                  Change
+                </Button>
+                <Button variant='ghost' onClick={stopUsingFolder}>
+                  Stop
+                </Button>
+              </div>
+            )}
+            {folder && !folder.ready && !folderError && (
+              <Text size='1' className='text-ink-muted'>
+                The browser asks again each time the page is opened. Until you allow it, takes stay in this browser.
+              </Text>
+            )}
+            {folderError && (
+              <Text size='1' className='text-danger' role='alert'>
+                {folderError}
+              </Text>
+            )}
+          </div>
           {takes.length === 0 ? (
             <Text size='2' className='text-ink-muted'>
-              Nothing recorded yet. Takes stay here, in this browser, until you delete them.
+              Nothing recorded yet. Takes also stay here, in this browser, until you delete them.
             </Text>
           ) : (
             <ul className='flex flex-col divide-y divide-line-subtle'>
               {takes.map((take) => (
-                <TakeRow key={take.id} take={take} fx={fx} onRename={(name) => renameTake(take.id, name)} onDelete={() => removeTake(take)} />
+                <TakeRow
+                  key={take.id}
+                  take={take}
+                  fx={fx}
+                  onRename={(name) => renameTake(take.id, name)}
+                  onDelete={() => removeTake(take)}
+                  onSaveToFolder={folder?.ready ? () => void saveToFolder(take, folder.handle) : undefined}
+                />
               ))}
             </ul>
           )}
@@ -867,7 +984,20 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
   );
 }
 
-function TakeRow({ take, fx, onRename, onDelete }: { take: Take; fx: FxSettings; onRename: (name: string) => void; onDelete: () => void }) {
+function TakeRow({
+  take,
+  fx,
+  onRename,
+  onDelete,
+  onSaveToFolder,
+}: {
+  take: Take;
+  fx: FxSettings;
+  onRename: (name: string) => void;
+  onDelete: () => void;
+  /** Write this take's files into the chosen folder; absent when there is none to write to. */
+  onSaveToFolder?: () => void;
+}) {
   const [name, setName] = useState(take.name);
   const [urls, setUrls] = useState<string[]>([]);
 
@@ -909,6 +1039,20 @@ function TakeRow({ take, fx, onRename, onDelete }: { take: Take; fx: FxSettings;
         {sketch ? "Sketch from the home page" : `${take.bitDepth === 32 ? "32-bit float" : `${take.bitDepth}-bit`} · ${(take.sampleRate / 1000).toLocaleString()} kHz`} ·{" "}
         {new Date(take.createdAt).toLocaleString()}
       </Text>
+      {take.savedTo ? (
+        <Text size='1' className='text-ink-muted' data-testid='take-saved'>
+          <Check size={14} className='mr-1 inline align-text-bottom' aria-hidden />
+          Saved in {take.savedTo}
+        </Text>
+      ) : (
+        onSaveToFolder && (
+          <div>
+            <Button variant='secondary' size='sm' onClick={onSaveToFolder}>
+              <FolderOpen size={14} /> Save to folder
+            </Button>
+          </div>
+        )
+      )}
       {take.files.map((f, i) => (
         <div key={f.label} className='flex flex-col gap-2 sm:flex-row sm:items-center'>
           {take.files.length > 1 && (
