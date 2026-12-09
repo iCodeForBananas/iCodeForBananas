@@ -7,7 +7,7 @@ import { jsonLdString } from "./songwriter/seo";
 // through the layout's "%s | iCodeForBananas" template, so it names the site itself.
 const TITLE = `${SITE_NAME}: Free Songwriting, Chord & Guitar Tools`;
 const DESCRIPTION =
-  "Free music tools in your browser: write songs and chord charts, record takes, find chords and scales, and learn the guitar fretboard.";
+  "Free music tools in your browser: write songs and chord charts, record takes, find chords and scales, and learn the guitar fretboard. Includes an MCP server for AI assistants.";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },

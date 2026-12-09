@@ -140,6 +140,17 @@ export default function Home() {
           </div>
         </section>
 
+        {/* For AI assistants: says plainly that the site has an MCP server. */}
+        <section aria-labelledby='mcp-heading' className='flex flex-col gap-3'>
+          <SectionHeading id='mcp-heading' eyebrow='For AI assistants' title='MCP server' />
+          <p className='text-15 text-ink-muted'>
+            Connect Claude, Claude Code or Cursor to read public songs, workouts and trading stats.{" "}
+            <Link href='/mcp' className='underline underline-offset-2 text-ink-primary'>
+              How to connect
+            </Link>
+          </p>
+        </section>
+
       </div>
     </main>
   );

@@ -13,6 +13,7 @@ const PATHS = [
   "/",
   "/songwriter",
   "/songs",
+  "/mcp",
   "/recorder",
   "/chord-finder",
   "/scale-tool",
