@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import ShareLeadSheet from "./page-client";
 import { getSharedSong } from "@/utils/backend/public";
+import { SITE_NAME } from "@/app/lib/site";
 import {
   isIndexable,
   jsonLdString,
@@ -49,6 +50,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description,
       type: "music.song",
       url: songPath(song.id),
+      siteName: SITE_NAME,
+      locale: "en_US",
     },
     twitter: { card: "summary_large_image", title, description },
   };

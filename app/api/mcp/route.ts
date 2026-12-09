@@ -5,7 +5,8 @@ import { amplifyBackendUrl } from "@/utils/backend/config";
 import type { EquityCurveRow } from "@/app/lib/tradingEquity";
 import { filterDeployments, tradingStats } from "@/app/lib/tradingStats";
 import { songDetail, songSummary, withLabel } from "@/app/songwriter/mcpSong";
-import { MCP_TOOLS as TOOLS, WORKOUT_DEFAULT_LIMIT, WORKOUT_MAX_LIMIT } from "@/app/lib/mcpTools";
+import { MCP_SERVER, MCP_TOOLS as TOOLS, WORKOUT_DEFAULT_LIMIT, WORKOUT_MAX_LIMIT } from "@/app/lib/mcpTools";
+import { SITE_URL } from "@/app/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -151,7 +152,16 @@ export async function GET(request: NextRequest) {
   const accept = request.headers.get("accept") ?? "";
   if (!accept.includes("text/event-stream")) {
     return NextResponse.json(
-      { name: "icodeforbananas-songs", version: "1.0.0", protocol: "MCP/2025-03-26" },
+      {
+        name: MCP_SERVER.name,
+        title: MCP_SERVER.title,
+        version: MCP_SERVER.version,
+        description: MCP_SERVER.description,
+        protocol: `MCP/${MCP_SERVER.protocolVersion}`,
+        transport: "streamable-http",
+        documentation: `${SITE_URL}/mcp`,
+        serverCard: `${SITE_URL}/api/mcp/server-card`,
+      },
       { headers: CORS_HEADERS }
     );
   }
@@ -215,9 +225,18 @@ export async function POST(request: NextRequest) {
 
   if (method === "initialize") {
     return rpcResult(id, {
-      protocolVersion: "2025-03-26",
+      protocolVersion: MCP_SERVER.protocolVersion,
       capabilities: { tools: {} },
-      serverInfo: { name: "icodeforbananas-songs", version: "1.0.0" },
+      // title, websiteUrl and icons are what a client shows in its connector
+      // list; older clients ignore the fields they don't know.
+      serverInfo: {
+        name: MCP_SERVER.name,
+        title: MCP_SERVER.title,
+        version: MCP_SERVER.version,
+        websiteUrl: `${SITE_URL}/mcp`,
+        icons: [{ src: `${SITE_URL}/icons/icon-192.png`, mimeType: "image/png", sizes: ["192x192"] }],
+      },
+      instructions: MCP_SERVER.instructions,
     });
   }
 

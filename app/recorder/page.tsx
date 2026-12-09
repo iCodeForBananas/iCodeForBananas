@@ -1,26 +1,20 @@
-import type { Metadata } from "next";
+import ToolJsonLd from "@/app/components/ToolJsonLd";
+import { toolMetadata } from "@/app/lib/seo";
 import { Suspense } from "react";
 import RecorderContent from "./RecorderContent";
 import RecorderRoute from "./RecorderRoute";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/recorder" },
-  title: "Recorder",
-  description: "Record both inputs of a USB audio interface like the Focusrite Scarlett 2i2 straight to WAV files.",
-  keywords: ["recorder", "audio interface", "Scarlett 2i2", "WAV", "record guitar", "record vocals"],
-  openGraph: {
-    title: "Recorder",
-    description: "Record both inputs of a USB audio interface like the Focusrite Scarlett 2i2 straight to WAV files.",
-    type: "website",
-  },
-};
+export const metadata = toolMetadata("/recorder");
 
 // The ?song= is read in the browser (see RecorderRoute), so the page itself
 // stays static and is served from the CDN.
 export default function RecorderPage() {
   return (
-    <Suspense fallback={<RecorderContent />}>
-      <RecorderRoute />
-    </Suspense>
+    <>
+      <ToolJsonLd path='/recorder' />
+      <Suspense fallback={<RecorderContent />}>
+        <RecorderRoute />
+      </Suspense>
+    </>
   );
 }

@@ -1,10 +1,14 @@
-import type { Metadata } from "next";
+import ToolJsonLd from "@/app/components/ToolJsonLd";
+import { toolMetadata } from "@/app/lib/seo";
 import Tool from "./page-client";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/progressions" },
-  title: "Chord Progressions",
-  description: "Chord progressions by feeling, in your key and on your tuning.",
-};
+export const metadata = toolMetadata("/progressions");
 
-export default Tool;
+export default function Page() {
+  return (
+    <>
+      <ToolJsonLd path='/progressions' />
+      <Tool />
+    </>
+  );
+}

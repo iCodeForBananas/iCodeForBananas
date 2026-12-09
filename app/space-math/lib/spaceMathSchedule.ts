@@ -57,6 +57,13 @@ export interface TopicDef {
   max: number;
 }
 
+// All the scheduler needs of a skill is its key; the ladder is the order of
+// the list. Space Spelling passes its own list where Space Math's is the
+// default.
+export interface Rung {
+  key: string;
+}
+
 // While learning, how many questions until a topic comes back. High rungs
 // let a firming-up skill fade back within a session.
 export const INTERVAL_STEPS = [1, 2, 4, 8, 16, 32, 60];
@@ -128,11 +135,11 @@ function daysFromToday(now: number, days: number): number {
 }
 
 // Fill in fields older saves didn't have, and drop keys no longer on the ladder
-export function normalizeRecords(raw: unknown): Record<string, TopicRecord> {
+export function normalizeRecords(raw: unknown, progression: readonly Rung[] = TOPIC_PROGRESSION): Record<string, TopicRecord> {
   const out: Record<string, TopicRecord> = {};
   if (!raw || typeof raw !== "object") return out;
   const saved = raw as Record<string, Partial<TopicRecord>>;
-  for (const t of TOPIC_PROGRESSION) {
+  for (const t of progression) {
     const r = saved[t.key];
     if (!r) continue;
     const interval = typeof r.interval === "number" ? r.interval : 1;
@@ -177,11 +184,14 @@ export function awaitingConfirmation(r: TopicRecord | undefined): boolean {
 // few still being learned. Up to LEARNING_CAP topics that are only waiting
 // for their second-day check don't hold a learning slot, so a strong first
 // day keeps opening new material instead of cycling the same three skills.
-export function unlockedTopics(records: Record<string, TopicRecord>): TopicDef[] {
-  const out: TopicDef[] = [];
+export function unlockedTopics<T extends Rung = TopicDef>(
+  records: Record<string, TopicRecord>,
+  progression: readonly T[] = TOPIC_PROGRESSION as unknown as T[],
+): T[] {
+  const out: T[] = [];
   let learning = 0;
   let waiting = 0;
-  for (const t of TOPIC_PROGRESSION) {
+  for (const t of progression) {
     out.push(t);
     const r = records[t.key];
     if (r?.learned) continue;
@@ -252,13 +262,13 @@ function ripenessOf(r: TopicRecord, now: number): number {
 
 // Spaced-repetition pick: due topics first, weighted toward overdue, shaky and
 // brand-new ones
-function pickBySchedule(
-  candidates: TopicDef[],
+function pickBySchedule<T extends Rung>(
+  candidates: T[],
   records: Record<string, TopicRecord>,
   lastKey: string | null,
   rng: () => number,
   now: number,
-): TopicDef {
+): T {
   const due = candidates.filter((t) => isDue(records[t.key] ?? DEFAULT_RECORD, now));
   const pool = due.length > 0 ? due : candidates;
   const weights = pool.map((t) => {
@@ -274,12 +284,12 @@ function pickBySchedule(
 // Confidence pick, for warming up and recovering after a miss: favor the
 // skills answered most reliably, and among those the more advanced ones, so
 // the learner lands on solid ground that is still close to where they are.
-function pickForConfidence(
-  candidates: TopicDef[],
+function pickForConfidence<T extends Rung>(
+  candidates: T[],
   records: Record<string, TopicRecord>,
   lastKey: string | null,
   rng: () => number,
-): TopicDef {
+): T {
   const weights = candidates.map((t, i) => {
     const r = records[t.key] ?? DEFAULT_RECORD;
     const accuracy = accuracyOf(r);
@@ -298,7 +308,19 @@ export function selectTopic(
   rng: () => number = Math.random,
   now: number = Date.now(),
 ): TopicDef {
-  const pool = unlockedTopics(records);
+  return selectFromLadder(TOPIC_PROGRESSION, records, lastKey, momentum, rng, now);
+}
+
+// The same pick over any ladder of skills, easiest first.
+export function selectFromLadder<T extends Rung>(
+  progression: readonly T[],
+  records: Record<string, TopicRecord>,
+  lastKey: string | null,
+  momentum: number,
+  rng: () => number = Math.random,
+  now: number = Date.now(),
+): T {
+  const pool = unlockedTopics(records, progression);
   const review = pool.filter((t) => topicTier(records, t.key) === 0);
   const maxTier = maxTierFor(momentum);
   const stretch = pool.filter((t) => {

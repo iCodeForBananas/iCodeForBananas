@@ -1,16 +1,14 @@
-import type { Metadata } from "next";
+import ToolJsonLd from "@/app/components/ToolJsonLd";
+import { toolMetadata } from "@/app/lib/seo";
 import BrainyBloomPage from "./BrainyBloomPage";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/brainy-bloom" },
-  title: "Brainy Bloom",
-  description: "Kids cognitive learning game covering verbal, quantitative, and spatial reasoning at 5 levels of depth of knowledge. Designed for K–5 students and young learners.",
-  keywords: ["kids learning game", "cognitive skills", "DOK levels", "verbal reasoning", "spatial reasoning", "elementary education", "IQ game", "gifted learners"],
-  openGraph: {
-    title: "Brainy Bloom",
-    description: "Kids cognitive learning game with verbal, quantitative, and spatial reasoning at 5 DOK levels.",
-    type: "website",
-  },
-};
+export const metadata = toolMetadata("/brainy-bloom");
 
-export default BrainyBloomPage;
+export default function Page() {
+  return (
+    <>
+      <ToolJsonLd path='/brainy-bloom' />
+      <BrainyBloomPage />
+    </>
+  );
+}

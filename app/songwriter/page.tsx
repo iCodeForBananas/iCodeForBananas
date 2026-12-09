@@ -1,16 +1,14 @@
-import type { Metadata } from "next";
+import ToolJsonLd from "@/app/components/ToolJsonLd";
+import { toolMetadata } from "@/app/lib/seo";
 import LeadSheetList from "./page-client";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/songwriter" },
-  title: "Songwriter",
-  description: "Create, edit, and share lead sheets with ChordPro notation. Print-ready with adjustable font size and one-click sharing.",
-  keywords: ["lead sheet", "ChordPro", "sheet music", "songwriting", "chord notation", "music editor"],
-  openGraph: {
-    title: "Songwriter",
-    description: "Create, edit, and share lead sheets with ChordPro notation. Print-ready with adjustable font size and one-click sharing.",
-    type: "website",
-  },
-};
+export const metadata = toolMetadata("/songwriter");
 
-export default LeadSheetList;
+export default function Page() {
+  return (
+    <>
+      <ToolJsonLd path='/songwriter' />
+      <LeadSheetList />
+    </>
+  );
+}

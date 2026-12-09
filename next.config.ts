@@ -43,6 +43,8 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     return [
+      // Where AI clients look for a site's MCP server (app/lib/mcpCard.ts).
+      { source: "/.well-known/ai-catalog.json", destination: "/api/ai-catalog" },
       {
         source: "/.well-known/oauth-authorization-server",
         destination: "/api/oauth/well-known",

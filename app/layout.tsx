@@ -11,7 +11,6 @@ import { ThemeProvider } from "./lib/ThemeContext";
 import { FavoriteChordsProvider } from "./lib/FavoriteChordsContext";
 import Header from "./components/Header";
 import MusicFavoritesBar from "./components/MusicFavoritesBar";
-import PathnameTitleSync from "./components/PathnameTitleSync";
 import CopyPageHandler from "./components/CopyPageHandler";
 import AuthLinkHandler from "./components/AuthLinkHandler";
 import InstallPrompt from "./components/InstallPrompt";
@@ -201,7 +200,6 @@ export default function RootLayout({
             <UpdateAvailable />
           </Theme>
         </ThemeProvider>
-        <PathnameTitleSync />
         <CopyPageHandler />
         <AuthLinkHandler />
         <ToolEngagement />
