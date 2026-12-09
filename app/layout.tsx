@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { Roboto } from "next/font/google";
 import Script from "next/script";
 import { SITE_NAME, SITE_URL } from "./lib/site";
+import { amplifyBackendUrl, backendConfigured } from "@/utils/backend/config";
 import "./globals.css";
 import "./components/fretboard.css";
 import { Theme } from "@radix-ui/themes";
@@ -64,6 +65,17 @@ const geistMono = localFont({
   preload: false,
   adjustFontFallback: false,
 });
+
+/** The backend's origin, when this build has one and it is not this site. */
+const backendOrigin = (() => {
+  if (!backendConfigured) return null;
+  try {
+    const origin = new URL(amplifyBackendUrl).origin;
+    return origin === SITE_URL ? null : origin;
+  } catch {
+    return null;
+  }
+})();
 
 /**
  * The browser chrome sits on the same plane as the page, so this is
@@ -149,6 +161,11 @@ export default function RootLayout({
             __html: `(function(){try{window.__installPromptEvent=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__installPromptEvent=e;window.dispatchEvent(new Event('installpromptready'))});window.addEventListener('appinstalled',function(){window.__installPromptEvent=null})}catch(e){}})()`,
           }}
         />
+        {/* The first read of a session or a song goes to the backend's own
+            host. Opening that connection while the page's code is still
+            loading takes the DNS and TLS round trips off that first read. */}
+        {backendOrigin && <link rel='preconnect' href={backendOrigin} crossOrigin='anonymous' />}
+        {backendOrigin && <link rel='dns-prefetch' href={backendOrigin} />}
         <Script async src='https://www.googletagmanager.com/gtag/js?id=G-P12WB5Q85R' strategy='lazyOnload' />
         {/* lazyOnload: gtag.js is ~180 KB gzipped and only reports, so it waits
             until the page has loaded instead of competing with hydration. */}

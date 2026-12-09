@@ -59,7 +59,15 @@ function getDb(): Promise<IDBPDatabase<LeadSheetCacheDB>> | null {
 // The backend is always the source of truth — these helpers only exist so the
 // editor can still open songs while offline.
 
+/**
+ * How many times this tab has changed the cached songs. A list read earlier
+ * is still what is stored for as long as this has not moved.
+ */
+let changes = 0;
+export const cacheChanges = (): number => changes;
+
 export async function cacheSheet(sheet: LeadSheet): Promise<void> {
+  changes++;
   const db = await getDb();
   if (!db) return;
   await db.put("sheets", sheet);
@@ -72,6 +80,7 @@ export async function getCachedSheet(id: string): Promise<LeadSheet | null> {
 }
 
 export async function cacheSheetList(sheets: LeadSheet[]): Promise<void> {
+  changes++;
   const db = await getDb();
   if (!db) return;
   const tx = db.transaction("sheets", "readwrite");
@@ -109,6 +118,7 @@ export async function getCachedSheetIds(): Promise<Set<string>> {
  * its place in the cached library list, so it can't come back offline.
  */
 export async function forgetSheet(id: string): Promise<void> {
+  changes++;
   const db = await getDb();
   if (!db) return;
   await Promise.all([db.delete("sheets", id), db.delete("pending", id)]);

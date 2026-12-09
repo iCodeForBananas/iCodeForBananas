@@ -45,12 +45,14 @@ export function useDeploymentActions(id: string, config: DeploymentConfig | unde
 
   async function setEnabled(enabled: boolean): Promise<boolean> {
     if (!config) return false;
+    // Shown at once; put back, with the reason, if the server turns it down.
+    onChange(id, { ...config, enabled, tearingDown: enabled ? false : config.tearingDown });
     const ok = await send("/api/strategy-deployments", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id, enabled }),
     });
-    if (ok) onChange(id, { ...config, enabled, tearingDown: enabled ? false : config.tearingDown });
+    if (!ok) onChange(id, config);
     return ok;
   }
 

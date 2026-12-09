@@ -20,6 +20,8 @@ import {
 } from "../../shared";
 import { cacheSheet, forgetSheet, getCachedSheet, getCachedSheetList } from "../../offlineCache";
 import { goTo } from "../../offlineNav";
+import { forgetWrite, trackWrite, writeSettled } from "../../pendingWrites";
+import { forgetInLibrary } from "../../useLibrary";
 import { useCommands } from "@/app/components/ui/command-palette";
 import { SongTakes } from "../../SongTakes";
 import { PrintChords } from "../../PrintChords";
@@ -1219,12 +1221,15 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
     // A private song's share link opens for nobody, so sharing it is what
     // makes it unlisted.
     if (!isPrivate) return;
+    // Shown at once, and put back if it does not save.
+    setSheet((prev) => (prev ? { ...prev, visibility: "unlisted" } : prev));
     try {
-      await createClient()!.from("lead_sheets").update({ visibility: "unlisted" }).eq("id", id);
-      setSheet((prev) => (prev ? { ...prev, visibility: "unlisted" } : prev));
+      const { error } = await createClient()!.from("lead_sheets").update({ visibility: "unlisted" }).eq("id", id);
+      if (error) throw error;
     } catch {
       // Offline or not the owner — the link is copied anyway; the picker on
       // the library page is where visibility ultimately gets fixed up.
+      setSheet((prev) => (prev ? { ...prev, visibility: "private" } : prev));
     }
   };
 
@@ -1237,17 +1242,32 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
   const handleDelete = async () => {
     if (!sheet || deleting) return;
     if (!confirm(`Delete "${sheet.title || "Untitled"}"? This can't be undone.`)) return;
+    // Offline there is nothing to send, and the library's full-page load
+    // would only bring the song back.
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      alert("Couldn't delete this song. Check your connection and try again.");
+      return;
+    }
     setDeleting(true);
-    try {
+    // Back to the library at once, with the song already out of it; the
+    // library waits for the delete (pendingWrites) before it reads the list.
+    const kept = sheet;
+    const deleted = (async () => {
       const { data, error } = await createClient()!.from("lead_sheets").delete().eq("id", id).select("id");
       if (error || !data?.length) throw error ?? new Error("not deleted");
-      await forgetSheet(id).catch(() => {});
-      track("delete_song", { item_id: id });
-      goTo(router, "/songwriter");
-    } catch {
-      setDeleting(false);
-      alert("Couldn't delete this song. Check your connection and try again.");
-    }
+    })();
+    forgetInLibrary(id);
+    await forgetSheet(id).catch(() => {});
+    void trackWrite(id, deleted).then(async (ok) => {
+      if (ok) {
+        track("delete_song", { item_id: id });
+        return;
+      }
+      forgetWrite(id);
+      await cacheSheet(kept).catch(() => {});
+      alert(`Couldn't delete "${kept.title || "Untitled"}". Check your connection and try again.`);
+    });
+    goTo(router, "/songwriter");
   };
 
   const updateFontScale = (next: number) => {
@@ -1367,6 +1387,17 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
     if (cached) {
       show(cached);
       setLoading(false);
+    }
+    // A save from the editor, or the insert of a song made a moment ago, may
+    // still be on the wire; the copy above already has it. Wait for it
+    // before asking the server, which would otherwise answer with the row
+    // from just before. A failed insert means there is no song.
+    if (!(await writeSettled(id))) {
+      forgetWrite(id);
+      await forgetSheet(id).catch(() => {});
+      alert("Couldn't create that song. Check your connection and try again.");
+      goTo(router, "/songwriter");
+      return;
     }
     try {
       const { data, error } = await createClient()!.from("lead_sheets").select("*").eq("id", id).single();

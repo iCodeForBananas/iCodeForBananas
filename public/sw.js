@@ -24,13 +24,22 @@
 //     comes from here, and IndexedDB (see offlineCache.ts) supplies the song
 //     data once the shell boots.
 //
+// A fourth, for speed rather than offline: a page the server marks as the same
+// for everyone (prerendered, which is every tool's page and each song's shell)
+// is kept in PAGE_CACHE and answered from there on the next visit, with a
+// fresh copy fetched behind it for the visit after. The page then opens
+// without waiting on the network at all; what is personal on it is read by
+// the page itself once it boots. A page rendered per request is never kept.
+//
 // Bump CACHE whenever this strategy changes, or after a deploy you want
 // offline users to pick up right away — activate() drops every other cache,
 // same as the plain offline-page version this replaced.
 const CACHE = "icfb-shell-v7";
 const STATIC_CACHE = "icfb-static-v1";
 const DATA_CACHE = "icfb-data-v1";
-const KEEP = [CACHE, STATIC_CACHE, DATA_CACHE];
+const PAGE_CACHE = "icfb-pages-v1";
+const KEEP = [CACHE, STATIC_CACHE, DATA_CACHE, PAGE_CACHE];
+const PAGE_MAX = 80;
 // Pre-cached song pages point at their build's chunks, so keep several
 // builds' worth: a page whose chunks were trimmed would not boot offline.
 const STATIC_MAX = 1500;
@@ -91,11 +100,60 @@ async function staleWhileRevalidate(event, request) {
 }
 
 /**
+ * Whether a page is the same for every visitor, by the server's own word:
+ * Next marks a prerendered page as cacheable by a shared cache, and one
+ * rendered for this request as private.
+ */
+function shareable(response) {
+  if (!response || response.status !== 200 || response.redirected) return false;
+  if (!(response.headers.get("Content-Type") || "").includes("text/html")) return false;
+  const cacheControl = response.headers.get("Cache-Control") || "";
+  if (/private|no-store|no-cache/.test(cacheControl)) return false;
+  return /s-maxage|public/.test(cacheControl) || response.headers.has("x-nextjs-prerender");
+}
+
+/**
+ * A prerendered page: the copy from the last visit at once, refreshed behind
+ * it. Kept by path alone, since the page is the same whatever its query
+ * says. Falls back to the network the first time, and stops keeping a page
+ * that has since become per-request.
+ */
+async function pageFast(event, request) {
+  const cache = await caches.open(PAGE_CACHE);
+  const key = new URL(request.url).pathname;
+  const cached = await cache.match(key);
+  const network = fetch(request).then(async (response) => {
+    if (shareable(response)) {
+      await cache.put(key, response.clone());
+      await trim(cache, PAGE_MAX);
+    } else if (cached && response.status !== 0 && response.status < 500) {
+      await cache.delete(key);
+    }
+    return response;
+  });
+  if (cached) {
+    event.waitUntil(network.catch(() => {}));
+    return cached;
+  }
+  try {
+    return await network;
+  } catch {
+    return offlinePage();
+  }
+}
+
+/**
  * The freshest copy whenever there's a connection; whatever was cached last
  * when there isn't, or when the network takes longer than NAV_TIMEOUT_MS
  * (the fetch still finishes and refreshes the cache for next time). A page
  * that was never opened before still falls through to the generic offline
  * page rather than a bare network error.
+ *
+ * A page load whose cached copy is a prerendered one (the library, a song's
+ * editor or preview: the shell is the same for every song, and the song is
+ * read from this device first) skips the wait: that copy is the answer, and
+ * the fetch only refreshes it. A shared song's page is rendered per request
+ * with the song in it, so it always takes the network path.
  */
 async function networkFirst(event, request) {
   const cache = await caches.open(CACHE);
@@ -103,6 +161,13 @@ async function networkFirst(event, request) {
     if (response.ok) event.waitUntil(cache.put(request, response.clone()));
     return response;
   });
+  if (request.mode === "navigate") {
+    const ready = await cache.match(request, { ignoreSearch: true });
+    if (shareable(ready)) {
+      event.waitUntil(network.catch(() => {}));
+      return ready;
+    }
+  }
   const timeout = new Promise((resolve) => setTimeout(resolve, NAV_TIMEOUT_MS, null));
   try {
     const first = await Promise.race([network, timeout]);
@@ -217,5 +282,5 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode !== "navigate") return;
 
-  event.respondWith(fetch(request).catch(offlinePage));
+  event.respondWith(pageFast(event, request));
 });

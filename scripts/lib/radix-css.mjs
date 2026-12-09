@@ -16,6 +16,14 @@
  *   prop is written on a Radix component in app/, or set by one of the Radix
  *   modules above.
  *
+ * - Both files repeat every prop's rules once per breakpoint (`.sm\:rt-r-size-6`
+ *   inside `@media (min-width: 768px)`), which was over half of what the two
+ *   rules above left. Those are kept only for a prop the app gives a
+ *   responsive value at that breakpoint: `size={{ initial: "5", sm: "6" }}`
+ *   keeps `sm` for `size`. Write a responsive value as an object on the prop,
+ *   or give it an `initial` key if it has to live in a variable (that keeps
+ *   its breakpoints for every prop, since the prop is not known).
+ *
  * Everything else (resets, variants, sizes, keyframes, at-rules) is kept.
  * The build runs this before `next build`, and a test fails when the
  * committed copy is stale, so a newly used component or prop is never left
@@ -104,6 +112,30 @@ export function propsUsedInApp(files, localNames) {
   return used;
 }
 
+const BREAKPOINTS = ["xs", "sm", "md", "lg", "xl"];
+
+/**
+ * The breakpoints each prop is given a value at in app/, from the responsive
+ * objects written there. "*" holds the breakpoints of objects that are not
+ * written straight onto a prop, which could reach any of them.
+ */
+export function responsiveProps(files) {
+  const used = new Map();
+  const add = (prop, body) => {
+    for (const m of body.matchAll(/(?:^|[\s,{])(xs|sm|md|lg|xl)\s*:/g)) {
+      if (!used.has(prop)) used.set(prop, new Set());
+      used.get(prop).add(m[1]);
+    }
+  };
+  for (const file of files.filter((f) => f.endsWith(".tsx"))) {
+    const src = fs.readFileSync(file, "utf8");
+    const onProp = /([A-Za-z]+)=\{\{([^{}]*)\}\}/g;
+    for (const m of src.matchAll(onProp)) add(m[1], m[2]);
+    for (const m of src.replace(onProp, "").matchAll(/\{([^{}]*\binitial\s*:[^{}]*)\}/g)) add("*", m[1]);
+  }
+  return used;
+}
+
 /**
  * The app's own components that spread their props onto a Radix one (Button,
  * Bento, Input...), and those that spread onto them in turn: a prop written
@@ -152,11 +184,25 @@ export function buildRadixCss() {
   const keptPatterns = keptPrefixes.map((p) => new RegExp(`${p}(?:-|(?![a-z-]))`));
   const keepUtilitySelector = (sel) => !sel.includes("rt-r-") || keptPatterns.some((r) => r.test(sel));
 
+  // `.sm\:rt-r-size-6`: kept when `size` is given a value at `sm` somewhere.
+  const responsive = responsiveProps(appFiles);
+  const responsivePatterns = new Map(BREAKPOINTS.map((bp) => [bp, []]));
+  for (const [prop, breakpoints] of responsive) {
+    const prefixes = prop === "*" ? ["rt-r-[a-z-]+?"] : [...(propClasses.get(prop) ?? [])];
+    for (const bp of breakpoints) {
+      for (const p of prefixes) responsivePatterns.get(bp).push(new RegExp(`\\.${bp}\\\\:${p}(?:-|(?![a-z-]))`));
+    }
+  }
+  const keepResponsiveSelector = (sel) => {
+    const at = [...sel.matchAll(/\.(xs|sm|md|lg|xl)\\:rt-r-/g)].map((m) => m[1]);
+    return at.length === 0 || at.some((bp) => responsivePatterns.get(bp).some((r) => r.test(sel)));
+  };
+
   const prune = (file, keep) => {
     const root = postcss.parse(fs.readFileSync(path.join(THEMES, file), "utf8"));
     root.walkRules((rule) => {
       if (rule.parent?.type === "atrule" && /keyframes/.test(rule.parent.name)) return;
-      const kept = rule.selectors.filter(keep);
+      const kept = rule.selectors.filter((sel) => keep(sel) && keepResponsiveSelector(sel));
       if (kept.length === 0) rule.remove();
       else if (kept.length !== rule.selectors.length) rule.selectors = kept;
     });

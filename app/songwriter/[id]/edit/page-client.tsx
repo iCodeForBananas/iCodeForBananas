@@ -28,6 +28,7 @@ import { serializeSheet } from "../../serialize";
 import { snapshotRevision } from "../../revisions";
 import {
   cacheSheet,
+  forgetSheet,
   getCachedSheet,
   getCachedSheetList,
   getPendingEdit,
@@ -36,6 +37,7 @@ import {
   type PendingEdit,
 } from "../../offlineCache";
 import { goTo } from "../../offlineNav";
+import { forgetWrite, trackWrite, writeSettled } from "../../pendingWrites";
 import { clearAllMarkers, parseTimeMarker } from "../../timing";
 import {
   type DrumSettings,
@@ -361,6 +363,17 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
       setLoading(false);
     }
 
+    // A song made a moment ago opens here from the device's copy while its
+    // row is still being inserted: wait for that before asking the server
+    // for it. If the insert failed there is no song to edit.
+    if (!(await writeSettled(id))) {
+      forgetWrite(id);
+      await forgetSheet(id).catch(() => {});
+      alert("Couldn't create that song. Check your connection and try again.");
+      goTo(router, "/songwriter");
+      return;
+    }
+
     try {
       const { data, error } = await getSb().from("lead_sheets").select("*").eq("id", id).single();
       if (error) throw error;
@@ -447,35 +460,53 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
     }
   }
 
+  /** The columns a save writes, from the text. */
+  function rowFields(text: string, cp: number | null) {
+    const parsed = parseText(text);
+    return {
+      title: parsed.title ?? "",
+      key: parsed.key ?? "",
+      tempo: parsed.tempo ?? null,
+      capo: cp,
+      general_notes: parsed.general_notes ?? "",
+      // Merge so keys this editor doesn't know about survive a save. The
+      // drum line doesn't carry swing or per-track levels, so those come
+      // from what was stored rather than being reset by the text.
+      metadata: {
+        ...sheetMetadata.current,
+        ...parsed.metadata,
+        drums: {
+          ...parsed.metadata?.drums,
+          swing: sheetMetadata.current.drums?.swing ?? 0,
+          levels: sheetMetadata.current.drums?.levels ?? {},
+        },
+      },
+      sections: parsed.sections ?? [],
+    };
+  }
+
+  /**
+   * Put what is being saved into the device's copy of the song, so the page
+   * opened next (the preview, the library) draws it without a round trip.
+   * `updatedAt` is the server's once the save has landed; before that the
+   * copy keeps the timestamp it had, which is what a queued edit is checked
+   * against when the editor opens again.
+   */
+  async function cacheFields(fields: ReturnType<typeof rowFields>, updatedAt?: string) {
+    try {
+      const cached = await getCachedSheet(id);
+      if (cached) await cacheSheet({ ...cached, ...fields, ...(updatedAt ? { updated_at: updatedAt } : {}) } as LeadSheet);
+    } catch {}
+  }
+
   async function writeSheet(manual: boolean, text: string, cp: number | null, retried = false) {
     if (!sheetId) return;
     setSaving(true);
     setSaveError(false);
-    const parsed = parseText(text);
     await queuePendingEdit(sheetId, text, cp, baseUpdatedAt.current);
     try {
       const nextUpdatedAt = new Date().toISOString();
-      const written = {
-        title: parsed.title ?? "",
-        key: parsed.key ?? "",
-        tempo: parsed.tempo ?? null,
-        capo: cp,
-        general_notes: parsed.general_notes ?? "",
-        // Merge so keys this editor doesn't know about survive a save. The
-        // drum line doesn't carry swing or per-track levels, so those come
-        // from what was stored rather than being reset by the text.
-        metadata: {
-          ...sheetMetadata.current,
-          ...parsed.metadata,
-          drums: {
-            ...parsed.metadata?.drums,
-            swing: sheetMetadata.current.drums?.swing ?? 0,
-            levels: sheetMetadata.current.drums?.levels ?? {},
-          },
-        },
-        sections: parsed.sections ?? [],
-        updated_at: nextUpdatedAt,
-      };
+      const written = { ...rowFields(text, cp), updated_at: nextUpdatedAt };
       let query = getSb().from("lead_sheets").update(written).eq("id", sheetId);
       // No known baseline (e.g. this session opened entirely from an old
       // cache and never reached the server) — nothing to compare against,
@@ -503,6 +534,7 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
       }
       // Typing that came in while this was on the wire is still unsaved.
       const caughtUp = latestText.current === text;
+      await cacheFields(written, data[0].updated_at);
       if (caughtUp) await clearPendingEdit(sheetId!);
       setDirty(!caughtUp);
       setSaveError(false);
@@ -688,20 +720,39 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
     window.open(`https://claude.ai/new?q=${encodeURIComponent(fullPrompt)}`, "_blank");
   }
 
-  async function handlePreview() {
-    if (dirty) await saveSheet();
-    goTo(router, `/songwriter/${id}/preview`);
+  /**
+   * Leave for another view of this song without waiting for the save. The
+   * text goes into the device's copy, which is what that page draws first,
+   * and the save carries on behind it; the page waits for it (pendingWrites)
+   * before it asks the server. Offline the save is awaited as before: it
+   * fails at once, and the full-page navigation would cut it short.
+   */
+  async function leaveFor(href: string, manual: boolean) {
+    if (dirty) {
+      const saved = (async () => {
+        await saveSheet(manual);
+        // A save that found one already out only queued itself behind it.
+        for (let i = 0; i < 200 && (saveInFlight.current || saveAgain.current); i++) {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+      })();
+      if (typeof navigator !== "undefined" && !navigator.onLine) await saved;
+      else {
+        void trackWrite(id, saved);
+        await cacheFields(rowFields(rawText, capo));
+      }
+    }
+    goTo(router, href);
   }
+
+  const handlePreview = () => leaveFor(`/songwriter/${id}/preview`, false);
 
   // The reference's Save: commit, then back to the song. Unlike the
   // reference there's no separate draft to commit from — autosave already
   // keeps this song's row current — so this really just forces one last
   // save (picking up anything still inside the 1.5s debounce) before
   // leaving, same as the "Preview" action always did.
-  async function handleSaveAndView() {
-    if (dirty) await saveSheet(true);
-    goTo(router, `/songwriter/${id}/preview`);
-  }
+  const handleSaveAndView = () => leaveFor(`/songwriter/${id}/preview`, true);
 
   // The reference's Cancel discards the whole draft. This architecture
   // autosaves continuously rather than editing a draft, so there's nothing
@@ -717,10 +768,7 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
 
   // Where the topbar's "Edit lines" segment lands — same door the old
   // sidebar toggle used, reached from this page instead of that one.
-  async function handleEditLines() {
-    if (dirty) await saveSheet();
-    goTo(router, `/songwriter/${id}/preview?mode=lines`);
-  }
+  const handleEditLines = () => leaveFor(`/songwriter/${id}/preview?mode=lines`, false);
 
   // "Discard" here only ever meant "stop looking at this song" — the edit
   // still queues locally first, so answering the confirm can't actually lose
