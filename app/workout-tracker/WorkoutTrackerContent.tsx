@@ -13,6 +13,7 @@ import { X } from "lucide-react";
 import Link from "next/link";
 import { PERCENTILE_LIFTS, latestWeights, percentileBand, populationPercentile } from "./percentile";
 import { liftCoverage } from "./coverage";
+import { loadCachedLogs, saveCachedLogs } from "./logCache";
 
 // Recharts is most of this page's JavaScript and the chart only shows once
 // there are logs, so it loads then.
@@ -55,7 +56,6 @@ const COLORS = [
 ];
 
 export default function WorkoutTrackerContent() {
-  const [logs, setLogs] = useState<LogEntry[]>([]);
   const { user, loading: authLoading } = useAuth();
   const dbRef = useRef<ReturnType<typeof createClient> | null>(null);
   const getDb = () => {
@@ -76,30 +76,47 @@ export default function WorkoutTrackerContent() {
   // Each account sees and changes only its own log: filtered here, and
   // enforced by the workout_logs RLS policies.
   const userId = user?.id ?? null;
+  // Stale-while-revalidate: last session's log paints at once (userId is
+  // null through hydration, so this only reads storage on the client), then
+  // the database's answer replaces it.
+  const cachedLogs = useMemo(() => (userId ? loadCachedLogs<LogEntry>(userId) : null), [userId]);
+  const [fetchedLogs, setLogs] = useState<LogEntry[] | null>(null);
+  const logs = useMemo(() => fetchedLogs ?? cachedLogs ?? [], [fetchedLogs, cachedLogs]);
+  // False until this account's log is known, from the cache or the database,
+  // so the empty state doesn't flash before either has answered.
+  const logsKnown = fetchedLogs !== null || cachedLogs !== null;
   const reload = useCallback(async () => {
     const sb = getDb();
     if (!sb || !userId) return;
-    const { data } = await sb.from("workout_logs").select("id, user_id, exercise, date, weight").eq("user_id", userId);
-    setLogs((data as LogEntry[]) ?? []);
+    const { data, error } = await sb.from("workout_logs").select("id, user_id, exercise, date, weight").eq("user_id", userId);
+    // A failed fetch (offline) keeps whatever the cache showed.
+    if (error || !data) return;
+    setLogs(data as LogEntry[]);
+    saveCachedLogs(userId, data as LogEntry[]);
   }, [userId]);
   useEffect(() => {
     reload();
   }, [reload]);
 
+  // Changes show at once; the reload that follows swaps the temporary row for
+  // the stored one, or puts back what a failed write took out.
   const submit = async () => {
     const sb = getDb();
-    if (!sb) return;
-    await sb.from("workout_logs").insert({ user_id: user!.id, exercise: selected, date, weight: +weightValue || 0 });
+    if (!sb || !user) return;
+    const entry = { user_id: user.id, exercise: selected, date, weight: +weightValue || 0 };
+    setLogs((prev) => [...(prev ?? cachedLogs ?? []), { ...entry, id: `pending-${Date.now()}` }]);
     setTypedWeight(null);
     setPage(0);
+    await sb.from("workout_logs").insert(entry);
     reload();
   };
 
   const remove = async (id: string) => {
     const sb = getDb();
     if (!sb || !user) return;
-    await sb.from("workout_logs").delete().eq("id", id).eq("user_id", user.id);
+    setLogs((prev) => (prev ?? cachedLogs ?? []).filter((l) => l.id !== id));
     setPage((p) => Math.max(0, p));
+    await sb.from("workout_logs").delete().eq("id", id).eq("user_id", user.id);
     reload();
   };
 
@@ -300,6 +317,7 @@ export default function WorkoutTrackerContent() {
 
   const allEntriesContent = (() => {
     if (logs.length === 0) {
+      if (!logsKnown) return <p className='text-sm text-ink-muted'>Loading…</p>;
       return (
         <p className='text-sm text-ink-muted'>
           {user ? "No entries yet. Log a workout above to get started." : "No entries yet."}
