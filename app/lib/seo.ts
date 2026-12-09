@@ -140,6 +140,15 @@ export const TOOL_PAGES: ToolPage[] = [
     category: "EducationalApplication",
   },
   {
+    path: "/space-spelling",
+    name: "Space Spelling",
+    title: "Space Spelling: Spelling Game for K-3",
+    description:
+      "A space-themed spelling game for kids in kindergarten through grade 3. It starts on two-letter words and climbs as each skill is mastered. No ads or accounts.",
+    keywords: ["spelling game", "kids spelling game", "kindergarten spelling", "first grade spelling", "second grade spelling", "third grade spelling", "phonics", "spaced repetition"],
+    category: "EducationalApplication",
+  },
+  {
     path: "/brainy-bloom",
     name: "Brainy Bloom",
     title: "Brainy Bloom: Reasoning Game for Kids",
