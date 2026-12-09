@@ -27,9 +27,9 @@ const CATEGORIES: Category[] = ["Music", "Guitar", "Trading", "Tools", "Educatio
  * The header shows one mode's tools at a time; the picker in the top-left
  * corner swaps the menu between them.
  */
-export type Mode = "Music" | "Trading" | "Workout";
+export type Mode = "Music" | "Trading" | "Workout" | "Education";
 
-const MODES: Mode[] = ["Music", "Trading", "Workout"];
+const MODES: Mode[] = ["Music", "Trading", "Workout", "Education"];
 const MODE_KEY = "header-mode";
 
 
@@ -58,6 +58,7 @@ export const LINKS: {
   { href: "/trading-leaderboard", mode: "Trading", text: "Leaderboard", category: "Tools", topLevel: true },
   { href: "/workout-tracker", mode: "Workout", text: "Workout", category: "Tools", topLevel: true },
   { href: "/timer", mode: "Workout", text: "Timer", category: "Tools", topLevel: true },
+  { href: "/space-math", mode: "Education", text: "Space Math", category: "Education", topLevel: true },
   // Experiments
 ];
 

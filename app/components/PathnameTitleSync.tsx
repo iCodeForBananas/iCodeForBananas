@@ -20,6 +20,7 @@ const TITLES: Record<string, string> = {
   "/inversion-picker":                     "Inversion Picker | iCodeForBananas",
   "/settings":                            "Settings | iCodeForBananas",
   "/songwriter":                          "Songwriter | iCodeForBananas",
+  "/space-math":                          "Space Math | iCodeForBananas",
   "/spelling-bee":                        "Spelling Bee | iCodeForBananas",
   "/timer":                               "Rest Timer | iCodeForBananas",
   "/trading-leaderboard":                 "Trading Leaderboard | iCodeForBananas",

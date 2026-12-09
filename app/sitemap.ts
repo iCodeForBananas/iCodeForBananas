@@ -29,6 +29,7 @@ const PATHS = [
   "/brainy-bloom",
   "/workout-tracker",
   "/timer",
+  "/space-math",
   "/algo-backtest",
   "/trading-leaderboard",
 ];

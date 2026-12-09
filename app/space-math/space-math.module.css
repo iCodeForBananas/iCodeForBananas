@@ -1,0 +1,62 @@
+/*
+ * Styles scoped to Space Math only (CSS Modules generate unique class names
+ * at build time, so nothing here can leak into other pages, and nothing
+ * from the shared design system can override the fun/high-contrast look
+ * this page wants instead of it).
+ */
+
+@keyframes shake {
+  10%,
+  90% {
+    transform: translate3d(-1px, 0, 0);
+  }
+  20%,
+  80% {
+    transform: translate3d(2px, 0, 0);
+  }
+  30%,
+  50%,
+  70% {
+    transform: translate3d(-5px, 0, 0);
+  }
+  40%,
+  60% {
+    transform: translate3d(5px, 0, 0);
+  }
+}
+
+.shake {
+  animation: shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/*
+ * Space Math is always dark: it's space. Its own palette is pinned here so
+ * the game keeps it under the site's light theme too.
+ */
+.root {
+  --ds-color-surface-sunken: oklch(0.1468 0.007 258.37);
+  --ds-color-surface-base: oklch(0.1768 0.007 258.37);
+  --ds-color-surface-raised: oklch(0.2341 0.0106 260.69);
+  --ds-color-text-primary: oklch(0.9303 0.0046 258.33);
+  --ds-color-text-muted: oklch(0.7088 0.0234 256.76);
+  --ds-color-text-on-primary: oklch(0.1768 0.007 258.37);
+  --ds-color-primary-solid: oklch(0.8652 0.1768 90.38);
+  --ds-color-primary-text: oklch(0.8652 0.1768 90.38);
+  --ds-color-accent-solid: oklch(0.8036 0.1107 201.78);
+  --ds-color-track-1: oklch(0.7685 0.1214 252.34);
+  --ds-color-track-2: oklch(0.8005 0.1275 305.86);
+  --ds-color-track-3: oklch(0.7598 0.1432 25.07);
+  --ds-color-track-4: oklch(0.8036 0.1107 201.78);
+  --ds-color-track-5: oklch(0.785 0.1392 150.92);
+  --ds-color-track-6: oklch(0.7904 0.1386 85.24);
+  --ds-color-danger: oklch(0.7598 0.1432 25.07);
+  --ds-color-success: oklch(0.785 0.1392 150.92);
+  --ds-color-border-subtle: oklch(1 0 0 / 0.08);
+  --ds-color-border-strong: oklch(1 0 0 / 0.16);
+  color-scheme: dark;
+  font-family: ui-rounded, -apple-system, system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}

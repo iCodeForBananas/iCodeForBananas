@@ -19,6 +19,7 @@ const COLORS: Record<string, string> = {
   Music: "var(--ds-color-primary-text)",
   Trading: "oklch(from var(--ds-color-primary-text) l calc(c * 0.85) 150)",
   Workout: "oklch(from var(--ds-color-primary-text) l calc(c * 0.85) 250)",
+  Education: "oklch(from var(--ds-color-primary-text) l calc(c * 0.85) 320)",
 };
 
 const WORDMARK = "font-display text-14 font-semibold uppercase tracking-[0.18em]";
