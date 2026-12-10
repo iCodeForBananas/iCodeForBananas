@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { growthHistory, loadProgress, MATH_CATALOG, PROGRESS_KEY, summarizeProgress, type Catalog } from "@/app/space-math/lib/progressStore";
 import { ProgressReport } from "@/app/space-math/ProgressScreen";
-import { SPELLING_CATALOG, SPELLING_PROGRESS_KEY } from "@/app/space-spelling/lib/spellingProgress";
+import { SPELLING_CATALOG, SPELLING_PROGRESS_KEY } from "@/app/letter-monster/lib/spellingProgress";
 import GrowthCharts from "./GrowthCharts";
 
 // Everything the Education games have recorded on this device, one section
@@ -12,7 +12,7 @@ import GrowthCharts from "./GrowthCharts";
 // load; the games are on other pages, so nothing changes underneath it.
 
 const GAMES: { title: string; href: string; storageKey: string; catalog: Catalog }[] = [
-  { title: "Space Spelling", href: "/space-spelling", storageKey: SPELLING_PROGRESS_KEY, catalog: SPELLING_CATALOG },
+  { title: "Letter Monster", href: "/letter-monster", storageKey: SPELLING_PROGRESS_KEY, catalog: SPELLING_CATALOG },
   { title: "Space Math", href: "/space-math", storageKey: PROGRESS_KEY, catalog: MATH_CATALOG },
 ];
 

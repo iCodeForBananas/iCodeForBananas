@@ -1,6 +1,6 @@
 "use client";
 
-// The parts of the game screen Space Math and Space Spelling share: the
+// The parts of the game screen Space Math and Letter Monster share: the
 // flying-through-space background, the star bank, the session bar, the
 // sounds and the right/wrong overlay.
 

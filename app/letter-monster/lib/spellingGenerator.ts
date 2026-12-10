@@ -1,4 +1,4 @@
-// One Space Spelling question: a word with a letter missing, and four letters
+// One Letter Monster question: a word with a letter missing, and four letters
 // to choose from. Pure, with the random source passed in, so tests can pin it.
 //
 // The blank is a span (`start`, `length`) rather than a single index so a

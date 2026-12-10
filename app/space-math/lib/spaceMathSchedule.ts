@@ -58,7 +58,7 @@ export interface TopicDef {
 }
 
 // All the scheduler needs of a skill is its key; the ladder is the order of
-// the list. Space Spelling passes its own list where Space Math's is the
+// the list. Letter Monster passes its own list where Space Math's is the
 // default.
 export interface Rung {
   key: string;

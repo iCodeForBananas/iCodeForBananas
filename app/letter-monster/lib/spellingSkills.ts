@@ -1,4 +1,4 @@
-// Every Space Spelling skill, easiest first. This order IS the
+// Every Letter Monster skill, easiest first. This order IS the
 // spaced-repetition ladder: the scheduler in ../../space-math/lib/
 // spaceMathSchedule.ts unlocks the next few rungs as earlier ones are
 // mastered, so a learner starts on two-letter words and climbs, a skill at a

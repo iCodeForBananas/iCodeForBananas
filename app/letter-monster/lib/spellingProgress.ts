@@ -2,6 +2,8 @@ import type { Catalog } from "@/app/space-math/lib/progressStore";
 import { GRADES, SPELLING_SKILLS } from "./spellingSkills";
 
 /** On-device answer history, read by the in-game Progress screen and /learning-progress. */
+// The keys keep the game's first name, Space Spelling, so saves from then
+// carry over.
 export const SPELLING_PROGRESS_KEY = "space-spelling-progress";
 
 /** The scheduler's records and the star count. */

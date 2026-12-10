@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Rocket, Trophy, ChevronRight, Sparkles, BarChart3, SpellCheck, Volume2 } from "lucide-react";
+import { ChevronRight, Sparkles, BarChart3, Volume2 } from "lucide-react";
+import Monster from "./Monster";
 import { Button } from "@/app/space-math/Button";
 import {
   AnswerFeedback,
@@ -32,7 +33,7 @@ import { SPELLING_SKILLS, type SpellingSkill } from "./lib/spellingSkills";
 import { type SpellingProblem, buildSpellingProblem } from "./lib/spellingGenerator";
 import { SPELLING_CATALOG, SPELLING_PROGRESS_KEY, SPELLING_SAVE_KEY } from "./lib/spellingProgress";
 
-// Space Spelling: Space Math's game with words. The same scheduler picks the
+// Letter Monster: Space Math's game with words. The same scheduler picks the
 // skill (spaced repetition over a ladder that runs from two-letter words to
 // grade 3, with in-round momentum deciding how far up the ladder a question
 // may reach), and the same on-device store records each answer for the
@@ -105,7 +106,7 @@ function WordTiles({ problem, revealed, correct }: { problem: SpellingProblem; r
   );
 }
 
-export default function SpaceSpellingApp() {
+export default function LetterMonsterApp() {
   const [records, setRecords] = useState<Record<string, TopicRecord>>(() =>
     normalizeRecords(readSave()?.topicRecords, SPELLING_SKILLS),
   );
@@ -226,10 +227,8 @@ export default function SpaceSpellingApp() {
       <main className='relative z-10 w-full pt-[26px] sm:pt-[34px] px-[26px] sm:px-[34px] pb-[90px] sm:pb-[106px] flex flex-col items-center flex-1 min-h-0 overflow-hidden'>
         <div className='w-full flex justify-between items-center mb-3 sm:mb-4 shrink-0'>
           <div className='flex items-center gap-3'>
-            <div className='p-2 bg-primary-solid rounded-md'>
-              <SpellCheck className='w-5 h-5 sm:w-6 sm:h-6 text-ink-on-primary' />
-            </div>
-            <h1 className='text-lg sm:text-xl font-bold tracking-tight'>Space Spelling</h1>
+            <Monster size={44} />
+            <h1 className='text-lg sm:text-xl font-bold tracking-tight'>Letter Monster</h1>
           </div>
           <div className='flex items-center gap-2'>
             <Button size='sm' variant='secondary' onClick={() => setShowProgress(true)} className='uppercase'>
@@ -252,15 +251,18 @@ export default function SpaceSpellingApp() {
             >
               <div className='relative'>
                 <motion.div animate={{ y: [0, -20, 0], rotate: [0, 5, 0] }} transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}>
-                  <Rocket className='w-24 h-24 sm:w-28 sm:h-28 md:w-36 md:h-36 text-primary-text drop-shadow-lg' />
+                  <Monster size={168} className='drop-shadow-lg' />
                 </motion.div>
                 <motion.div className='absolute -bottom-4 -right-4' animate={{ scale: [1, 1.2, 1] }} transition={{ repeat: Infinity, duration: 2 }}>
                   <Sparkles className='w-10 h-10 sm:w-12 sm:h-12 text-primary-text' />
                 </motion.div>
               </div>
-              <h2 className='text-3xl sm:text-4xl md:text-5xl font-black text-primary-text'>Ready to Spell?</h2>
+              <div>
+                <h2 className='text-3xl sm:text-4xl md:text-5xl font-black text-primary-text mb-2'>The Letter Monster is hungry!</h2>
+                <p className='text-lg sm:text-xl text-ink-muted'>Feed it the missing letter.</p>
+              </div>
               <Button variant='primary' size='xl' onClick={startRound}>
-                START MISSION <ChevronRight className='w-5 h-5' />
+                FEED ME <ChevronRight className='w-5 h-5' />
               </Button>
             </motion.div>
           )}
@@ -279,6 +281,13 @@ export default function SpaceSpellingApp() {
                 <div className='w-full h-full bg-surface-raised border border-line-subtle rounded-lg p-4 sm:p-6 relative overflow-hidden flex flex-col'>
                   <div className='text-center mb-3 sm:mb-5 shrink-0 flex flex-col items-center gap-3 sm:gap-4'>
                     <div className='flex items-center gap-3'>
+                      <motion.div
+                        key={`${problem.id}-${selectedAnswer ?? ""}`}
+                        animate={isCorrect ? { scale: [1, 1.25, 1], rotate: [0, -8, 8, 0] } : isCorrect === false ? { x: [0, -6, 6, -4, 0] } : {}}
+                        transition={{ duration: 0.6 }}
+                      >
+                        <Monster size={56} mood={isCorrect === null ? "waiting" : isCorrect ? "yum" : "oops"} />
+                      </motion.div>
                       <h2 className='font-black tracking-tight text-xl sm:text-2xl md:text-3xl text-ink-primary'>
                         Which letter is missing?
                       </h2>
@@ -329,7 +338,7 @@ export default function SpaceSpellingApp() {
             >
               <div className='relative'>
                 <motion.div animate={{ scale: [1, 1.2, 1], rotate: [0, 10, -10, 0] }} transition={{ duration: 2, repeat: Infinity }}>
-                  <Trophy className='w-36 h-36 sm:w-44 sm:h-44 md:w-56 md:h-56 text-primary-text drop-shadow-lg' />
+                  <Monster size={200} mood='yum' className='drop-shadow-lg' />
                 </motion.div>
                 {CONFETTI.map((p, i) => (
                   <motion.div
@@ -342,9 +351,9 @@ export default function SpaceSpellingApp() {
                 ))}
               </div>
               <div>
-                <h2 className='text-4xl sm:text-5xl md:text-6xl font-black mb-3 sm:mb-4 text-primary-text animate-pulse'>SESSION COMPLETE!</h2>
+                <h2 className='text-4xl sm:text-5xl md:text-6xl font-black mb-3 sm:mb-4 text-primary-text animate-pulse'>YUM! SO FULL!</h2>
                 <p className='text-2xl sm:text-3xl text-ink-muted'>
-                  You spelled <span className='text-ink-primary font-bold'>{SESSION_GOAL}</span> words correctly!
+                  You fed the monster <span className='text-ink-primary font-bold'>{SESSION_GOAL}</span> letters!
                 </p>
               </div>
               <div className='flex flex-col gap-4 items-center'>
