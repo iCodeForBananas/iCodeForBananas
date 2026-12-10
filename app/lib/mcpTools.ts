@@ -7,6 +7,26 @@
 /** Where MCP clients connect. */
 export const MCP_PATH = "/api/mcp";
 
+/**
+ * How the server names itself: in `initialize`, in its server card
+ * (/api/mcp/server-card) and in server.json for the MCP Registry. `name` is
+ * the registry name, so it has to match server.json exactly; the description
+ * is capped at 100 characters by both schemas.
+ */
+export const MCP_SERVER = {
+  name: "io.github.iCodeForBananas/icodeforbananas",
+  title: "iCodeForBananas",
+  version: "1.1.0",
+  description: "Read public songs with chords and lyrics, workout logs and live paper-trading strategy stats.",
+  protocolVersion: "2025-03-26",
+  /** Sent to the model on connect: what is here and which tool to reach for. */
+  instructions:
+    "Read-only data from icodeforbananas.com, no login. get_songs lists the public songs (lead sheets); " +
+    "get_song returns one song's chords and lyrics as ChordPro. get_workouts returns the owner's strength " +
+    "training log. get_trading_stats returns statistics for the owner's live paper-trading strategies. " +
+    "A song's web page is https://www.icodeforbananas.com/songwriter/share/<id>.",
+} as const;
+
 export const WORKOUT_DEFAULT_LIMIT = 50;
 export const WORKOUT_MAX_LIMIT = 500;
 

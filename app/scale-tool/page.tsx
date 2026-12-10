@@ -1,10 +1,14 @@
-import type { Metadata } from "next";
+import ToolJsonLd from "@/app/components/ToolJsonLd";
+import { toolMetadata } from "@/app/lib/seo";
 import Tool from "./page-client";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/scale-tool" },
-  title: "Scales",
-  description: "Any scale across the whole fretboard, with CAGED positions.",
-};
+export const metadata = toolMetadata("/scale-tool");
 
-export default Tool;
+export default function Page() {
+  return (
+    <>
+      <ToolJsonLd path='/scale-tool' />
+      <Tool />
+    </>
+  );
+}

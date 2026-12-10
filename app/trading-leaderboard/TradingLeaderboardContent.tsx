@@ -19,7 +19,9 @@ import { CLAUDE_NEW_CHAT, claudePrefillUrl } from "@/app/lib/claudeLink";
 import { DivergenceChip, SampleChip, fmt, fmtSignedPct, goLiveFor, sampleText, type GoLive, type LedgerRow } from "./goLive";
 import { DeploymentMenu } from "./DeploymentMenu";
 import { DEFAULT_SORT, nextSort, sortCurves, type Sort, type SortKey } from "./leaderboardSort";
-import { loadEquityCurves, loadSnapshotPnl, loadTradeLedgers } from "@/app/lib/tradingHistorySource";
+import { loadDeploymentConfigs, loadEquityCurves, loadSnapshotPnl, loadTradeLedgers } from "@/app/lib/tradingHistorySource";
+import { useAuth } from "@/app/hooks/useAuth";
+import PageLoading from "@/app/components/PageLoading";
 import { colorAt, dashAt, money } from "./series";
 
 // Recharts is most of this page's JavaScript; it loads while the curves are fetched.
@@ -626,8 +628,37 @@ function AnalyzeInClaude({ buildPrompt, disabled }: { buildPrompt: () => { promp
   );
 }
 
-export default function TradingLeaderboardContent({ deploymentConfigs = [], signedIn }: { deploymentConfigs?: DeploymentConfig[]; signedIn: boolean }) {
-  // The server's list, with this visit's own
+/** The last configs this visit read, so coming back to the page draws them at once. */
+let rememberedConfigs: { userId: string; configs: DeploymentConfig[] } | null = null;
+
+/**
+ * Who is signed in and their deployments' settings, read in the browser so the
+ * page itself is static. The leaderboard draws as soon as the user is known;
+ * the settings fill in the Schedule, Sizing and Limits lines when they land.
+ */
+export default function TradingLeaderboardContent() {
+  const { user, loading } = useAuth();
+  const userId = user?.id ?? null;
+  const [loaded, setLoaded] = useState(rememberedConfigs);
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    void loadDeploymentConfigs().then((configs) => {
+      if (cancelled) return;
+      rememberedConfigs = { userId, configs };
+      setLoaded(rememberedConfigs);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+  const configs = useMemo(() => (loaded && loaded.userId === userId ? loaded.configs : []), [loaded, userId]);
+  if (loading) return <PageLoading />;
+  return <Leaderboard signedIn={!!user} deploymentConfigs={configs} />;
+}
+
+function Leaderboard({ deploymentConfigs = [], signedIn }: { deploymentConfigs?: DeploymentConfig[]; signedIn: boolean }) {
+  // The loaded list, with this visit's own
   // disables, enables and deletes applied on top so they show at once.
   const [overrides, setOverrides] = useState<Map<string, DeploymentConfig | null>>(new Map());
   const configs = useMemo(() => {

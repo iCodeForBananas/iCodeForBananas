@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo, useRef, use } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/backend/client";
 import { useAuth } from "@/app/hooks/useAuth";
-import { Save, Replace, X, Sparkles, Timer, TimerOff, Clock, HelpCircle, ChevronDown } from "lucide-react";
+import { Save, Replace, X, Timer, TimerOff, History, HelpCircle, ChevronDown } from "lucide-react";
 import { DropdownMenu, Select, Text, TextField } from "@radix-ui/themes";
 import { Button } from "@/app/components/ui/button";
 import TopBar from "../../TopBar";
@@ -28,6 +28,7 @@ import { serializeSheet } from "../../serialize";
 import { snapshotRevision } from "../../revisions";
 import {
   cacheSheet,
+  forgetSheet,
   getCachedSheet,
   getCachedSheetList,
   getPendingEdit,
@@ -36,6 +37,7 @@ import {
   type PendingEdit,
 } from "../../offlineCache";
 import { goTo } from "../../offlineNav";
+import { forgetWrite, trackWrite, writeSettled } from "../../pendingWrites";
 import { clearAllMarkers, parseTimeMarker } from "../../timing";
 import {
   type DrumSettings,
@@ -47,7 +49,7 @@ import {
 import TapTiming from "../../TapTiming";
 import SyntaxHelp from "../../SyntaxHelp";
 import FreeformColumns from "../../FreeformColumns";
-import LyricSearch from "../../LyricSearch";
+import DuplicateLyrics from "../../DuplicateLyrics";
 import type { SearchableSong } from "../../lyricSearch";
 import { useSongbookPortal } from "../../portal";
 import { track } from "@/app/lib/analytics";
@@ -159,41 +161,6 @@ function parseText(text: string): Partial<LeadSheet> {
 
   return { title, key, tempo, general_notes, metadata, sections };
 }
-
-// ─── AI feedback ──────────────────────────────────────────────────────────────
-
-const FEEDBACK_OPTIONS: { label: string; prompt: string }[] = [
-  {
-    label: "Rhyme check",
-    prompt:
-      "Review this song's rhyme scheme. Do the rhymes land naturally, or do any feel forced? Suggest specific improvements where the rhyming could be stronger.",
-  },
-  {
-    label: "Lyric flow",
-    prompt:
-      "Analyze the lyric flow and rhythm of this song. Are there any lines that feel choppy, awkward, or hard to sing? Suggest smoother alternatives where needed.",
-  },
-  {
-    label: "Chord progression",
-    prompt:
-      "Review the chord progression in this song. Is it well-suited to the genre and emotional feel? Suggest any alternate progressions that might work better or add more interest.",
-  },
-  {
-    label: "Hook strength",
-    prompt:
-      "Evaluate the hook and chorus of this song. Is it memorable and earworm-worthy? What makes it stick (or not), and how could it be improved?",
-  },
-  {
-    label: "Overall songwriting",
-    prompt:
-      "Give me comprehensive feedback on this song as a complete piece — lyrics, chord progression, structure, hook, and overall feel. I'm going for something catchy and memorable.",
-  },
-  {
-    label: "Line rewrite suggestions",
-    prompt:
-      "Go through this song line by line and suggest at least 2–3 alternative versions for any lines that could be punchier, more vivid, or more singable.",
-  },
-];
 
 const PLACEHOLDER = `Song Title
 Key: G  Tempo: 120
@@ -361,6 +328,17 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
       setLoading(false);
     }
 
+    // A song made a moment ago opens here from the device's copy while its
+    // row is still being inserted: wait for that before asking the server
+    // for it. If the insert failed there is no song to edit.
+    if (!(await writeSettled(id))) {
+      forgetWrite(id);
+      await forgetSheet(id).catch(() => {});
+      alert("Couldn't create that song. Check your connection and try again.");
+      goTo(router, "/songwriter");
+      return;
+    }
+
     try {
       const { data, error } = await getSb().from("lead_sheets").select("*").eq("id", id).single();
       if (error) throw error;
@@ -447,35 +425,53 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
     }
   }
 
+  /** The columns a save writes, from the text. */
+  function rowFields(text: string, cp: number | null) {
+    const parsed = parseText(text);
+    return {
+      title: parsed.title ?? "",
+      key: parsed.key ?? "",
+      tempo: parsed.tempo ?? null,
+      capo: cp,
+      general_notes: parsed.general_notes ?? "",
+      // Merge so keys this editor doesn't know about survive a save. The
+      // drum line doesn't carry swing or per-track levels, so those come
+      // from what was stored rather than being reset by the text.
+      metadata: {
+        ...sheetMetadata.current,
+        ...parsed.metadata,
+        drums: {
+          ...parsed.metadata?.drums,
+          swing: sheetMetadata.current.drums?.swing ?? 0,
+          levels: sheetMetadata.current.drums?.levels ?? {},
+        },
+      },
+      sections: parsed.sections ?? [],
+    };
+  }
+
+  /**
+   * Put what is being saved into the device's copy of the song, so the page
+   * opened next (the preview, the library) draws it without a round trip.
+   * `updatedAt` is the server's once the save has landed; before that the
+   * copy keeps the timestamp it had, which is what a queued edit is checked
+   * against when the editor opens again.
+   */
+  async function cacheFields(fields: ReturnType<typeof rowFields>, updatedAt?: string) {
+    try {
+      const cached = await getCachedSheet(id);
+      if (cached) await cacheSheet({ ...cached, ...fields, ...(updatedAt ? { updated_at: updatedAt } : {}) } as LeadSheet);
+    } catch {}
+  }
+
   async function writeSheet(manual: boolean, text: string, cp: number | null, retried = false) {
     if (!sheetId) return;
     setSaving(true);
     setSaveError(false);
-    const parsed = parseText(text);
     await queuePendingEdit(sheetId, text, cp, baseUpdatedAt.current);
     try {
       const nextUpdatedAt = new Date().toISOString();
-      const written = {
-        title: parsed.title ?? "",
-        key: parsed.key ?? "",
-        tempo: parsed.tempo ?? null,
-        capo: cp,
-        general_notes: parsed.general_notes ?? "",
-        // Merge so keys this editor doesn't know about survive a save. The
-        // drum line doesn't carry swing or per-track levels, so those come
-        // from what was stored rather than being reset by the text.
-        metadata: {
-          ...sheetMetadata.current,
-          ...parsed.metadata,
-          drums: {
-            ...parsed.metadata?.drums,
-            swing: sheetMetadata.current.drums?.swing ?? 0,
-            levels: sheetMetadata.current.drums?.levels ?? {},
-          },
-        },
-        sections: parsed.sections ?? [],
-        updated_at: nextUpdatedAt,
-      };
+      const written = { ...rowFields(text, cp), updated_at: nextUpdatedAt };
       let query = getSb().from("lead_sheets").update(written).eq("id", sheetId);
       // No known baseline (e.g. this session opened entirely from an old
       // cache and never reached the server) — nothing to compare against,
@@ -503,6 +499,7 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
       }
       // Typing that came in while this was on the wire is still unsaved.
       const caughtUp = latestText.current === text;
+      await cacheFields(written, data[0].updated_at);
       if (caughtUp) await clearPendingEdit(sheetId!);
       setDirty(!caughtUp);
       setSaveError(false);
@@ -673,35 +670,39 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
     replaceInputRef.current?.focus();
   }
 
-  function handleAiFeedback(label: string) {
-    const option = FEEDBACK_OPTIONS.find((o) => o.label === label);
-    if (!option) return;
-
-    const parsed = parseText(rawText);
-    const title = parsed.title || "Untitled";
-    const key = parsed.key || "Unknown";
-    const content = (parsed.sections ?? [])
-      .map((s) => `[${s.label}]\n${s.content}`.trim())
-      .join("\n\n");
-
-    const fullPrompt = `${option.prompt}\n\n---\nSong: ${title}\nKey: ${key}\n\n${content}`;
-    window.open(`https://claude.ai/new?q=${encodeURIComponent(fullPrompt)}`, "_blank");
+  /**
+   * Leave for another view of this song without waiting for the save. The
+   * text goes into the device's copy, which is what that page draws first,
+   * and the save carries on behind it; the page waits for it (pendingWrites)
+   * before it asks the server. Offline the save is awaited as before: it
+   * fails at once, and the full-page navigation would cut it short.
+   */
+  async function leaveFor(href: string, manual: boolean) {
+    if (dirty) {
+      const saved = (async () => {
+        await saveSheet(manual);
+        // A save that found one already out only queued itself behind it.
+        for (let i = 0; i < 200 && (saveInFlight.current || saveAgain.current); i++) {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+      })();
+      if (typeof navigator !== "undefined" && !navigator.onLine) await saved;
+      else {
+        void trackWrite(id, saved);
+        await cacheFields(rowFields(rawText, capo));
+      }
+    }
+    goTo(router, href);
   }
 
-  async function handlePreview() {
-    if (dirty) await saveSheet();
-    goTo(router, `/songwriter/${id}/preview`);
-  }
+  const handlePreview = () => leaveFor(`/songwriter/${id}/preview`, false);
 
   // The reference's Save: commit, then back to the song. Unlike the
   // reference there's no separate draft to commit from — autosave already
   // keeps this song's row current — so this really just forces one last
   // save (picking up anything still inside the 1.5s debounce) before
   // leaving, same as the "Preview" action always did.
-  async function handleSaveAndView() {
-    if (dirty) await saveSheet(true);
-    goTo(router, `/songwriter/${id}/preview`);
-  }
+  const handleSaveAndView = () => leaveFor(`/songwriter/${id}/preview`, true);
 
   // The reference's Cancel discards the whole draft. This architecture
   // autosaves continuously rather than editing a draft, so there's nothing
@@ -717,10 +718,7 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
 
   // Where the topbar's "Edit lines" segment lands — same door the old
   // sidebar toggle used, reached from this page instead of that one.
-  async function handleEditLines() {
-    if (dirty) await saveSheet();
-    goTo(router, `/songwriter/${id}/preview?mode=lines`);
-  }
+  const handleEditLines = () => leaveFor(`/songwriter/${id}/preview?mode=lines`, false);
 
   // "Discard" here only ever meant "stop looking at this song" — the edit
   // still queues locally first, so answering the confirm can't actually lose
@@ -809,9 +807,7 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
                 </label>
               </div>
 
-              <div className="basis-full sm:basis-auto">
-                <LyricSearch excludeId={sheetId ?? undefined} loadSongs={loadOtherSongs} />
-              </div>
+              <DuplicateLyrics text={rawText} excludeId={sheetId ?? undefined} loadSongs={loadOtherSongs} />
 
               {offline && <OfflineBadge />}
               {/* One line, whichever of these is true — saving, a clean save,
@@ -837,6 +833,11 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
                 </Text>
               ) : null}
 
+              <Button variant='secondary' size='lg' onClick={() => setHistoryOpen(true)} data-testid='revisions'>
+                <History className="w-4 h-4" />
+                Revisions
+              </Button>
+
               <DropdownMenu.Root>
                 <DropdownMenu.Trigger>
                   <Button variant='secondary' size='lg'>
@@ -857,21 +858,6 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
                   <DropdownMenu.Item disabled={!hasTiming} onSelect={handleClearTimings}>
                     <TimerOff className="w-4 h-4" /> Clear Times
                   </DropdownMenu.Item>
-                  <DropdownMenu.Item onSelect={() => setHistoryOpen(true)}>
-                    <Clock className="w-4 h-4" /> History
-                  </DropdownMenu.Item>
-                  <DropdownMenu.Sub>
-                    <DropdownMenu.SubTrigger>
-                      <Sparkles className="w-4 h-4" /> Get Feedback
-                    </DropdownMenu.SubTrigger>
-                    <DropdownMenu.SubContent>
-                      {FEEDBACK_OPTIONS.map((o) => (
-                        <DropdownMenu.Item key={o.label} onSelect={() => handleAiFeedback(o.label)}>
-                          {o.label}
-                        </DropdownMenu.Item>
-                      ))}
-                    </DropdownMenu.SubContent>
-                  </DropdownMenu.Sub>
                 </DropdownMenu.Content>
               </DropdownMenu.Root>
 

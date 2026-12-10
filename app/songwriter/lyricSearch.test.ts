@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lyricOf, searchLyrics, type SearchableSong } from "./lyricSearch";
+import { duplicateLyrics, lyricOf, searchLyrics, type SearchableSong } from "./lyricSearch";
 
 const songs: SearchableSong[] = [
   {
@@ -55,5 +55,23 @@ describe("searchLyrics", () => {
     const [res] = searchLyrics([many], "love", { perSong: 2 });
     expect(res.matches).toHaveLength(2);
     expect(res.total).toBe(4);
+  });
+});
+
+describe("duplicateLyrics", () => {
+  const text = "[Verse]\nG   D   Em\n[G]Take me [D]home tonight!\nA brand new line\nOh oh\n\n[Chorus]\ntake me home tonight\nSitting on the county line";
+
+  it("finds whole lines other songs already have, ignoring chords, case and punctuation", () => {
+    const found = duplicateLyrics(text, songs, { excludeId: "c" });
+    expect(found.map((d) => d.line)).toEqual(["Take me home tonight!", "Sitting on the county line"]);
+    expect(found[0].songs).toEqual([{ id: "a", title: "Wildfire Road", section: "Chorus" }]);
+    expect(found[1].songs.map((s) => s.id)).toEqual(["b"]);
+  });
+
+  it("leaves out the song itself, short lines and lines that only share a phrase", () => {
+    expect(duplicateLyrics("take me home", songs, { excludeId: "c" })).toEqual([]);
+    expect(duplicateLyrics("take me home", songs).map((d) => d.songs[0].id)).toEqual(["c"]);
+    expect(duplicateLyrics("on the county line", songs)).toEqual([]);
+    expect(duplicateLyrics("", songs)).toEqual([]);
   });
 });

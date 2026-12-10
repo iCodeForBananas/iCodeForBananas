@@ -130,10 +130,10 @@ export default function LeadSheetList() {
     // A private song's share link opens for nobody, so sharing it is what
     // makes it unlisted — the visibility picker is there for dialing it back,
     // not for remembering to open it up first.
-    if ((sheet.visibility ?? "private") === "private") {
-      await setVisibility(sheet, "unlisted");
-    }
+    // The copy comes first, while the tap still counts as the reason for it;
+    // the visibility change shows at once and saves behind it.
     await navigator.clipboard.writeText(`${window.location.origin}/songwriter/share/${sheet.id}`);
+    if ((sheet.visibility ?? "private") === "private") void setVisibility(sheet, "unlisted");
     track("share", { method: "link", content_type: "song", item_id: sheet.id });
     setSharedId(sheet.id);
     setTimeout(() => setSharedId(null), 2000);

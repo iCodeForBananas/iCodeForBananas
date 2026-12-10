@@ -1,4 +1,4 @@
-import { asSectionHeader } from "./songText";
+import { asSectionHeader, isChordName } from "./songText";
 
 /** The parts of a song the lyric search reads. */
 export interface SearchableSong {
@@ -68,4 +68,71 @@ export function searchLyrics(
     if (total > 0) results.push({ id: song.id, title: song.title || "Untitled", matches, total });
   }
   return results.sort((a, b) => b.total - a.total || a.title.localeCompare(b.title));
+}
+
+/** Where else a line turns up. */
+export interface DuplicateSource {
+  id: string;
+  title: string;
+  section: string;
+}
+
+export interface DuplicateLine {
+  /** The line as it reads in the song being written. */
+  line: string;
+  /** The other songs that have it, each once. */
+  songs: DuplicateSource[];
+}
+
+/** A line reduced to its words, so punctuation and case don't hide a repeat. */
+const wordsOf = (line: string) =>
+  fold(lyricOf(line))
+    .replace(/[^\p{L}\p{N}' ]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/** A line that is only chord names ("G  D  Em") has no lyric to repeat. */
+const isChordLine = (line: string) => {
+  const tokens = line.trim().split(/\s+/).filter(Boolean);
+  return tokens.length > 0 && tokens.every(isChordName);
+};
+
+/**
+ * Every lyric line of `text` that another song already has, word for word,
+ * in the order they come in the song. Chords, case and punctuation are
+ * ignored. Lines shorter than `minWords` are skipped: "oh, oh" and "yeah"
+ * repeat everywhere and mean nothing.
+ */
+export function duplicateLyrics(
+  text: string,
+  songs: SearchableSong[],
+  { excludeId, minWords = 3 }: { excludeId?: string; minWords?: number } = {}
+): DuplicateLine[] {
+  const elsewhere = new Map<string, DuplicateSource[]>();
+  for (const song of songs) {
+    if (song.id === excludeId) continue;
+    for (const section of song.sections ?? []) {
+      for (const raw of (section.content ?? "").split("\n")) {
+        if (asSectionHeader(raw.trim()) !== null) continue;
+        const key = wordsOf(raw);
+        if (!key) continue;
+        const found = elsewhere.get(key) ?? [];
+        if (!found.some((s) => s.id === song.id)) {
+          found.push({ id: song.id, title: song.title || "Untitled", section: section.label ?? "" });
+        }
+        elsewhere.set(key, found);
+      }
+    }
+  }
+  const out: DuplicateLine[] = [];
+  const seen = new Set<string>();
+  for (const raw of text.split("\n")) {
+    if (asSectionHeader(raw.trim()) !== null || isChordLine(raw)) continue;
+    const key = wordsOf(raw);
+    if (seen.has(key) || key.split(" ").length < minWords) continue;
+    seen.add(key);
+    const found = elsewhere.get(key);
+    if (found) out.push({ line: lyricOf(raw), songs: found });
+  }
+  return out;
 }

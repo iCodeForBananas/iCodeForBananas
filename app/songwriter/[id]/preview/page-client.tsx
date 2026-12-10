@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { createClient } from "@/utils/backend/client";
 import { useAuth } from "@/app/hooks/useAuth";
-import { Minimize2, Pencil, Plus, Tag, Trash2 } from "lucide-react";
+import { History, Minimize2, Pencil, Plus, Tag, Trash2 } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import {
   type LeadSheet,
@@ -18,8 +18,10 @@ import {
   printSong,
   useSongDocumentTitle,
 } from "../../shared";
-import { cacheSheet, forgetSheet, getCachedSheet, getCachedSheetList } from "../../offlineCache";
+import { cacheSheet, forgetSheet, getCachedSheet, getCachedSheetList, queuePendingEdit } from "../../offlineCache";
 import { goTo } from "../../offlineNav";
+import { forgetWrite, trackWrite, writeSettled } from "../../pendingWrites";
+import { forgetInLibrary } from "../../useLibrary";
 import { useCommands } from "@/app/components/ui/command-palette";
 import { SongTakes } from "../../SongTakes";
 import { PrintChords } from "../../PrintChords";
@@ -56,6 +58,7 @@ import { KitPlayer } from "../../KitPlayer";
 import styles from "../../songwriter.module.css";
 import TopBar from "../../TopBar";
 import ShareMenu from "../../ShareMenu";
+import FeedbackMenu from "../../FeedbackMenu";
 import { CommentsReview } from "../../LineComments";
 import { useSongComments } from "../../useSongComments";
 import { useAutoFit } from "../../useAutoFit";
@@ -76,6 +79,8 @@ import {
 
 // Loaded when first opened rather than with the song: the drums panel carries
 // the whole kit editor and WAV export, and most visits just read the song.
+/** The revisions dialog and its diff, loaded when it is first opened. */
+const RevisionHistory = dynamic(() => import("../../RevisionHistory").then((m) => m.RevisionHistory), { ssr: false });
 const PreviewSidebar = dynamic(() => import("../../PreviewSidebar"), { ssr: false });
 const PerformanceView = dynamic(() => import("../../PerformanceView").then((m) => m.PerformanceView), {
   ssr: false,
@@ -1219,13 +1224,30 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
     // A private song's share link opens for nobody, so sharing it is what
     // makes it unlisted.
     if (!isPrivate) return;
+    // Shown at once, and put back if it does not save.
+    setSheet((prev) => (prev ? { ...prev, visibility: "unlisted" } : prev));
     try {
-      await createClient()!.from("lead_sheets").update({ visibility: "unlisted" }).eq("id", id);
-      setSheet((prev) => (prev ? { ...prev, visibility: "unlisted" } : prev));
+      const { error } = await createClient()!.from("lead_sheets").update({ visibility: "unlisted" }).eq("id", id);
+      if (error) throw error;
     } catch {
       // Offline or not the owner — the link is copied anyway; the picker on
       // the library page is where visibility ultimately gets fixed up.
+      setSheet((prev) => (prev ? { ...prev, visibility: "private" } : prev));
     }
+  };
+
+  /**
+   * Revisions, from the song's own bar. Restoring one is an edit of the whole
+   * text, which is the editor's to save: it is queued the way the editor
+   * queues its own unsaved text, on top of the copy this device holds, and
+   * the editor opens with it and saves it like anything typed there.
+   */
+  const [revisionsOpen, setRevisionsOpen] = useState(false);
+  const restoreRevision = async (text: string) => {
+    if (!sheet) return;
+    const base = (await getCachedSheet(id).catch(() => null))?.updated_at ?? sheet.updated_at;
+    await queuePendingEdit(id, text, sheet.capo ?? null, base);
+    goTo(router, `/songwriter/${id}/edit`);
   };
 
   const [deleting, setDeleting] = useState(false);
@@ -1237,17 +1259,32 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
   const handleDelete = async () => {
     if (!sheet || deleting) return;
     if (!confirm(`Delete "${sheet.title || "Untitled"}"? This can't be undone.`)) return;
+    // Offline there is nothing to send, and the library's full-page load
+    // would only bring the song back.
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      alert("Couldn't delete this song. Check your connection and try again.");
+      return;
+    }
     setDeleting(true);
-    try {
+    // Back to the library at once, with the song already out of it; the
+    // library waits for the delete (pendingWrites) before it reads the list.
+    const kept = sheet;
+    const deleted = (async () => {
       const { data, error } = await createClient()!.from("lead_sheets").delete().eq("id", id).select("id");
       if (error || !data?.length) throw error ?? new Error("not deleted");
-      await forgetSheet(id).catch(() => {});
-      track("delete_song", { item_id: id });
-      goTo(router, "/songwriter");
-    } catch {
-      setDeleting(false);
-      alert("Couldn't delete this song. Check your connection and try again.");
-    }
+    })();
+    forgetInLibrary(id);
+    await forgetSheet(id).catch(() => {});
+    void trackWrite(id, deleted).then(async (ok) => {
+      if (ok) {
+        track("delete_song", { item_id: id });
+        return;
+      }
+      forgetWrite(id);
+      await cacheSheet(kept).catch(() => {});
+      alert(`Couldn't delete "${kept.title || "Untitled"}". Check your connection and try again.`);
+    });
+    goTo(router, "/songwriter");
   };
 
   const updateFontScale = (next: number) => {
@@ -1367,6 +1404,17 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
     if (cached) {
       show(cached);
       setLoading(false);
+    }
+    // A save from the editor, or the insert of a song made a moment ago, may
+    // still be on the wire; the copy above already has it. Wait for it
+    // before asking the server, which would otherwise answer with the row
+    // from just before. A failed insert means there is no song.
+    if (!(await writeSettled(id))) {
+      forgetWrite(id);
+      await forgetSheet(id).catch(() => {});
+      alert("Couldn't create that song. Check your connection and try again.");
+      goTo(router, "/songwriter");
+      return;
     }
     try {
       const { data, error } = await createClient()!.from("lead_sheets").select("*").eq("id", id).single();
@@ -1491,6 +1539,21 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
             user={user}
             ownerId={(sheet as LeadSheet & { user_id?: string }).user_id ?? user?.id ?? null}
           />
+          {isOwner && (
+            <Button
+              variant='secondary'
+              size='lg'
+              onClick={() => setRevisionsOpen(true)}
+              disabled={offline}
+              aria-label='Revisions'
+              title={offline ? "Reconnect to see this song's revisions" : "Revisions"}
+              data-testid='revisions'
+            >
+              <History className='w-5 h-5' />
+              <span className={styles.hideSm}>Revisions</span>
+            </Button>
+          )}
+          {isOwner && <FeedbackMenu song={sheet} />}
           <ShareMenu
             url={shareUrl}
             isPrivate={isPrivate}
@@ -1538,6 +1601,15 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
           songId={id}
           view={{ transpose: transposeSteps, capo: sheet.capo ?? 0 }}
           onExit={() => setPerforming(false)}
+        />
+      )}
+
+      {revisionsOpen && (
+        <RevisionHistory
+          sheetId={id}
+          currentRawText={serializeSheet(sheet)}
+          onRestore={(text) => void restoreRevision(text)}
+          onClose={() => setRevisionsOpen(false)}
         />
       )}
 

@@ -1,10 +1,14 @@
-import type { Metadata } from "next";
+import ToolJsonLd from "@/app/components/ToolJsonLd";
+import { toolMetadata } from "@/app/lib/seo";
 import Tool from "./page-client";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/circle-of-fifths" },
-  title: "Circle of Fifths",
-  description: "The circle of fifths, with a chord diagram for every key.",
-};
+export const metadata = toolMetadata("/circle-of-fifths");
 
-export default Tool;
+export default function Page() {
+  return (
+    <>
+      <ToolJsonLd path='/circle-of-fifths' />
+      <Tool />
+    </>
+  );
+}

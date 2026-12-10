@@ -1,10 +1,10 @@
-import type { FeelingId, FeelingProgression } from "./progressionCatalog";
+import type { FeelingProgression, Shade } from "./progressionCatalog";
 
 // The second half of the catalog: more progressions per feeling, many of them
 // longer phrases of five to eight chords. progressionCatalog.ts files these
 // under the same feelings as its own entries.
 
-export const MORE_PROGRESSIONS: Record<FeelingId, Omit<FeelingProgression, "feeling" | "feelings" | "styles">[]> = {
+export const MORE_PROGRESSIONS: Record<Shade, Omit<FeelingProgression, "feeling" | "feelings" | "styles">[]> = {
   joyful: [
     { name: "Saturday Sun", pattern: "I–IV–vi–V–I–IV–V–V", energy: "high", style: "Pop", description: "Eight bars that keep circling home, with a held V at the end that throws you into the next chorus." },
     { name: "Gospel Clap", pattern: "I–IV–I–V–vi–IV–V–I", energy: "high", style: "Gospel Pop", description: "Church-hall changes at full tempo. The vi is a quick breath before the clap comes back." },

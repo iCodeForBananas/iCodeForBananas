@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.iCodeForBananas/icodeforbananas",
+  "title": "iCodeForBananas",
+  "description": "Read public songs with chords and lyrics, workout logs and live paper-trading strategy stats.",
+  "version": "1.1.0",
+  "websiteUrl": "https://www.icodeforbananas.com/mcp",
+  "repository": {
+    "url": "https://github.com/iCodeForBananas/iCodeForBananas",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://www.icodeforbananas.com/api/mcp"
+    }
+  ]
+}

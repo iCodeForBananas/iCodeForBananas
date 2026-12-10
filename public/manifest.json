@@ -8,6 +8,8 @@
   "background_color": "#0f1114",
   "theme_color": "#0f1114",
   "id": "/",
+  "lang": "en",
+  "categories": ["music", "education", "productivity"],
   "icons": [
     {
       "src": "/icons/icon-192.png",
