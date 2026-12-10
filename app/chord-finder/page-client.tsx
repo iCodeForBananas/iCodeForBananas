@@ -11,6 +11,7 @@ export default function ChordFinderTool() {
   return (
     <GuitarToolView
       title="Chord Finder"
+      fill
       tooltip="Click notes on the fretboard and this names every chord they spell. Positions of your Root Note are outlined so you can see where it sits on the neck."
     >
       <ChordFinder rootNote={flatToSharp[rootNote] ?? rootNote} tuning={tuning.notes} tuningMidi={tuning.midi} />

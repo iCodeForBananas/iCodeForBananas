@@ -17,19 +17,22 @@ export default function GuitarToolView({
   title,
   tooltip,
   actions,
+  fill,
   children,
 }: {
   title: string;
   tooltip?: string;
   /** Sits at the far end of the heading row, above the settings. */
   actions?: ReactNode;
+  /** Stretch to the height of the view, so the tool can fill what is left. */
+  fill?: boolean;
   children: ReactNode;
 }) {
   const { ready } = useGuitarSettings();
   if (!ready) return null;
 
   return (
-    <div className="flex flex-col gap-4 p-4 sm:p-6">
+    <div className={`flex flex-col gap-4 p-4 sm:p-6 ${fill ? "w-full flex-1" : ""}`}>
       <header className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h1 className="font-display text-20 font-semibold text-ink-primary" title={tooltip}>
           {title}

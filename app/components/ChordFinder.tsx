@@ -180,7 +180,7 @@ export default function ChordFinder({
   );
 
   return (
-    <div className='space-y-6'>
+    <div className='flex flex-1 flex-col gap-6'>
       {/* Pinned chord banner */}
       {pinnedChord && (
         <Bento className='flex items-center justify-between gap-3'>
@@ -348,9 +348,9 @@ export default function ChordFinder({
       </div>
 
       {/* Chord Results */}
-      <div className='space-y-4'>
+      <div className='flex flex-1 flex-col gap-4'>
         {selectedNotes.length === 0 && (
-          <div className='rounded-lg border border-dashed border-line-subtle p-8 text-center text-ink-muted'>
+          <div className='flex flex-1 items-center justify-center rounded-lg border border-dashed border-line-subtle p-8 text-center text-ink-muted'>
             Select notes on the fretboard above to identify chords
           </div>
         )}
