@@ -64,6 +64,7 @@ export default function TopBar({
       {onBackToSongs && (
         <Button variant='ghost' size='lg' asChild>
           <a
+            data-track='songwriter.top-bar.back-to-songs-songs'
             href='/songwriter'
             onClick={(e) => {
               if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
@@ -82,7 +83,7 @@ export default function TopBar({
       {mode && onModeChange && (
         <div className={styles.segctl} role='group' aria-label='Mode'>
           {MODES.map((m) => (
-            <Button variant='secondary' size='lg'
+            <Button data-track='songwriter.top-bar.mode-change' variant='secondary' size='lg'
               key={m.id}
               onClick={() => onModeChange(m.id)}
               aria-pressed={mode === m.id}
@@ -105,7 +106,7 @@ export default function TopBar({
 
       {recordHref && (
         <Button asChild variant='secondary' size='lg'>
-          <Link href={recordHref} aria-label='Record this song' title='Record this song' data-testid='record-song'>
+          <Link data-track='songwriter.top-bar.record-this-song' href={recordHref} aria-label='Record this song' title='Record this song' data-testid='record-song'>
             <Mic className='w-5 h-5' />
             <span className={styles.hideSm}>Record</span>
           </Link>
@@ -113,14 +114,14 @@ export default function TopBar({
       )}
 
       {onFullscreen && (
-        <Button variant='secondary' size='lg' onClick={onFullscreen} aria-label='Fullscreen' title='Fullscreen' data-testid='fullscreen'>
+        <Button data-track='songwriter.top-bar.fullscreen' variant='secondary' size='lg' onClick={onFullscreen} aria-label='Fullscreen' title='Fullscreen' data-testid='fullscreen'>
           <Maximize2 className='w-5 h-5' />
           <span className={styles.hideSm}>Fullscreen</span>
         </Button>
       )}
 
       {onDrumsToggle && (
-        <ToggleButton size='lg' pressed={!!drumsOpen}
+        <ToggleButton data-track='songwriter.top-bar.drum-loops' size='lg' pressed={!!drumsOpen}
           onClick={onDrumsToggle}
           aria-label='Drum loops'
         >

@@ -25,6 +25,7 @@ export function TempoControl({ bpm, onBpmChange }: { bpm: number; onBpmChange: (
   return (
     <ControlRow label='Tempo'>
       <Button
+        data-track='songwriter.tempo.decrease-tempo'
         type='button'
         size='icon-lg'
         variant='secondary'
@@ -51,6 +52,7 @@ export function TempoControl({ bpm, onBpmChange }: { bpm: number; onBpmChange: (
         className='w-full [&_input]:text-center [&_input]:tabular-nums'
       />
       <Button
+        data-track='songwriter.tempo.increase-tempo'
         type='button'
         size='icon-lg'
         variant='secondary'

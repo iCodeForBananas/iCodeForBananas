@@ -27,7 +27,7 @@ export function DeploymentMenu({ id, label, config, onChange, onOpenDetails }: D
     <>
       <DropdownMenu.Root>
         <DropdownMenu.Trigger>
-          <Button variant="ghost" size="icon-sm" disabled={busy} aria-label={`Actions for ${label}`}>
+          <Button data-track='trading-leaderboard.deployment-menu.actions' variant="ghost" size="icon-sm" disabled={busy} aria-label={`Actions for ${label}`}>
             <MoreHorizontal className="size-4" aria-hidden />
           </Button>
         </DropdownMenu.Trigger>
@@ -76,10 +76,10 @@ export function DeploymentMenu({ id, label, config, onChange, onOpenDetails }: D
           </AlertDialog.Description>
           <Flex gap="3" mt="4" justify="end">
             <AlertDialog.Cancel>
-              <Button variant="ghost">Keep it</Button>
+              <Button data-track='trading-leaderboard.deployment-menu.keep-it' variant="ghost">Keep it</Button>
             </AlertDialog.Cancel>
             <AlertDialog.Action>
-              <Button variant="danger" onClick={() => void remove()}>
+              <Button data-track='trading-leaderboard.deployment-menu.close-position-and-delete' variant="danger" onClick={() => void remove()}>
                 <Trash2 className="size-3.5" aria-hidden />
                 Close position and delete
               </Button>
@@ -94,7 +94,7 @@ export function DeploymentMenu({ id, label, config, onChange, onOpenDetails }: D
           <AlertDialog.Description size="2">{error}</AlertDialog.Description>
           <Flex mt="4" justify="end">
             <AlertDialog.Cancel>
-              <Button variant="secondary">OK</Button>
+              <Button data-track='trading-leaderboard.deployment-menu.ok' variant="secondary">OK</Button>
             </AlertDialog.Cancel>
           </Flex>
         </AlertDialog.Content>

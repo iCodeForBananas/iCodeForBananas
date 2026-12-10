@@ -351,7 +351,7 @@ export default function WorkoutTrackerContent() {
                 )}
               </div>
               {user?.id === l.user_id && (
-                <Button size='icon-lg' variant='danger' onClick={() => remove(l.id)} aria-label='Delete' className='shrink-0'>
+                <Button data-track='workout-tracker.delete' size='icon-lg' variant='danger' onClick={() => remove(l.id)} aria-label='Delete' className='shrink-0'>
                   <X className='h-4 w-4' />
                 </Button>
               )}
@@ -360,13 +360,13 @@ export default function WorkoutTrackerContent() {
         </div>
         {totalPages > 1 && (
           <Flex align='center' justify='center' gap='3' mt='4'>
-            <Button size='lg' variant='secondary' onClick={() => setPage((p) => p - 1)} disabled={page === 0}>
+            <Button data-track='workout-tracker.prev' size='lg' variant='secondary' onClick={() => setPage((p) => p - 1)} disabled={page === 0}>
               ← Prev
             </Button>
             <Text size='2' color='gray'>
               {page + 1} / {totalPages}
             </Text>
-            <Button size='lg' variant='secondary' onClick={() => setPage((p) => p + 1)} disabled={page >= totalPages - 1}>
+            <Button data-track='workout-tracker.next' size='lg' variant='secondary' onClick={() => setPage((p) => p + 1)} disabled={page >= totalPages - 1}>
               Next →
             </Button>
           </Flex>
@@ -383,10 +383,10 @@ export default function WorkoutTrackerContent() {
           <p className='mt-2 text-13 text-ink-muted'>Your log is private to your account.</p>
           <div className='mt-4 flex justify-center gap-2'>
             <Button asChild variant='primary'>
-              <Link href='/login?returnTo=/workout-tracker'>Sign in</Link>
+              <Link data-track='workout-tracker.sign-in' href='/login?returnTo=/workout-tracker'>Sign in</Link>
             </Button>
             <Button asChild variant='secondary'>
-              <Link href='/register?returnTo=/workout-tracker'>Create account</Link>
+              <Link data-track='workout-tracker.create-account' href='/register?returnTo=/workout-tracker'>Create account</Link>
             </Button>
           </div>
         </Bento>
@@ -428,7 +428,7 @@ export default function WorkoutTrackerContent() {
               onKeyDown={(e) => e.key === "Enter" && submit()}
               className='w-full sm:w-24'
             />
-            <Button variant="primary" size='lg' onClick={submit} className='w-full sm:w-auto'>
+            <Button data-track='workout-tracker.submit' variant="primary" size='lg' onClick={submit} className='w-full sm:w-auto'>
               Submit
             </Button>
           </div>

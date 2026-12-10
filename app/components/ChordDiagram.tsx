@@ -79,6 +79,7 @@ export default function ChordDiagram({
 
   return (
     <div
+      data-track='chord-diagram.fr'
       className={`flex flex-col items-center cursor-pointer group${onPlay ? " select-none transition-transform active:scale-[0.97] motion-reduce:transition-none" : ""}`}
       onClick={onPlay ?? handleClick}
       title={onPlay ? `Tap to hear ${label ?? "this chord"}` : diagramTitle}
@@ -101,6 +102,7 @@ export default function ChordDiagram({
           {label}{" "}
           {onPlay ? (
             <button
+              data-track='chord-diagram.toggle-favorite'
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
@@ -159,6 +161,7 @@ export default function ChordDiagram({
           if (fretNum === 0) {
             return (
               <div
+                data-track='chord-diagram.play'
                 key={si}
                 className="absolute rounded-full flex items-center justify-center font-bold"
                 onClick={playNote(si, fretNum)}
@@ -172,6 +175,7 @@ export default function ChordDiagram({
           const displayPos = fretNum - startFret;
           return (
             <div
+              data-track='chord-diagram.press'
               key={si}
               className="absolute rounded-full flex items-center justify-center font-bold"
               onClick={playNote(si, fretNum)}

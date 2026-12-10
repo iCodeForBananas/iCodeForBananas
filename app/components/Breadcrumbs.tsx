@@ -31,6 +31,7 @@ export function Breadcrumbs({ items, className = "" }: { items: BreadcrumbItem[]
           {i > 0 && <ChevronRight className='w-3.5 h-3.5 shrink-0 opacity-60' aria-hidden='true' />}
           {item.href ? (
             <Link
+              data-track='breadcrumbs.navigate'
               href={item.href}
               onClick={item.onNavigate}
               className='flex min-h-[44px] items-center rounded-md px-2 font-medium transition-colors hover:bg-surface-overlay hover:text-ink-primary'

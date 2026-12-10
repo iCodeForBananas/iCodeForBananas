@@ -92,6 +92,7 @@ export default function Home() {
           <div className='grid gap-4 md:grid-cols-2'>
             {FEATURED.map(({ href, title, blurb, icon: Icon, points }) => (
               <Link
+                data-track='home.featured-tool'
                 key={href}
                 href={href}
                 onClick={() => trackTool(href)}
@@ -127,6 +128,7 @@ export default function Home() {
           <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-5'>
             {GUITAR.map(({ href, title, blurb, icon: Icon }) => (
               <Link
+                data-track='home.guitar-tool'
                 key={href}
                 href={href}
                 onClick={() => trackTool(href)}
@@ -145,7 +147,7 @@ export default function Home() {
           <SectionHeading id='mcp-heading' eyebrow='For AI assistants' title='MCP server' />
           <p className='text-15 text-ink-muted'>
             Connect Claude, Claude Code or Cursor to read public songs, workouts and trading stats.{" "}
-            <Link href='/mcp' className='underline underline-offset-2 text-ink-primary'>
+            <Link data-track='home.how-to-connect' href='/mcp' className='underline underline-offset-2 text-ink-primary'>
               How to connect
             </Link>
           </p>

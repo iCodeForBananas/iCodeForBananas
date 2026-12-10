@@ -30,7 +30,7 @@ const COLUMN_WIDTH_VW_STEP = 5;
 
 /** A square −/+ step button beside a value — the app's own extra controls, not reference ones. */
 function StepButton(props: ButtonProps) {
-  return <Button type='button' size='icon-lg' variant='secondary' {...props} />;
+  return <Button data-track='songwriter.preview-sidebar.step' type='button' size='icon-lg' variant='secondary' {...props} />;
 }
 
 function Stepper({
@@ -199,6 +199,7 @@ export default function PreviewSidebar(props: PreviewSidebarProps) {
   return (
     <>
       <div
+        data-track='songwriter.preview-sidebar.open-change'
         className={`${styles.backdrop} absolute inset-0 z-30 bg-surface-sunken/40 print:hidden`}
         onClick={() => onOpenChange(false)}
         aria-hidden='true'
@@ -207,12 +208,13 @@ export default function PreviewSidebar(props: PreviewSidebarProps) {
         <h2 className={styles.panelH}>Drum loop</h2>
 
         {kitPlaying ? (
-          <Button variant='secondary' size='xl' className='w-full' onClick={() => onKitPlayingChange(false)}>
+          <Button data-track='songwriter.preview-sidebar.stop' variant='secondary' size='xl' className='w-full' onClick={() => onKitPlayingChange(false)}>
             <Square className='w-5 h-5' fill='currentColor' />
             Stop
           </Button>
         ) : (
           <Button
+            data-track='songwriter.preview-sidebar.start-loop'
             variant='primary'
             size='xl'
             className='w-full'
@@ -239,18 +241,18 @@ export default function PreviewSidebar(props: PreviewSidebarProps) {
         <div className={styles.group}>
           <h3 className={styles.panelH}>Tempo</h3>
           <div className={styles.tempoRow}>
-            <Button variant='secondary' size='lg' onClick={() => onBpmChange(bpm - 2)} aria-label='Slower' disabled={bpm <= MIN_BPM}>
+            <Button data-track='songwriter.preview-sidebar.slower' variant='secondary' size='lg' onClick={() => onBpmChange(bpm - 2)} aria-label='Slower' disabled={bpm <= MIN_BPM}>
               <Minus className='w-[18px] h-[18px]' />
             </Button>
             <div className={styles.bpm}>
               {bpm}
               <span className={styles.bpmUnit}>BPM</span>
             </div>
-            <Button variant='secondary' size='lg' onClick={() => onBpmChange(bpm + 2)} aria-label='Faster' disabled={bpm >= MAX_BPM}>
+            <Button data-track='songwriter.preview-sidebar.faster' variant='secondary' size='lg' onClick={() => onBpmChange(bpm + 2)} aria-label='Faster' disabled={bpm >= MAX_BPM}>
               <Plus className='w-[18px] h-[18px]' />
             </Button>
           </div>
-          <Button variant='secondary' size='xl' className='w-full' onClick={handleTap}>
+          <Button data-track='songwriter.preview-sidebar.tap-tempo' variant='secondary' size='xl' className='w-full' onClick={handleTap}>
             Tap tempo
           </Button>
           <label className={styles.sl}>
@@ -259,6 +261,7 @@ export default function PreviewSidebar(props: PreviewSidebarProps) {
               <span className={styles.slValue}>{Math.round((kit.drums.swing / MAX_SWING) * 100)}%</span>
             </span>
             <input
+              data-track='songwriter.preview-sidebar.swing'
               className={styles.vol}
               type='range'
               min={0}

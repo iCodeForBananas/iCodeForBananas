@@ -60,6 +60,7 @@ export default function DuplicateLyrics({
   return (
     <div ref={rootRef} className='relative'>
       <Button
+        data-track='songwriter.duplicate-lyrics.look-for-lines-in-this'
         variant='secondary'
         size='lg'
         onClick={check}
@@ -100,6 +101,7 @@ export default function DuplicateLyrics({
                       {dup.songs.map((song) => (
                         <li key={song.id}>
                           <a
+                            data-track='songwriter.duplicate-lyrics.songwriter'
                             href={`/songwriter/${song.id}/preview`}
                             target='_blank'
                             rel='noopener'

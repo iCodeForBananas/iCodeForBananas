@@ -78,12 +78,12 @@ function RequestLink({ initialError }: { initialError: string }) {
         )}
         <p className='text-13 text-ink-muted'>Enter your account&apos;s email and we&apos;ll send a link to set a new password.</p>
         <Input type='email' placeholder='Email' value={email} onChange={(e) => setEmail(e.target.value)} required size='3' autoComplete='email' />
-        <Button type='submit' variant='primary' size='lg' disabled={loading} className='w-full'>
+        <Button data-track='reset-password.send-reset-link' type='submit' variant='primary' size='lg' disabled={loading} className='w-full'>
           {loading ? "Sending…" : "Send reset link"}
         </Button>
       </form>
       <p className='mt-5 text-center text-13 text-ink-muted'>
-        <Link href='/login' className='underline hover:text-ink-primary'>
+        <Link data-track='reset-password.reset-password-form.back-to-sign-in' href='/login' className='underline hover:text-ink-primary'>
           Back to sign in
         </Link>
       </p>
@@ -132,7 +132,7 @@ function NewPassword({ token }: { token: string | null }) {
           {done === "signed-in" ? <>Your new password is set and you&apos;re signed in.</> : "Your new password is set."}
         </p>
         <Button asChild variant='primary' size='lg' className='mt-5 w-full'>
-          {done === "signed-in" ? <Link href='/'>Continue</Link> : <Link href='/login'>Sign in</Link>}
+          {done === "signed-in" ? <Link data-track='reset-password.reset-password-form.continue' href='/'>Continue</Link> : <Link data-track='reset-password.reset-password-form.sign-in' href='/login'>Sign in</Link>}
         </Button>
       </Card>
     );
@@ -164,7 +164,7 @@ function NewPassword({ token }: { token: string | null }) {
           size='3'
           autoComplete='new-password'
         />
-        <Button type='submit' variant='primary' size='lg' disabled={loading} className='w-full'>
+        <Button data-track='reset-password.set-password' type='submit' variant='primary' size='lg' disabled={loading} className='w-full'>
           {loading ? "Saving…" : "Set password"}
         </Button>
       </form>

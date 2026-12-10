@@ -72,18 +72,18 @@ export default function LoginForm() {
             required
             size='3'
           />
-          <Button type='submit' variant='primary' size='lg' disabled={loading} className='w-full'>
+          <Button data-track='login.sign-in' type='submit' variant='primary' size='lg' disabled={loading} className='w-full'>
             {loading ? "Signing in…" : "Sign In"}
           </Button>
         </form>
         <p className='mt-4 text-center text-13 text-ink-muted'>
-          <Link href='/reset-password' className='underline hover:text-ink-primary'>
+          <Link data-track='login.login-form.forgot-your-password' href='/reset-password' className='underline hover:text-ink-primary'>
             Forgot your password?
           </Link>
         </p>
         <p className='mt-5 text-center text-13 text-ink-muted'>
           New here?{" "}
-          <Link href='/register' className='underline hover:text-ink-primary'>
+          <Link data-track='login.login-form.create-an-account' href='/register' className='underline hover:text-ink-primary'>
             Create an account
           </Link>
         </p>

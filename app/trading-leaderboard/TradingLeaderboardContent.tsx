@@ -119,6 +119,7 @@ function ChartResizeHandle({
 
   return (
     <div
+      data-track='trading-leaderboard.resize-the-chart'
       role="separator"
       aria-orientation="horizontal"
       aria-label="Resize the chart"
@@ -144,7 +145,7 @@ function ChartResizeHandle({
 /** A row's action: opens the deployment panel with its equity curve. */
 function EquityCurveButton({ label, onClick, buttonRef }: { label: string; onClick: () => void; buttonRef: (el: HTMLButtonElement | null) => void }) {
   return (
-    <Button ref={buttonRef} variant="secondary" size="sm" onClick={onClick} aria-label={`Equity curve for ${label}`}>
+    <Button data-track='trading-leaderboard.equity-curve' ref={buttonRef} variant="secondary" size="sm" onClick={onClick} aria-label={`Equity curve for ${label}`}>
       <LineChartIcon aria-hidden className="h-4 w-4" />
       Equity curve
     </Button>
@@ -223,6 +224,7 @@ function Legend({
       {curves.map((c) => (
         <li key={c.id}>
           <button
+            data-track='trading-leaderboard.pin'
             type="button"
             aria-pressed={pinned === c.id}
             onClick={() => onPin(pinned === c.id ? null : c.id)}
@@ -395,6 +397,7 @@ export function TradingLeaderboardView({
                       <td className={`${cell} ${pinnedRight} text-center`}>
                         <div className="flex items-center justify-center gap-1">
                           <EquityCurveButton
+                            data-track='trading-leaderboard.panel-id'
                             label={c.label}
                             onClick={() => setPanelId(c.id)}
                             buttonRef={(el) => {
@@ -451,6 +454,7 @@ function SortHeader({
   return (
     <th className={className} aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"} title={title}>
       <button
+        data-track='trading-leaderboard.sort'
         type="button"
         onClick={() => onSort(sortKey)}
         className={`group inline-flex items-center gap-1 rounded-sm hover:text-ink-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${right ? "flex-row-reverse" : ""} ${active ? "text-ink-primary" : ""}`}
@@ -611,6 +615,7 @@ function AnalyzeInClaude({ buildPrompt, disabled }: { buildPrompt: () => { promp
   return (
     <div className="flex w-full flex-col gap-2 sm:w-auto sm:items-end">
       <Button
+        data-track='trading-leaderboard.open-a-new-claude-chat'
         variant="primary"
         size="md"
         onClick={onClick}
@@ -772,7 +777,7 @@ function Leaderboard({ deploymentConfigs = [], signedIn }: { deploymentConfigs?:
           title="Sign in to see your leaderboard"
           action={
             <Button asChild variant="secondary">
-              <Link href="/login?returnTo=/trading-leaderboard">Sign in</Link>
+              <Link data-track='trading-leaderboard.sign-in' href="/login?returnTo=/trading-leaderboard">Sign in</Link>
             </Button>
           }
         >
@@ -788,7 +793,7 @@ function Leaderboard({ deploymentConfigs = [], signedIn }: { deploymentConfigs?:
         <PageMessage
           title="Couldn't load the leaderboard"
           action={
-            <Button variant="secondary" onClick={() => setAttempt((n) => n + 1)}>
+            <Button data-track='trading-leaderboard.try-again' variant="secondary" onClick={() => setAttempt((n) => n + 1)}>
               <RotateCw className="size-4" />
               Try again
             </Button>

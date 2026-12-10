@@ -615,7 +615,7 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
               <Text size='2' className='text-ink-muted'>
                 Plug in the Scarlett, then connect. The browser will ask to use your microphone; that&apos;s how it reaches audio interfaces too.
               </Text>
-              <Button variant='primary' size='lg' onClick={() => void open()}>
+              <Button data-track='recorder.connect-audio-interface' variant='primary' size='lg' onClick={() => void open()}>
                 <Mic size={16} /> Connect audio interface
               </Button>
             </div>
@@ -669,6 +669,7 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
             {([0, 1] as const).map((ch) => (
               <div key={ch} className='flex items-center gap-3'>
                 <ToggleButton
+                  data-track='recorder.arm-input'
                   pressed={settings.armed[ch]}
                   onClick={() => update({ armed: ch === 0 ? [!settings.armed[0], settings.armed[1]] : [settings.armed[0], !settings.armed[1]] })}
                   disabled={isRecording}
@@ -704,6 +705,7 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
                   ))}
                 </div>
                 <button
+                  data-track='recorder.clip'
                   type='button'
                   onClick={() => setClipped((c) => (ch === 0 ? [false, c[1]] : [c[0], false]))}
                   className={cn(
@@ -767,11 +769,12 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
         <Bento title='Record'>
           <div className='flex flex-col items-center gap-4 py-2'>
             {songId && !connected && status !== "opening" && (
-              <Button variant='primary' size='lg' onClick={() => void open()}>
+              <Button data-track='recorder.connect-audio-interface-2' variant='primary' size='lg' onClick={() => void open()}>
                 <Mic size={16} /> Connect audio interface
               </Button>
             )}
             <button
+              data-track='recorder.record-toggle'
               type='button'
               onClick={() => (isRecording ? stop() : void start())}
               disabled={!connected || (noneArmed && !isRecording)}
@@ -800,7 +803,7 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
               >
                 <Text size='2'>Saved &ldquo;{lastTake}&rdquo;.</Text>
                 <Button asChild variant='primary' size='lg'>
-                  <Link href={`/songwriter/${songId}/edit`}>
+                  <Link data-track='recorder.edit-song' href={`/songwriter/${songId}/edit`}>
                     <Pencil size={16} /> Edit song
                   </Link>
                 </Button>
@@ -834,7 +837,7 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
               Click track
             </Text>
             <div className='flex items-center gap-1' role='group' aria-label='Click tempo'>
-              <Button size='icon-lg' variant='secondary' onClick={() => setClickBpm(clickBpm - 1)} disabled={clickBpm <= MIN_BPM} aria-label='Slower'>
+              <Button data-track='recorder.slower' size='icon-lg' variant='secondary' onClick={() => setClickBpm(clickBpm - 1)} disabled={clickBpm <= MIN_BPM} aria-label='Slower'>
                 <Minus size={16} />
               </Button>
               <TextField.Root
@@ -848,7 +851,7 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
                 className='w-20 text-center tabular-nums'
                 size='3'
               />
-              <Button size='icon-lg' variant='secondary' onClick={() => setClickBpm(clickBpm + 1)} disabled={clickBpm >= MAX_BPM} aria-label='Faster'>
+              <Button data-track='recorder.faster' size='icon-lg' variant='secondary' onClick={() => setClickBpm(clickBpm + 1)} disabled={clickBpm >= MAX_BPM} aria-label='Faster'>
                 <Plus size={16} />
               </Button>
               <Text size='2' className='ml-1 text-ink-muted'>
@@ -858,6 +861,7 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
             <label className='flex items-center gap-2 text-sm text-ink-muted'>
               Volume
               <input
+                data-track='recorder.click-volume'
                 type='range'
                 min={0}
                 max={1}
@@ -877,7 +881,7 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
                   />
                 ))}
               </span>
-              <ToggleButton pressed={testingClick && !isRecording} onClick={() => setTestingClick((t) => !t)} disabled={isRecording} size='lg'>
+              <ToggleButton data-track='recorder.testing-click' pressed={testingClick && !isRecording} onClick={() => setTestingClick((t) => !t)} disabled={isRecording} size='lg'>
                 {testingClick && !isRecording ? "Stop click" : "Test click"}
               </ToggleButton>
             </div>
@@ -901,7 +905,7 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
               </Text>
             ) : !folder ? (
               <div className='flex flex-wrap items-center gap-2'>
-                <Button variant='secondary' onClick={() => void pickFolder()} data-testid='choose-folder'>
+                <Button data-track='recorder.save-takes-to-a-folder' variant='secondary' onClick={() => void pickFolder()} data-testid='choose-folder'>
                   <FolderOpen size={16} /> Save takes to a folder
                 </Button>
                 <Text size='1' className='text-ink-muted'>
@@ -916,14 +920,14 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
                   <span className='font-semibold'>{folder.handle.name}</span>
                 </Text>
                 {!folder.ready && (
-                  <Button variant='primary' onClick={() => void allowFolder()} data-testid='allow-folder'>
+                  <Button data-track='recorder.allow-this-folder-again' variant='primary' onClick={() => void allowFolder()} data-testid='allow-folder'>
                     Allow this folder again
                   </Button>
                 )}
-                <Button variant='secondary' onClick={() => void pickFolder()}>
+                <Button data-track='recorder.change' variant='secondary' onClick={() => void pickFolder()}>
                   Change
                 </Button>
-                <Button variant='ghost' onClick={stopUsingFolder}>
+                <Button data-track='recorder.stop' variant='ghost' onClick={stopUsingFolder}>
                   Stop
                 </Button>
               </div>
@@ -970,6 +974,7 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
             record button out of view; this keeps a way to stop on screen. */}
         {songId && isRecording && (
           <button
+            data-track='recorder.stop-2'
             type='button'
             onClick={stop}
             className='fixed bottom-6 left-1/2 z-40 flex h-14 -translate-x-1/2 items-center gap-3 rounded-full bg-danger px-6 text-17 font-semibold text-ink-on-primary shadow-xl lg:hidden'
@@ -1030,7 +1035,7 @@ function TakeRow({
           aria-label='Take name'
           className='flex-1 min-w-0'
         />
-        <Button size='icon' variant='danger' onClick={onDelete} aria-label={`Delete ${take.name}`}>
+        <Button data-track='recorder.delete' size='icon' variant='danger' onClick={onDelete} aria-label={`Delete ${take.name}`}>
           <Trash2 size={16} />
         </Button>
       </div>
@@ -1047,7 +1052,7 @@ function TakeRow({
       ) : (
         onSaveToFolder && (
           <div>
-            <Button variant='secondary' size='sm' onClick={onSaveToFolder}>
+            <Button data-track='recorder.save-to-folder' variant='secondary' size='sm' onClick={onSaveToFolder}>
               <FolderOpen size={14} /> Save to folder
             </Button>
           </div>
@@ -1062,7 +1067,7 @@ function TakeRow({
           )}
           <audio controls preload='metadata' src={urls[i]} className='w-full sm:flex-1 h-9' />
           <Button asChild variant='secondary'>
-            <a href={urls[i]} download={fileName(f)}>
+            <a data-track='recorder.a' href={urls[i]} download={fileName(f)}>
               <Download size={16} /> {take.files.length > 1 ? f.label : takeFileExtension(f.blob).toUpperCase()}
             </a>
           </Button>
@@ -1124,11 +1129,11 @@ function TakeFx({ take, fx }: { take: Take; fx: FxSettings }) {
   return (
     <div className='flex flex-wrap items-center gap-2' data-testid='take-fx'>
       <Sparkles size={16} className='text-ink-muted' aria-hidden />
-      <Button variant='secondary' onClick={() => void togglePlay()} disabled={playing === "loading"}>
+      <Button data-track='recorder.toggle-play' variant='secondary' onClick={() => void togglePlay()} disabled={playing === "loading"}>
         {playing === "loading" ? <Loader2 size={16} className='animate-spin' /> : playing ? <Square size={16} /> : <Play size={16} />}
         {playing === "playing" ? "Stop" : "Play with effects"}
       </Button>
-      <Button variant='secondary' onClick={() => void downloadMix()} disabled={rendering}>
+      <Button data-track='recorder.download-mix' variant='secondary' onClick={() => void downloadMix()} disabled={rendering}>
         {rendering ? <Loader2 size={16} className='animate-spin' /> : <Download size={16} />} Download mix
       </Button>
       {fxError && (

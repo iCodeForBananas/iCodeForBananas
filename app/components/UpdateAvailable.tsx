@@ -47,7 +47,7 @@ export default function UpdateAvailable() {
             <p className='text-13 font-medium text-ink-primary'>Update available</p>
             <p className='mt-1 text-12 text-ink-muted'>Reload for the newest version.</p>
           </div>
-          <Button variant='primary' size='sm' onClick={() => window.location.reload()}>
+          <Button data-track='update-available.reload' variant='primary' size='sm' onClick={() => window.location.reload()}>
             Reload
           </Button>
         </div>

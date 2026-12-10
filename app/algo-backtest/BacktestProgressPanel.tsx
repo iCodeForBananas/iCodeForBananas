@@ -81,7 +81,7 @@ export default function BacktestProgressPanel({
         </Flex>
 
         <Flex mt='6'>
-          <Button variant='secondary' onClick={onCancel}>
+          <Button data-track='algo-backtest.backtest-progress-panel.cancel' variant='secondary' onClick={onCancel}>
             Cancel
           </Button>
         </Flex>

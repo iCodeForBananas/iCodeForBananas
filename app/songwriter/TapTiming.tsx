@@ -172,7 +172,7 @@ export default function TapTiming({
           </div>
           <div className="flex items-center gap-3">
             <span className="font-mono text-2xl tabular-nums text-primary-text">{formatTime(elapsed)}</span>
-            <Button size="icon" variant="ghost" onClick={onClose} aria-label="Close tap timing">
+            <Button data-track='songwriter.tap-timing.close-tap-timing' size="icon" variant="ghost" onClick={onClose} aria-label="Close tap timing">
               <X className="h-4 w-4" />
             </Button>
           </div>
@@ -224,27 +224,27 @@ export default function TapTiming({
 
         {/* Transport */}
         <div className="flex flex-wrap items-center gap-2 border-t border-line-subtle px-4 py-3">
-          <Button size="lg" variant="secondary" onClick={() => setRunning((r) => !r)}>
+          <Button data-track='songwriter.tap-timing.running' size="lg" variant="secondary" onClick={() => setRunning((r) => !r)}>
             {running ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             {running ? "Pause" : elapsed > 0 ? "Resume" : "Start"}
           </Button>
-          <Button variant="primary" size="lg" onClick={tap} disabled={!running || done} className="flex-1">
+          <Button data-track='songwriter.tap-timing.tap' variant="primary" size="lg" onClick={tap} disabled={!running || done} className="flex-1">
             {done ? "All lines timed" : "Tap line in  (Space)"}
           </Button>
-          <Button size="icon-lg" variant="secondary" onClick={undo} disabled={cursor === 0} title="Undo last tap (Backspace)" aria-label="Undo last tap">
+          <Button data-track='songwriter.tap-timing.undo-last-tap' size="icon-lg" variant="secondary" onClick={undo} disabled={cursor === 0} title="Undo last tap (Backspace)" aria-label="Undo last tap">
             <Undo2 className="h-4 w-4" />
           </Button>
-          <Button size="icon-lg" variant="secondary" onClick={skip} disabled={done} title="Skip this line (↓)" aria-label="Skip this line">
+          <Button data-track='songwriter.tap-timing.skip-this-line' size="icon-lg" variant="secondary" onClick={skip} disabled={done} title="Skip this line (↓)" aria-label="Skip this line">
             <SkipForward className="h-4 w-4" />
           </Button>
-          <Button size="icon-lg" variant="secondary" onClick={reset} title="Start over" aria-label="Start over">
+          <Button data-track='songwriter.tap-timing.start-over' size="icon-lg" variant="secondary" onClick={reset} title="Start over" aria-label="Start over">
             <RotateCcw className="h-4 w-4" />
           </Button>
           <Separator orientation="vertical" size="2" />
-          <Button size="lg" variant="ghost" onClick={clearTimings}>
+          <Button data-track='songwriter.tap-timing.clear-all' size="lg" variant="ghost" onClick={clearTimings}>
             Clear all
           </Button>
-          <Button variant="primary" size="lg" onClick={apply} disabled={stamps.size === 0}>
+          <Button data-track='songwriter.tap-timing.save-time' variant="primary" size="lg" onClick={apply} disabled={stamps.size === 0}>
             <Check className="h-4 w-4" />
             Save {stamps.size} time{stamps.size === 1 ? "" : "s"}
           </Button>

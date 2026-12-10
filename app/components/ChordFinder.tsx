@@ -165,7 +165,7 @@ export default function ChordFinder({
       asChild
       className={`min-w-[120px] ${pinnedChord?.name === m.name ? "bg-[var(--accent-a3)] shadow-[inset_0_0_0_1px_var(--accent-9)]" : ""}`}
     >
-      <button onClick={() => handleChordPin(m)} aria-pressed={pinnedChord?.name === m.name} className='flex flex-col items-start gap-1 text-left'>
+      <button data-track='chord-finder.chord-pin' onClick={() => handleChordPin(m)} aria-pressed={pinnedChord?.name === m.name} className='flex flex-col items-start gap-1 text-left'>
         <Text size={big ? "5" : "3"} weight={big ? "bold" : "medium"}>
           {m.name}
         </Text>
@@ -191,7 +191,7 @@ export default function ChordFinder({
               <span className='text-13 text-ink-muted'>{pinnedChord.notes.join(" – ")}</span>
             </div>
           </div>
-          <Button variant='ghost' size='sm' onClick={() => setPinnedChord(null)} className='rounded-full'>
+          <Button data-track='chord-finder.back-to-selection' variant='ghost' size='sm' onClick={() => setPinnedChord(null)} className='rounded-full'>
             Back to selection
           </Button>
         </Bento>
@@ -199,7 +199,7 @@ export default function ChordFinder({
 
       {/* Clear button + selected note pills */}
       <div className='flex flex-wrap items-center gap-3'>
-        <Button variant='primary' size='lg' onClick={handleClear} disabled={selectedPositions.size === 0}>
+        <Button data-track='chord-finder.clear' variant='primary' size='lg' onClick={handleClear} disabled={selectedPositions.size === 0}>
           Clear
         </Button>
         {selectedNotes.length === 0 ? (
@@ -270,6 +270,7 @@ export default function ChordFinder({
               const where = `${note} — string ${stringIndex + 1}, fret ${fret}`;
               return (
                 <g
+                  data-track='chord-finder.fret-note'
                   key={`${stringIndex}-${fret}`}
                   className='group select-none'
                   data-note={note}

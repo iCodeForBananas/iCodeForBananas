@@ -231,10 +231,10 @@ export default function LetterMonsterApp() {
             <h1 className='text-lg sm:text-xl font-bold tracking-tight'>Letter Monster</h1>
           </div>
           <div className='flex items-center gap-2'>
-            <Button size='sm' variant='secondary' onClick={() => setShowProgress(true)} className='uppercase'>
+            <Button data-track='letter-monster.progress' size='sm' variant='secondary' onClick={() => setShowProgress(true)} className='uppercase'>
               <BarChart3 className='w-4 h-4' /> Progress
             </Button>
-            <Button size='sm' variant='secondary' onClick={resetGame} className='uppercase'>
+            <Button data-track='letter-monster.reset' size='sm' variant='secondary' onClick={resetGame} className='uppercase'>
               Reset
             </Button>
           </div>
@@ -261,7 +261,7 @@ export default function LetterMonsterApp() {
                 <h2 className='text-3xl sm:text-4xl md:text-5xl font-black text-primary-text mb-2'>The Letter Monster is hungry!</h2>
                 <p className='text-lg sm:text-xl text-ink-muted'>Feed it the missing letter.</p>
               </div>
-              <Button variant='primary' size='xl' onClick={startRound}>
+              <Button data-track='letter-monster.feed-me' variant='primary' size='xl' onClick={startRound}>
                 FEED ME <ChevronRight className='w-5 h-5' />
               </Button>
             </motion.div>
@@ -291,7 +291,7 @@ export default function LetterMonsterApp() {
                       <h2 className='font-black tracking-tight text-xl sm:text-2xl md:text-3xl text-ink-primary'>
                         Which letter is missing?
                       </h2>
-                      <Button size='md' variant='secondary' onClick={() => speak(problem.word)} aria-label='Hear the word'>
+                      <Button data-track='letter-monster.hear-the-word' size='md' variant='secondary' onClick={() => speak(problem.word)} aria-label='Hear the word'>
                         <Volume2 className='w-5 h-5' />
                       </Button>
                     </div>
@@ -310,6 +310,7 @@ export default function LetterMonsterApp() {
                           : `${OPTION_COLORS[i % OPTION_COLORS.length]} hover:brightness-110`;
                       return (
                         <button
+                          data-track='letter-monster.answer'
                           key={opt}
                           disabled={selectedAnswer !== null}
                           onClick={() => handleAnswer(opt)}
@@ -358,6 +359,7 @@ export default function LetterMonsterApp() {
               </div>
               <div className='flex flex-col gap-4 items-center'>
                 <Button
+                  data-track='letter-monster.keep-going'
                   variant='primary'
                   size='xl'
                   onClick={() => {
@@ -367,7 +369,7 @@ export default function LetterMonsterApp() {
                 >
                   KEEP GOING
                 </Button>
-                <Button variant='secondary' size='xl' onClick={resetGame}>
+                <Button data-track='letter-monster.start-over' variant='secondary' size='xl' onClick={resetGame}>
                   START OVER
                 </Button>
               </div>

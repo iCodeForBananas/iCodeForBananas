@@ -27,9 +27,9 @@ const CATEGORIES: Category[] = ["Music", "Guitar", "Trading", "Tools", "Educatio
  * The header shows one mode's tools at a time; the picker in the top-left
  * corner swaps the menu between them.
  */
-export type Mode = "Music" | "Trading" | "Workout" | "Education";
+export type Mode = "Music" | "Trading" | "Workout" | "Education" | "Analytics";
 
-const MODES: Mode[] = ["Music", "Trading", "Workout", "Education"];
+const MODES: Mode[] = ["Music", "Trading", "Workout", "Education", "Analytics"];
 const MODE_KEY = "header-mode";
 
 
@@ -61,6 +61,7 @@ export const LINKS: {
   { href: "/space-math", mode: "Education", text: "Space Math", category: "Education", topLevel: true },
   { href: "/letter-monster", mode: "Education", text: "Letter Monster", category: "Education", topLevel: true },
   { href: "/learning-progress", mode: "Education", text: "Learning Progress", category: "Education", topLevel: true },
+  { href: "/analytics", mode: "Analytics", text: "User Journeys", category: "Tools", topLevel: true },
   // Experiments
 ];
 
@@ -179,14 +180,14 @@ export default function Header() {
 
   const authButton =
     user ? (
-      <Button variant='ghost' onClick={signOut} aria-label='Sign out' title='Sign out'>
+      <Button data-track='header.sign-out' variant='ghost' onClick={signOut} aria-label='Sign out' title='Sign out'>
         <LogOut className='h-4 w-4' />
         {/* Icon only on narrower desktops, so Music's links fit beside it. */}
         <span className='lg:max-[1439px]:hidden'>Sign out</span>
       </Button>
     ) : (
       <Button asChild variant='ghost'>
-        <Link href='/login' aria-label='Sign in' title='Sign in'>
+        <Link data-track='header.sign-in' href='/login' aria-label='Sign in' title='Sign in'>
           <LogIn className='h-4 w-4' />
           <span className='lg:max-[1439px]:hidden'>Sign in</span>
         </Link>
@@ -197,6 +198,7 @@ export default function Header() {
     <header className='relative z-40 shrink-0 border-b border-line-subtle bg-surface-sunken text-ink-primary print:hidden'>
       <div className='flex h-12 items-center gap-2 px-3 sm:px-4'>
         <Link
+          data-track='header.logo'
           href='/'
           className={cn(
             "shrink-0 font-display text-14 font-semibold uppercase tracking-[0.18em] text-primary-text",
@@ -218,6 +220,7 @@ export default function Header() {
           <div ref={navInnerRef} className='flex w-max shrink-0 items-center gap-1'>
           {topLinks.map(({ href, text }) => (
             <Link
+              data-track='header.nav-link'
               key={href}
               href={href}
               aria-current={isCurrent(href) ? "page" : undefined}
@@ -256,6 +259,7 @@ export default function Header() {
             }
             return (
               <button
+                data-track='header.first-open'
                 key={category}
                 type='button'
                 aria-haspopup='menu'
@@ -282,13 +286,14 @@ export default function Header() {
               thing a new visitor came to the corner for. */}
           {!authLoading && !user && (
             <Button asChild variant='primary' size='sm' className='ml-1'>
-              <Link href='/register' aria-current={pathname === "/register" ? "page" : undefined}>
+              <Link data-track='header.create-account' href='/register' aria-current={pathname === "/register" ? "page" : undefined}>
                 <UserPlus className='h-4 w-4' />
                 Create account
               </Link>
             </Button>
           )}
           <Button
+            data-track='header.menu-open'
             variant='ghost'
             size='icon'
             className={cn(!collapsed && "lg:hidden")}
@@ -305,6 +310,7 @@ export default function Header() {
       {menuOpen && (
         <>
           <div
+            data-track='header.menu-open-2'
             className={cn("fixed inset-x-0 top-12 bottom-0 bg-surface-sunken/70", !collapsed && "lg:hidden")}
             onClick={() => setMenuOpen(false)}
             aria-hidden
@@ -321,6 +327,7 @@ export default function Header() {
               <div className='mb-5 grid grid-cols-2 gap-x-4'>
                 {topLinks.map(({ href, text }) => (
                   <Link
+                    data-track='header.menu-open-3'
                     key={href}
                     href={href}
                     onClick={() => setMenuOpen(false)}
@@ -347,6 +354,7 @@ export default function Header() {
                   </p>
                   {items.map(({ href, text }) => (
                     <Link
+                      data-track='header.menu-open-4'
                       key={href}
                       href={href}
                       onClick={() => setMenuOpen(false)}

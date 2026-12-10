@@ -131,7 +131,7 @@ function EditModeDone({ onDone }: { onDone: () => void }) {
   return (
     <div className='fixed bottom-6 right-6 z-[60] flex items-center gap-3 rounded-full bg-surface-overlay py-2 pl-4 pr-2 shadow-lg ring-1 ring-line-subtle print:hidden'>
       <span className='text-sm text-ink-muted'>Tap a line to edit it</span>
-      <Button variant="primary" type='button' size='sm' onClick={onDone} className='shrink-0 rounded-full'>
+      <Button data-track='songwriter.preview.done' variant="primary" type='button' size='sm' onClick={onDone} className='shrink-0 rounded-full'>
         Done
       </Button>
     </div>
@@ -183,6 +183,7 @@ function SongTitleInput({ title, fullscreen, onCommit }: { title: string; fullsc
   };
   return (
     <input
+      data-track='songwriter.preview.song-title'
       type='text'
       aria-label='Song title'
       value={value}
@@ -269,6 +270,7 @@ const SheetContent = memo(function SheetContent({
           <>
             <SongTitleInput key={sheet.title ?? ""} title={sheet.title ?? ""} fullscreen={fullscreen} onCommit={songEditing.onTitle} />
             <select
+              data-track='songwriter.preview.capo'
               aria-label='Capo'
               value={sheet.capo ?? 0}
               onChange={(e) => songEditing.onCapo(Number(e.target.value) || null)}
@@ -304,6 +306,7 @@ const SheetContent = memo(function SheetContent({
           {labelsOf(sheet.metadata).map((label) =>
             onEditLabels ? (
               <button
+                data-track='songwriter.preview.edit-labels'
                 key={label.toLowerCase()}
                 type='button'
                 onClick={onEditLabels}
@@ -321,6 +324,7 @@ const SheetContent = memo(function SheetContent({
           )}
           {onEditLabels && (
             <button
+              data-track='songwriter.preview.edit-labels-2'
               type='button'
               onClick={onEditLabels}
               aria-label='Edit labels'
@@ -362,6 +366,7 @@ const SheetContent = memo(function SheetContent({
                 {/* Same span in and out of edit mode, so the heading keeps its
                     height; in edit mode a tap on it renames the section. */}
                 <span
+                  data-track='songwriter.preview.edit-section'
                   role={onEditSection ? "button" : undefined}
                   tabIndex={onEditSection ? 0 : undefined}
                   onClick={onEditSection ? () => onEditSection(sectionIndex) : undefined}
@@ -389,6 +394,7 @@ const SheetContent = memo(function SheetContent({
                   <div className='absolute right-0 top-1/2 flex -translate-y-1/2 gap-1 print:hidden'>
                     {editing && (
                       <Button
+                        data-track='songwriter.preview.add-a-line-at'
                         type='button'
                         variant='ghost'
                         size='sm'
@@ -401,6 +407,7 @@ const SheetContent = memo(function SheetContent({
                     )}
                     {onAddSection && (
                       <Button
+                        data-track='songwriter.preview.start-a-new-verse-chorus'
                         type='button'
                         variant='ghost'
                         size='sm'
@@ -479,6 +486,7 @@ const SheetContent = memo(function SheetContent({
                     const row = (grip: React.ReactNode) => (
                       <>
                         <div
+                          data-track='songwriter.preview.edit'
                           role='button'
                           tabIndex={0}
                           aria-label={`Edit ${sectionName}, line ${i + 1}`}
@@ -528,6 +536,7 @@ const SheetContent = memo(function SheetContent({
                   if (blank) return <div key={i} data-fit-line className={rowClass} />;
                   return (
                     <div
+                      data-track='songwriter.preview.seek-to-line'
                       key={i}
                       data-fit-line
                       data-active-cue={active || undefined}
@@ -550,7 +559,7 @@ const SheetContent = memo(function SheetContent({
           );
         })}
         {onAddSection && sheet.sections.length === 0 && (
-          <Button type='button' size='lg' variant='secondary' onClick={() => onAddSection(-1)} className='w-full'>
+          <Button data-track='songwriter.preview.add-section' type='button' size='lg' variant='secondary' onClick={() => onAddSection(-1)} className='w-full'>
             <Plus className='w-3.5 h-3.5' />
             Add section
           </Button>
@@ -1501,6 +1510,7 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
         !editMode ? (
           <div className={styles.sizectl} role='group' aria-label='Text size'>
             <Button
+              data-track='songwriter.preview.smaller-text'
               variant='secondary'
               size='lg'
               onClick={() => { setAutoFit(false); updateFontScale(fontScale - 10); }}
@@ -1509,13 +1519,13 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
             >
               A−
             </Button>
-            <Button variant='secondary' size='lg'
+            <Button data-track='songwriter.preview.fit' variant='secondary' size='lg'
               onClick={() => setAutoFit(true)}
               aria-pressed={autoFit}
             >
               Fit
             </Button>
-            <Button variant='secondary' size='lg'
+            <Button data-track='songwriter.preview.larger-text' variant='secondary' size='lg'
               onClick={() => { setAutoFit(false); updateFontScale(fontScale + 10); }}
               disabled={fontScale >= MAX_SCALE}
               aria-label='Larger text'
@@ -1541,6 +1551,7 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
           />
           {isOwner && (
             <Button
+              data-track='songwriter.preview.revisions'
               variant='secondary'
               size='lg'
               onClick={() => setRevisionsOpen(true)}
@@ -1563,6 +1574,7 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
           />
           {isOwner && (
             <Button
+              data-track='songwriter.preview.delete-song'
               variant='secondary'
               size='lg'
               onClick={() => void handleDelete()}
@@ -1624,6 +1636,7 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
           <div className='fixed inset-0 z-50 flex bg-surface-base'>
             <div className='relative flex flex-col flex-1 min-w-0'>
               <Button
+                data-track='songwriter.preview.exit-fullscreen'
                 variant='secondary'
                 size='lg'
                 onClick={() => setFullscreen(false)}

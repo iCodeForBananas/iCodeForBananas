@@ -167,6 +167,7 @@ export default function DrumControls({
                 >
                   {from === 0 ? (
                     <button
+                      data-track='songwriter.drum-editor.track'
                       type='button'
                       className={`${styles.pTrk} ${lane === track ? styles.trkOn : ""}`}
                       aria-pressed={lane === track}
@@ -186,6 +187,7 @@ export default function DrumControls({
                     const i = from + j;
                     return (
                       <button
+                        data-track='songwriter.drum-editor.cycle'
                         key={i}
                         type='button'
                         className={[
@@ -238,6 +240,7 @@ export default function DrumControls({
             </Select.Content>
           </Select.Root>
           <Button
+            data-track='songwriter.drum-editor.put-the-beat-back'
             variant='secondary'
             size='md'
             disabled={!edited}
@@ -252,7 +255,7 @@ export default function DrumControls({
       <div className={styles.group}>
         <div className={styles.libRow}>
           <h3 className={styles.panelH}>Sound · {selected}</h3>
-          <Button variant='secondary' size='md' onClick={() => auditionTrack(track, kit.drums)} aria-label={`Hear ${selected}`}>
+          <Button data-track='songwriter.drum-editor.hear' variant='secondary' size='md' onClick={() => auditionTrack(track, kit.drums)} aria-label={`Hear ${selected}`}>
             <Volume2 className='h-[18px] w-[18px]' />
           </Button>
         </div>
@@ -262,6 +265,7 @@ export default function DrumControls({
             <span className={styles.slValue}>{Math.round(laneLevel(kit.drums, track) * 100)}</span>
           </span>
           <input
+            data-track='songwriter.drum-editor.level'
             className={styles.vol}
             type='range'
             min={0}
@@ -270,7 +274,7 @@ export default function DrumControls({
             onChange={(e) => setLevel(track, Number(e.target.value) / 100)}
           />
         </label>
-        <Button variant='secondary' size='md' onClick={() => setGrid({ ...grid, [track]: Array(STEPS_PER_BAR).fill(CELL_OFF) })}>
+        <Button data-track='songwriter.drum-editor.clear-row' variant='secondary' size='md' onClick={() => setGrid({ ...grid, [track]: Array(STEPS_PER_BAR).fill(CELL_OFF) })}>
           Clear {selected} row
         </Button>
       </div>
@@ -286,7 +290,7 @@ export default function DrumControls({
                 ["808", "808"],
               ] as const
             ).map(([value, label]) => (
-              <ToggleButton size='md' pressed={kit.drums.kick === value}
+              <ToggleButton data-track='songwriter.drum-editor.change' size='md' pressed={kit.drums.kick === value}
                 key={value}
                 onClick={() => onChange({ ...kit, drums: { ...kit.drums, kick: value } })}
               >
@@ -325,7 +329,7 @@ export default function DrumControls({
         <h3 className={styles.panelH}>Layers</h3>
         <div className={styles.layerRow}>
           {KIT_LAYERS.map((layer) => (
-            <ToggleButton size='md' pressed={hasLayer(kit, layer)}
+            <ToggleButton data-track='songwriter.drum-editor.change-2' size='md' pressed={hasLayer(kit, layer)}
               key={layer}
               onClick={() => onChange(toggleLayer(kit, layer))}
             >
@@ -339,6 +343,7 @@ export default function DrumControls({
             <span className={styles.slValue}>{Math.round(kit.drums.volume * 100)}</span>
           </span>
           <input
+            data-track='songwriter.drum-editor.volume'
             className={styles.vol}
             type='range'
             min={0}
@@ -351,7 +356,7 @@ export default function DrumControls({
 
       <div className={styles.group}>
         <KitDownload kit={kit} bpm={bpm} songTitle={songTitle} />
-        <Button variant='secondary' size='md'
+        <Button data-track='songwriter.drum-editor.clear-every-step-the-swing' variant='secondary' size='md'
           onClick={() =>
             onChange({
               ...kit,
@@ -407,6 +412,7 @@ function KitDownload({
   return (
     <div className={styles.downloadRow}>
       <Button
+        data-track='songwriter.drum-editor.download'
         type='button'
         variant='secondary'
         disabled={silent || rendering}

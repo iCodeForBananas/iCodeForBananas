@@ -30,6 +30,7 @@ export default function ChordHoverPopover({ chord, children }: { chord: string; 
     <HoverCard.Root open={open} onOpenChange={setOpen} openDelay={120} closeDelay={60}>
       <HoverCard.Trigger>
         <span
+          data-track='chord-hover-popover.open-chord'
           className="relative inline-block"
           onPointerDown={(e) => {
             lastPointer.current = e.pointerType;

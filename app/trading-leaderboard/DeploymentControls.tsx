@@ -84,22 +84,22 @@ export function DeploymentControls({ id, label, config, onChange }: DeploymentCo
         Deleting closes its position at market first.
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" size="sm" disabled={busy} onClick={() => void setEnabled(!config.enabled)}>
+        <Button data-track='trading-leaderboard.deployment-controls.enabled' variant="secondary" size="sm" disabled={busy} onClick={() => void setEnabled(!config.enabled)}>
           {config.enabled ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
           {config.enabled ? "Disable" : "Enable"}
         </Button>
         {config.tearingDown ? null : confirming ? (
           <>
-            <Button variant="danger" size="sm" disabled={busy} onClick={() => void remove().then(() => setConfirming(false))}>
+            <Button data-track='trading-leaderboard.deployment-controls.close-the-position-and-delete' variant="danger" size="sm" disabled={busy} onClick={() => void remove().then(() => setConfirming(false))}>
               <Trash2 className="size-3.5" />
               Close the position and delete {label}
             </Button>
-            <Button variant="ghost" size="sm" disabled={busy} onClick={() => setConfirming(false)}>
+            <Button data-track='trading-leaderboard.deployment-controls.cancel' variant="ghost" size="sm" disabled={busy} onClick={() => setConfirming(false)}>
               Cancel
             </Button>
           </>
         ) : (
-          <Button variant="danger" size="sm" disabled={busy} onClick={() => setConfirming(true)}>
+          <Button data-track='trading-leaderboard.deployment-controls.delete' variant="danger" size="sm" disabled={busy} onClick={() => setConfirming(true)}>
             <Trash2 className="size-3.5" />
             Delete
           </Button>

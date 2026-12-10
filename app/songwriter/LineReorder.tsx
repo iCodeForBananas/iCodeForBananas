@@ -68,6 +68,7 @@ export function SortableLine({
 
   const grip = (
     <Button
+      data-track='songwriter.line-reorder.drag-to-move-this-line'
       ref={setActivatorNodeRef}
       {...attributes}
       {...listeners}

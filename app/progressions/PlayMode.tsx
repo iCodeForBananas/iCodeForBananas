@@ -131,15 +131,15 @@ export default function PlayMode({
             {keyLabel} · <span className='font-mono'>{pattern}</span> · {position}
           </p>
         </div>
-        <Button variant='secondary' size='xl' onClick={onPrev} aria-label='Previous progression' className='h-14'>
+        <Button data-track='progressions.play-mode.previous-progression' variant='secondary' size='xl' onClick={onPrev} aria-label='Previous progression' className='h-14'>
           <ChevronLeft className='h-6 w-6' />
           <span className='hidden sm:inline'>Prev</span>
         </Button>
-        <Button variant='secondary' size='xl' onClick={onNext} aria-label='Next progression' className='h-14'>
+        <Button data-track='progressions.play-mode.next-progression' variant='secondary' size='xl' onClick={onNext} aria-label='Next progression' className='h-14'>
           <span className='hidden sm:inline'>Next</span>
           <ChevronRight className='h-6 w-6' />
         </Button>
-        <Button variant='ghost' size='icon-xl' onClick={onExit} aria-label='Exit play mode' className='h-14 w-14'>
+        <Button data-track='progressions.play-mode.exit-play-mode' variant='ghost' size='icon-xl' onClick={onExit} aria-label='Exit play mode' className='h-14 w-14'>
           <X className='h-6 w-6' />
         </Button>
       </div>

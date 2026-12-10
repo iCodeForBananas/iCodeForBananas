@@ -1,0 +1,444 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowDown, ChevronRight, Download, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import { Button } from "@/app/components/ui/button";
+import { ToggleButton } from "@/app/components/ui/toggle-button";
+import { clearEvents, EVENTS_KEY, loadEvents, RECORDED_EVENT } from "@/app/lib/clickTracking";
+import {
+  actionCounts,
+  formatDuration,
+  funnel,
+  median,
+  sessionize,
+  stepKey,
+  suggestFunnel,
+  transitions,
+  type Session,
+  type UiEvent,
+} from "@/app/lib/journey";
+import { cn } from "@/app/lib/utils";
+
+const WORKSPACES = ["All", "Home", "Music", "Trading", "Workout", "Education", "Other"] as const;
+type Workspace = (typeof WORKSPACES)[number];
+
+const RANGES = [
+  { id: "24h", label: "24 hours", ms: 24 * 3600_000 },
+  { id: "7d", label: "7 days", ms: 7 * 24 * 3600_000 },
+  { id: "30d", label: "30 days", ms: 30 * 24 * 3600_000 },
+  { id: "all", label: "All time", ms: Infinity },
+] as const;
+type RangeId = (typeof RANGES)[number]["id"];
+
+const FUNNEL_KEY = "analytics-funnel-steps";
+
+const card = "rounded-lg border border-line-subtle bg-surface-raised p-4 sm:p-5";
+const selectClass =
+  "h-8 rounded-md border border-line-subtle bg-surface-base px-2 text-13 text-ink-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-focus";
+
+function pct(x: number): string {
+  return `${Math.round(x * 100)}%`;
+}
+
+/** "auto.button.save" reads as untagged; everything else is a hand-checked name. */
+function isAuto(key: string): boolean {
+  return key.startsWith("auto.");
+}
+
+function useEvents(): [UiEvent[], () => void] {
+  const [events, setEvents] = useState<UiEvent[]>(() => loadEvents());
+  const reload = useCallback(() => setEvents(loadEvents()), []);
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === EVENTS_KEY) reload();
+    };
+    window.addEventListener("storage", onStorage);
+    window.addEventListener(RECORDED_EVENT, reload);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener(RECORDED_EVENT, reload);
+    };
+  }, [reload]);
+  return [events, reload];
+}
+
+export default function AnalyticsContent() {
+  const [events] = useEvents();
+  const [workspace, setWorkspace] = useState<Workspace>("All");
+  const [range, setRange] = useState<RangeId>("7d");
+  const [byLabel, setByLabel] = useState(false);
+  const [now] = useState(() => Date.now());
+
+  const filtered = useMemo(() => {
+    const since = now - (RANGES.find((r) => r.id === range)?.ms ?? Infinity);
+    return events.filter((e) => e.t >= since && (workspace === "All" || e.workspace === workspace));
+  }, [events, workspace, range, now]);
+
+  const sessions = useMemo(() => sessionize(filtered), [filtered]);
+  const counts = useMemo(() => actionCounts(sessions, byLabel), [sessions, byLabel]);
+  const pairs = useMemo(() => transitions(sessions, byLabel).slice(0, 15), [sessions, byLabel]);
+
+  const clicks = filtered.filter((e) => e.kind === "click");
+  const tagged = clicks.filter((e) => !isAuto(e.action)).length;
+  const medianLength = median(sessions.map((s) => s.end - s.start));
+
+  return (
+    <div className='mx-auto w-full max-w-6xl px-4 py-6 text-ink-primary sm:px-6'>
+      <div className='mb-6 flex flex-wrap items-end justify-between gap-4'>
+        <div>
+          <h1 className='font-display text-24 font-semibold sm:text-32'>User Journeys</h1>
+          <p className='text-13 text-ink-muted'>
+            Every click and page view in this browser, start to finish. Kept on this device only; nothing is sent anywhere.
+          </p>
+        </div>
+        <DataActions events={events} />
+      </div>
+
+      <div className='mb-6 flex flex-wrap items-center gap-3'>
+        <label className='flex items-center gap-2 text-13 text-ink-muted'>
+          Workspace
+          <select data-track='analytics.workspace' className={selectClass} value={workspace} onChange={(e) => setWorkspace(e.target.value as Workspace)}>
+            {WORKSPACES.map((w) => (
+              <option key={w} value={w}>
+                {w}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className='flex gap-1' role='group' aria-label='Time range'>
+          {RANGES.map((r) => (
+            <ToggleButton data-track='analytics.range' key={r.id} size='sm' pressed={range === r.id} onClick={() => setRange(r.id)}>
+              {r.label}
+            </ToggleButton>
+          ))}
+        </div>
+        <label className='flex items-center gap-2 text-13 text-ink-muted'>
+          <input data-track='analytics.split-by-label' type='checkbox' checked={byLabel} onChange={(e) => setByLabel(e.target.checked)} />
+          Tell apart same control by its text
+        </label>
+      </div>
+
+      <div className='mb-6 grid grid-cols-2 gap-3 md:grid-cols-4'>
+        <Stat label='Sessions' value={String(sessions.length)} />
+        <Stat label='Clicks' value={String(clicks.length)} />
+        <Stat label='Median session' value={formatDuration(medianLength)} />
+        <Stat label='Clicks on tagged controls' value={clicks.length ? pct(tagged / clicks.length) : "–"} />
+      </div>
+
+      {!events.length ? (
+        <p className={cn(card, "text-ink-muted")}>
+          Nothing recorded yet. Use any tool in Music, Trading, Workout or Education and its clicks show up here as journeys.
+        </p>
+      ) : (
+        <div className='flex flex-col gap-6'>
+          <FunnelSection sessions={sessions} options={counts.map((c) => c.key)} byLabel={byLabel} />
+          <div className='grid gap-6 lg:grid-cols-2'>
+            <TopActions counts={counts.slice(0, 15)} />
+            <Transitions pairs={pairs} />
+          </div>
+          <RecentSessions sessions={sessions.slice(0, 25)} byLabel={byLabel} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className={card}>
+      <p className='text-12 font-semibold uppercase tracking-[0.12em] text-ink-muted'>{label}</p>
+      <p className='font-display text-24 font-semibold tabular-nums'>{value}</p>
+    </div>
+  );
+}
+
+function DataActions({ events }: { events: UiEvent[] }) {
+  const [confirming, setConfirming] = useState(false);
+  const exportJson = () => {
+    const blob = new Blob([JSON.stringify(events, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `ui-events-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  return (
+    <div className='flex gap-2'>
+      <Button data-track='analytics.export' size='sm' onClick={exportJson} disabled={!events.length}>
+        <Download className='h-4 w-4' aria-hidden /> Export JSON
+      </Button>
+      {confirming ? (
+        <>
+          <Button
+            data-track='analytics.clear-confirm'
+            size='sm'
+            variant='danger'
+            onClick={() => {
+              clearEvents();
+              setConfirming(false);
+            }}
+          >
+            <Trash2 className='h-4 w-4' aria-hidden /> Delete {events.length} events
+          </Button>
+          <Button data-track='analytics.clear-cancel' size='sm' variant='ghost' onClick={() => setConfirming(false)}>
+            Keep them
+          </Button>
+        </>
+      ) : (
+        <Button data-track='analytics.clear' size='sm' variant='ghost' onClick={() => setConfirming(true)} disabled={!events.length}>
+          <Trash2 className='h-4 w-4' aria-hidden /> Clear
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function loadSteps(): string[] | null {
+  try {
+    const raw = localStorage.getItem(FUNNEL_KEY);
+    const v = raw ? (JSON.parse(raw) as unknown) : null;
+    return Array.isArray(v) && v.every((s) => typeof s === "string") ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+function FunnelSection({ sessions, options, byLabel }: { sessions: Session[]; options: string[]; byLabel: boolean }) {
+  const [saved, setSaved] = useState<string[] | null>(() => loadSteps());
+  const steps = useMemo(() => saved ?? suggestFunnel(sessions, 5, byLabel), [saved, sessions, byLabel]);
+  const result = useMemo(() => funnel(sessions, steps, byLabel), [sessions, steps, byLabel]);
+  const [adding, setAdding] = useState("");
+
+  const save = (next: string[] | null) => {
+    setSaved(next);
+    try {
+      if (next) localStorage.setItem(FUNNEL_KEY, JSON.stringify(next));
+      else localStorage.removeItem(FUNNEL_KEY);
+    } catch {
+      // Not saved for next time; still shown now.
+    }
+  };
+  const total = result.length > 1 ? result[result.length - 1] : null;
+  const endToEnd = useMemo(() => {
+    if (steps.length < 2) return null;
+    return median(
+      sessions.flatMap((s) => {
+        let i = 0;
+        let start = 0;
+        for (const e of s.events) {
+          if (stepKey(e, byLabel) !== steps[i]) continue;
+          if (i === 0) start = e.t;
+          if (++i === steps.length) return [e.t - start];
+        }
+        return [];
+      }),
+    );
+  }, [sessions, steps, byLabel]);
+
+  return (
+    <section className={card} aria-labelledby='funnel-h'>
+      <div className='mb-4 flex flex-wrap items-baseline justify-between gap-3'>
+        <div>
+          <h2 id='funnel-h' className='font-display text-20 font-semibold'>
+            Journey funnel
+          </h2>
+          <p className='text-13 text-ink-muted'>
+            {saved ? "Your steps." : "The most travelled path, to start from."} A session counts at a step once it has done every earlier step, in order.
+            {total && (
+              <>
+                {" "}
+                {pct(total.fromStart)} finish; median start to finish {formatDuration(endToEnd)}.
+              </>
+            )}
+          </p>
+        </div>
+        {saved && (
+          <Button data-track='analytics.funnel-reset' size='sm' variant='ghost' onClick={() => save(null)}>
+            <RotateCcw className='h-4 w-4' aria-hidden /> Suggested path
+          </Button>
+        )}
+      </div>
+
+      <ol className='flex flex-col'>
+        {result.map((s, i) => (
+          <li key={`${s.key}-${i}`}>
+            {i > 0 && (
+              <div className='flex items-center gap-2 py-1.5 pl-3 text-12 text-ink-muted'>
+                <ArrowDown className='h-3.5 w-3.5' aria-hidden />
+                <span className='tabular-nums'>
+                  {pct(s.fromPrevious)} continue · median {formatDuration(s.medianMs)} · mean {formatDuration(s.meanMs)}
+                </span>
+              </div>
+            )}
+            <div className='flex items-center gap-3'>
+              <span className='w-6 shrink-0 text-right text-13 font-semibold tabular-nums text-ink-muted'>{i + 1}</span>
+              <div className='relative h-9 flex-1 overflow-hidden rounded-md bg-surface-sunken'>
+                <div className='absolute inset-y-0 left-0 bg-primary-solid opacity-30' style={{ width: pct(s.fromStart) }} />
+                <div className='relative flex h-full items-center justify-between gap-3 px-3 text-13'>
+                  <span className={cn("truncate font-mono", isAuto(s.key) && "text-ink-muted")}>{s.key}</span>
+                  <span className='shrink-0 tabular-nums'>
+                    {s.reached} · {pct(s.fromStart)}
+                  </span>
+                </div>
+              </div>
+              <Button
+                data-track='analytics.funnel-remove-step'
+                size='icon-sm'
+                variant='ghost'
+                aria-label={`Remove step ${i + 1}`}
+                onClick={() => save(steps.filter((_, j) => j !== i))}
+              >
+                <X className='h-4 w-4' aria-hidden />
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      <div className='mt-4 flex flex-wrap items-center gap-2'>
+        <select
+          data-track='analytics.funnel-pick-step'
+          aria-label='Step to add'
+          className={cn(selectClass, "max-w-full flex-1 sm:max-w-md")}
+          value={adding}
+          onChange={(e) => setAdding(e.target.value)}
+        >
+          <option value=''>Add a step…</option>
+          {options.map((o) => (
+            <option key={o} value={o}>
+              {o}
+            </option>
+          ))}
+        </select>
+        <Button
+          data-track='analytics.funnel-add-step'
+          size='sm'
+          disabled={!adding}
+          onClick={() => {
+            save([...steps, adding]);
+            setAdding("");
+          }}
+        >
+          <Plus className='h-4 w-4' aria-hidden /> Add step
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+function TopActions({ counts }: { counts: { key: string; count: number; sessions: number; workspace: string }[] }) {
+  const max = counts[0]?.count ?? 1;
+  return (
+    <section className={card} aria-labelledby='actions-h'>
+      <h2 id='actions-h' className='mb-3 font-display text-20 font-semibold'>
+        Most used
+      </h2>
+      <table className='w-full text-13'>
+        <thead className='text-left text-12 text-ink-muted'>
+          <tr>
+            <th className='pb-2 font-medium'>Action</th>
+            <th className='pb-2 font-medium'>Workspace</th>
+            <th className='pb-2 text-right font-medium'>Count</th>
+            <th className='pb-2 text-right font-medium'>Sessions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {counts.map((c) => (
+            <tr key={c.key} className='border-t border-line-subtle'>
+              <td className='py-1.5 pr-2'>
+                <div className='relative'>
+                  <div className='absolute inset-y-0 left-0 rounded-sm bg-primary-solid opacity-15' style={{ width: `${(c.count / max) * 100}%` }} />
+                  <span className={cn("relative block truncate font-mono", isAuto(c.key) && "text-ink-muted")}>{c.key}</span>
+                </div>
+              </td>
+              <td className='py-1.5 pr-2 text-ink-muted'>{c.workspace}</td>
+              <td className='py-1.5 text-right tabular-nums'>{c.count}</td>
+              <td className='py-1.5 text-right tabular-nums'>{c.sessions}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+function Transitions({ pairs }: { pairs: { from: string; to: string; count: number; medianMs: number | null }[] }) {
+  return (
+    <section className={card} aria-labelledby='next-h'>
+      <h2 id='next-h' className='mb-3 font-display text-20 font-semibold'>
+        What comes next
+      </h2>
+      <table className='w-full table-fixed text-13'>
+        <thead className='text-left text-12 text-ink-muted'>
+          <tr>
+            <th className='pb-2 font-medium'>From → to</th>
+            <th className='w-16 pb-2 text-right font-medium'>Times</th>
+            <th className='w-20 pb-2 text-right font-medium'>Median gap</th>
+          </tr>
+        </thead>
+        <tbody>
+          {pairs.map((p) => (
+            <tr key={`${p.from}→${p.to}`} className='border-t border-line-subtle align-top'>
+              <td className='py-1.5 pr-2 font-mono'>
+                <span className='block truncate'>{p.from}</span>
+                <span className='block truncate text-ink-muted'>→ {p.to}</span>
+              </td>
+              <td className='py-1.5 text-right tabular-nums'>{p.count}</td>
+              <td className='py-1.5 text-right tabular-nums'>{formatDuration(p.medianMs)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+function RecentSessions({ sessions, byLabel }: { sessions: Session[]; byLabel: boolean }) {
+  const [open, setOpen] = useState<string | null>(sessions[0]?.id ?? null);
+  return (
+    <section className={card} aria-labelledby='sessions-h'>
+      <h2 id='sessions-h' className='mb-3 font-display text-20 font-semibold'>
+        Recent sessions
+      </h2>
+      <ul className='flex flex-col divide-y divide-line-subtle'>
+        {sessions.map((s) => {
+          const isOpen = open === s.id;
+          const workspaces = [...new Set(s.events.map((e) => e.workspace))].join(", ");
+          return (
+            <li key={s.id}>
+              <button
+                data-track='analytics.session-toggle'
+                type='button'
+                aria-expanded={isOpen}
+                onClick={() => setOpen(isOpen ? null : s.id)}
+                className='flex w-full items-center gap-2 rounded-sm py-2 text-left text-13 hover:bg-surface-overlay focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-focus'
+              >
+                <ChevronRight className={cn("h-4 w-4 shrink-0 transition-transform motion-reduce:transition-none", isOpen && "rotate-90")} aria-hidden />
+                <span className='tabular-nums'>{new Date(s.start).toLocaleString()}</span>
+                <span className='text-ink-muted'>
+                  · {s.events.length} events · {formatDuration(s.end - s.start)} · {workspaces}
+                </span>
+              </button>
+              {isOpen && (
+                <ol className='mb-3 ml-6 flex flex-col border-l border-line-subtle pl-4'>
+                  {s.events.map((e, i) => (
+                    <li key={`${e.t}-${i}`} className='relative py-1 text-13'>
+                      <span className='absolute -left-[1.3rem] top-2.5 h-2 w-2 rounded-full bg-primary-solid' aria-hidden />
+                      <span className='mr-2 inline-block w-14 text-right tabular-nums text-ink-muted'>
+                        {i === 0 ? "start" : `+${formatDuration(e.t - s.events[i - 1].t)}`}
+                      </span>
+                      <span className={cn("font-mono", isAuto(e.action) && "text-ink-muted")}>{stepKey(e, byLabel)}</span>
+                      {e.kind === "click" && e.label && !byLabel && <span className='ml-2 text-ink-muted'>“{e.label}”</span>}
+                      <span className='ml-2 text-12 text-ink-muted'>{e.path}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

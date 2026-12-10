@@ -197,7 +197,7 @@ export function RevisionHistory({
             <span className="text-sm text-ink-muted">{revisions.length} revision{revisions.length !== 1 ? "s" : ""}</span>
           )}
         </div>
-        <Button variant="ghost" onClick={onClose}>
+        <Button data-track='songwriter.revision-history.close' variant="ghost" onClick={onClose}>
           <X className="w-4 h-4" />
           Close
         </Button>
@@ -218,6 +218,7 @@ export function RevisionHistory({
               </div>
               {/* Current version at top */}
               <button
+                data-track='songwriter.revision-history.current-a-b-unsaved-current'
                 className={`w-full text-left px-4 py-3 border-b border-line-subtle transition-colors ${
                   selA?.id === "current" || selB?.id === "current"
                     ? selA?.id === "current"
@@ -239,6 +240,7 @@ export function RevisionHistory({
                 const isB = selB?.id === rev.id;
                 return (
                   <button
+                    data-track='songwriter.revision-history.a-b-restore'
                     key={rev.id}
                     onClick={() => handleSelect(rev)}
                     className={`w-full text-left px-4 py-3 border-b border-line-subtle transition-colors ${
@@ -262,6 +264,7 @@ export function RevisionHistory({
                         >
                           {/* A span, not a nested <button>: this sits inside the row's own button. */}
                           <span
+                            data-track='songwriter.revision-history.restore'
                             role="button"
                             tabIndex={0}
                             onClick={(e) => { e.stopPropagation(); handleRestore(rev); }}

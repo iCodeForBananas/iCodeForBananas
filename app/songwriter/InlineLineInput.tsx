@@ -88,6 +88,7 @@ export default function InlineLineInput({
     <div className={className}>
       {leading}
       <input
+        data-track='songwriter.inline-line-input'
         ref={inputRef}
         type='text'
         value={text}
@@ -118,6 +119,7 @@ export default function InlineLineInput({
         className='leadsheet-doc min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-3 py-2 text-[max(1em,16px)] leading-normal text-ink-primary outline-none focus:ring-2 focus:ring-focus/40'
       />
       <Button
+        data-track='songwriter.inline-line-input.delete'
         type='button'
         variant='ghost'
         size='icon-lg'

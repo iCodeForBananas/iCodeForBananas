@@ -85,6 +85,7 @@ export function PerformanceView({
         )}
       >
         <Button
+          data-track='songwriter.performance-view.toggle'
           variant={running ? "primary" : "secondary"}
           size='icon'
           onClick={toggle}
@@ -93,7 +94,7 @@ export function PerformanceView({
         >
           {running ? <Pause className='size-4' /> : <Play className='size-4' />}
         </Button>
-        <Button variant='ghost' size='icon-sm' onClick={slower} aria-label='Scroll slower'>
+        <Button data-track='songwriter.performance-view.scroll-slower' variant='ghost' size='icon-sm' onClick={slower} aria-label='Scroll slower'>
           <Minus className='size-4' />
         </Button>
         <span
@@ -102,7 +103,7 @@ export function PerformanceView({
         >
           {speed}
         </span>
-        <Button variant='ghost' size='icon-sm' onClick={faster} aria-label='Scroll faster'>
+        <Button data-track='songwriter.performance-view.scroll-faster' variant='ghost' size='icon-sm' onClick={faster} aria-label='Scroll faster'>
           <Plus className='size-4' />
         </Button>
 
@@ -111,7 +112,7 @@ export function PerformanceView({
         </span>
 
         {onExit && (
-          <Button variant='ghost' size='icon-sm' onClick={onExit} aria-label='Leave performance mode' className='ml-auto'>
+          <Button data-track='songwriter.performance-view.leave-performance-mode' variant='ghost' size='icon-sm' onClick={onExit} aria-label='Leave performance mode' className='ml-auto'>
             <X className='size-4' />
           </Button>
         )}

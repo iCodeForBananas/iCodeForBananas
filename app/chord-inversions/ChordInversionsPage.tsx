@@ -184,13 +184,14 @@ export default function ChordInversionsPage() {
                         selectedNote === note ||
                         (flatToSharp[selectedNote] ?? selectedNote) === (flatToSharp[note] ?? note);
                       return (
-                        <ToggleButton key={note} size='sm' pressed={active} onClick={() => setSelectedNote(note)}>
+                        <ToggleButton data-track='chord-inversions.selected-note' key={note} size='sm' pressed={active} onClick={() => setSelectedNote(note)}>
                           {note}
                         </ToggleButton>
                       );
                     })}
                     <span className='mx-1 text-ink-muted'>|</span>
                     <ToggleButton
+                      data-track='chord-inversions.flats'
                       size='sm'
                       pressed={useFlats}
                       onClick={() => {
@@ -213,7 +214,7 @@ export default function ChordInversionsPage() {
                   <p className='text-xs font-semibold text-ink-muted uppercase tracking-wider mb-2'>Voicing</p>
                   <div className='flex gap-2'>
                     {VOICINGS.map((v) => (
-                      <ToggleButton key={v} size='sm' pressed={voicing === v} onClick={() => setVoicing(v)}>
+                      <ToggleButton data-track='chord-inversions.voicing' key={v} size='sm' pressed={voicing === v} onClick={() => setVoicing(v)}>
                         {v}
                       </ToggleButton>
                     ))}

@@ -153,6 +153,7 @@ export default function NoteShapesPage() {
                         (flatToSharp[selectedNote] ?? selectedNote) === (flatToSharp[note] ?? note);
                       return (
                         <ToggleButton
+                          data-track='chord-voicings.note-shapes-page.selected-note'
                           key={note}
                           size='sm'
                           pressed={active}
@@ -167,6 +168,7 @@ export default function NoteShapesPage() {
                     })}
                     <span className='mx-1 text-ink-muted'>|</span>
                     <ToggleButton
+                      data-track='chord-voicings.note-shapes-page.flats'
                       size='sm'
                       pressed={useFlats}
                       onClick={() => {

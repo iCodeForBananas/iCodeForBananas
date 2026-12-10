@@ -156,6 +156,7 @@ export function PlaybackBar({
               />
             ))}
             <input
+              data-track='songwriter.playback-bar.seek'
               type="range"
               min={0}
               max={Math.max(duration, 0.1)}
@@ -172,13 +173,13 @@ export function PlaybackBar({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" size="icon-lg" variant="secondary" onClick={playback.restart} aria-label="Back to start">
+          <Button data-track='songwriter.playback-bar.back-to-start' type="button" size="icon-lg" variant="secondary" onClick={playback.restart} aria-label="Back to start">
             <RotateCcw className="h-4 w-4" />
           </Button>
-          <Button type="button" size="icon-lg" variant="secondary" onClick={() => playback.nudge(-NUDGE_SECONDS)} aria-label="Back 5 seconds">
+          <Button data-track='songwriter.playback-bar.back-5-seconds' type="button" size="icon-lg" variant="secondary" onClick={() => playback.nudge(-NUDGE_SECONDS)} aria-label="Back 5 seconds">
             <Rewind className="h-4 w-4" />
           </Button>
-          <Button variant="primary"
+          <Button data-track='songwriter.playback-bar.toggle' variant="primary"
             type="button"
             size="lg"
             onClick={playback.toggle}
@@ -188,7 +189,7 @@ export function PlaybackBar({
             {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             {!playback.ready ? "Loading" : playing ? "Pause" : "Play"}
           </Button>
-          <Button type="button" size="icon-lg" variant="secondary" onClick={() => playback.nudge(NUDGE_SECONDS)} aria-label="Forward 5 seconds">
+          <Button data-track='songwriter.playback-bar.forward-5-seconds' type="button" size="icon-lg" variant="secondary" onClick={() => playback.nudge(NUDGE_SECONDS)} aria-label="Forward 5 seconds">
             <FastForward className="h-4 w-4" />
           </Button>
 
@@ -216,6 +217,7 @@ export function PlaybackBar({
           </div>
 
           <Button
+            data-track='songwriter.playback-bar.keep-the-current-line-scrolled'
             type="button"
             size="lg"
             variant={follow ? "primary" : "secondary"}
@@ -226,7 +228,7 @@ export function PlaybackBar({
             <Crosshair className="h-4 w-4" />
             Follow
           </Button>
-          <Button type="button" size="icon-lg" variant="secondary" onClick={onClose} aria-label="Close playback">
+          <Button data-track='songwriter.playback-bar.close-playback' type="button" size="icon-lg" variant="secondary" onClick={onClose} aria-label="Close playback">
             <X className="h-4 w-4" />
           </Button>
         </div>

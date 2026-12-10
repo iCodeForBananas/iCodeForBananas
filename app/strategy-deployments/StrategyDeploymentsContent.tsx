@@ -80,7 +80,7 @@ export default function StrategyDeploymentsContent() {
       title="Deployed Strategies"
       breadcrumbs={[{ label: "Algo Back Tester", href: "/algo-backtest" }]}
       headerActions={
-        <Button variant="secondary" onClick={() => void load()}>
+        <Button data-track='strategy-deployments.refresh' variant="secondary" onClick={() => void load()}>
           <RotateCw className="size-4" />
           Refresh
         </Button>
@@ -89,7 +89,7 @@ export default function StrategyDeploymentsContent() {
       <div className="flex flex-col gap-4">
         <Text as="p" size="2" className="text-ink-muted">
           Strategies deployed from the backtester. One Lambda checks them every 5 minutes on weekdays and paper-trades each on Tradier when its bar closes (15 minutes later, for the sandbox&apos;s data delay). Results land on the{" "}
-          <Link href="/trading-leaderboard" className="underline">
+          <Link data-track='strategy-deployments.trading-leaderboard' href="/trading-leaderboard" className="underline">
             Trading Leaderboard
           </Link>
           .
@@ -155,11 +155,11 @@ export default function StrategyDeploymentsContent() {
                     </Table.Cell>
                     <Table.Cell>
                       <div className="flex justify-end gap-2">
-                        <Button size="sm" variant="secondary" disabled={busy === r.id} onClick={() => void setEnabled(r.id, !r.enabled)}>
+                        <Button data-track='strategy-deployments.enabled' size="sm" variant="secondary" disabled={busy === r.id} onClick={() => void setEnabled(r.id, !r.enabled)}>
                           {r.enabled ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
                           {r.enabled ? "Pause" : "Resume"}
                         </Button>
-                        <Button size="sm" variant="danger" disabled={busy === r.id || !!r.teardown_requested_at} onClick={() => remove(r)} aria-label={`Remove ${r.id}`}>
+                        <Button data-track='strategy-deployments.remove' size="sm" variant="danger" disabled={busy === r.id || !!r.teardown_requested_at} onClick={() => remove(r)} aria-label={`Remove ${r.id}`}>
                           <Trash2 className="size-3.5" />
                         </Button>
                       </div>

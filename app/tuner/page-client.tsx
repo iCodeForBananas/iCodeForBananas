@@ -154,6 +154,7 @@ export default function Tuner({ embedded = false }: { embedded?: boolean }) {
         {/* Listening state on the left, the tuning on the right. */}
         {listening ? (
           <button
+            data-track='tuner.stop-listening'
             type='button'
             onClick={stop}
             aria-label='Stop listening'
@@ -276,6 +277,7 @@ export default function Tuner({ embedded = false }: { embedded?: boolean }) {
 
         {!listening && (
           <button
+            data-track='tuner.start-tuner'
             type='button'
             onClick={() => void start()}
             aria-label='Start tuner'
@@ -301,6 +303,7 @@ export default function Tuner({ embedded = false }: { embedded?: boolean }) {
           const { letter, octave } = splitName(midi);
           return (
             <button
+              data-track='tuner.locked'
               key={i}
               type='button'
               aria-pressed={isLocked}

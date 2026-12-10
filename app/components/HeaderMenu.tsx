@@ -26,7 +26,7 @@ export default function HeaderMenu({
   return (
     <DropdownMenu.Root defaultOpen={defaultOpen}>
       <DropdownMenu.Trigger>
-        <button type='button' className={triggerClassName}>
+        <button data-track='header-menu.category' type='button' className={triggerClassName}>
           {category}
           <ChevronDown className='h-3.5 w-3.5' aria-hidden />
         </button>
@@ -34,7 +34,7 @@ export default function HeaderMenu({
       <DropdownMenu.Content align='start' className='min-w-48'>
         {items.map(({ href, text }) => (
           <DropdownMenu.Item key={href} asChild>
-            <Link href={href} aria-current={pathname === href ? "page" : undefined} className={cn(pathname === href && "font-semibold")}>
+            <Link data-track='header-menu.tool-link' href={href} aria-current={pathname === href ? "page" : undefined} className={cn(pathname === href && "font-semibold")}>
               {text}
             </Link>
           </DropdownMenu.Item>

@@ -45,7 +45,7 @@ export default function ProgressScreen({
     <div className='absolute inset-0 z-[60] bg-surface-sunken/95 backdrop-blur-sm safe-area flex flex-col'>
       <div className='flex items-center justify-between px-4 sm:px-6 py-4 shrink-0'>
         <h1 className='text-2xl font-black'>Progress</h1>
-        <Button size='md' variant='secondary' onClick={onClose} aria-label='Close progress'>
+        <Button data-track='space-math.progress-screen.close-progress' size='md' variant='secondary' onClick={onClose} aria-label='Close progress'>
           <X className='w-5 h-5' /> Close
         </Button>
       </div>

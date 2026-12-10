@@ -16,6 +16,7 @@ import AuthLinkHandler from "./components/AuthLinkHandler";
 import InstallPrompt from "./components/InstallPrompt";
 import UpdateAvailable from "./components/UpdateAvailable";
 import ToolEngagement from "./components/ToolEngagement";
+import ClickTracker from "./components/ClickTracker";
 
 /**
  * Every face on the site — UI chrome, song titles, library headers, all of
@@ -203,6 +204,7 @@ export default function RootLayout({
         <CopyPageHandler />
         <AuthLinkHandler />
         <ToolEngagement />
+        <ClickTracker />
       </body>
     </html>
   );

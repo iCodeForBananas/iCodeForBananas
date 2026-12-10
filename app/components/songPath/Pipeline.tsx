@@ -47,7 +47,7 @@ export default function Pipeline({
           <p className='font-display text-12 font-semibold uppercase tracking-[0.18em] text-primary-text'>Your pipeline</p>
           <h1 className='font-display text-32 font-semibold leading-tight tracking-tight'>Get the next song out</h1>
         </div>
-        <Button variant={starting ? "secondary" : "primary"} size='lg' onClick={() => setStarting((s) => !s)} data-testid='pipeline-new'>
+        <Button data-track='song-path.pipeline.starting' variant={starting ? "secondary" : "primary"} size='lg' onClick={() => setStarting((s) => !s)} data-testid='pipeline-new'>
           {starting ? <X className='h-4 w-4' /> : <Plus className='h-4 w-4' />}
           {starting ? "Close" : "Start a new song"}
         </Button>
@@ -86,7 +86,7 @@ export default function Pipeline({
                   ))}
                   {songs.length > PER_COLUMN && (
                     <li>
-                      <Link href='/songwriter' className='block px-2 py-2 text-13 font-medium text-primary-text'>
+                      <Link data-track='song-path.pipeline.more-in-songwriter' href='/songwriter' className='block px-2 py-2 text-13 font-medium text-primary-text'>
                         {songs.length - PER_COLUMN} more in Songwriter
                       </Link>
                     </li>
@@ -122,7 +122,7 @@ function SongCard({
   const id = sheet.id;
   return (
     <li className='rounded-md border border-line-subtle bg-surface-base p-3' data-testid='pipeline-song'>
-      <Link href={`/songwriter/${id}/preview`} className='block'>
+      <Link data-track='song-path.pipeline.songwriter' href={`/songwriter/${id}/preview`} className='block'>
         <p className='truncate text-15 font-semibold'>{sheet.title || "Untitled"}</p>
         <p className='mt-0.5 flex flex-wrap gap-x-2 text-12 text-ink-muted'>
           {sheet.key && <span>{sheet.key}</span>}
@@ -144,7 +144,7 @@ function SongCard({
         {stage === "recorded" && (
           <>
             <Action href={`/songwriter/${id}/preview`} icon={<Play className='h-4 w-4' />} label='Listen' />
-            <Button variant='primary' size='md' className='min-h-10' onClick={() => onFinished(sheet, true)}>
+            <Button data-track='song-path.pipeline.mark-finished' variant='primary' size='md' className='min-h-10' onClick={() => onFinished(sheet, true)}>
               <Check className='h-4 w-4' />
               Mark finished
             </Button>
@@ -153,7 +153,7 @@ function SongCard({
         {stage === "finished" && (
           <>
             <Action href={`/songwriter/${id}/preview`} icon={<Play className='h-4 w-4' />} label='Open' />
-            <Button variant='ghost' size='md' className='min-h-10' onClick={() => onFinished(sheet, false)}>
+            <Button data-track='song-path.pipeline.reopen' variant='ghost' size='md' className='min-h-10' onClick={() => onFinished(sheet, false)}>
               <RotateCcw className='h-4 w-4' />
               Reopen
             </Button>
@@ -167,7 +167,7 @@ function SongCard({
 function Action({ href, icon, label, primary }: { href: string; icon: React.ReactNode; label: string; primary?: boolean }) {
   return (
     <Button asChild variant={primary ? "primary" : "secondary"} size='md' className={cn("min-h-10")}>
-      <Link href={href}>
+      <Link data-track='song-path.pipeline.step-link' href={href}>
         {icon}
         {label}
       </Link>

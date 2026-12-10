@@ -19,7 +19,7 @@ export default function TunerDialog({ onClose }: { onClose: () => void }) {
             Tuner
           </Dialog.Title>
           <Dialog.Close>
-            <Button variant='ghost' size='icon' aria-label='Close tuner'>
+            <Button data-track='tuner-dialog.close-tuner' variant='ghost' size='icon' aria-label='Close tuner'>
               <X className='h-5 w-5' />
             </Button>
           </Dialog.Close>

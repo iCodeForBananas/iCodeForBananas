@@ -35,7 +35,7 @@ export function SongTakes({ songId }: { songId: string }) {
           Takes <span className='text-ink-muted'>{takes.length}</span>
         </h2>
         <Button asChild variant='secondary' size='lg'>
-          <Link href={`/recorder?song=${songId}`}>
+          <Link data-track='songwriter.song-takes.record-another' href={`/recorder?song=${songId}`}>
             <Mic className='h-4 w-4' />
             Record another
           </Link>
@@ -74,6 +74,7 @@ function TakeItem({ take }: { take: Take }) {
           <audio controls preload='metadata' src={urls[i]} className='h-11 min-w-0 flex-1' aria-label={`Play ${take.name}${take.files.length > 1 ? `, ${f.label}` : ""}`} />
           <Button asChild variant='ghost' size='icon-lg' className='h-11 w-11 shrink-0'>
             <a
+              data-track='songwriter.song-takes.download'
               href={urls[i]}
               download={`${safeFileName(take.name)}${take.files.length > 1 ? ` - ${f.label}` : ""}.${takeFileExtension(f.blob)}`}
               aria-label={`Download ${take.name}${take.files.length > 1 ? `, ${f.label}` : ""}`}

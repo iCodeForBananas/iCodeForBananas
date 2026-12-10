@@ -235,6 +235,7 @@ export default function ScaleTool({
           </span>
           <div className="flex gap-2">
             <Button
+              data-track='scale-tool.show-every-note'
               type="button"
               variant={selectedShape === null ? "primary" : "secondary"}
               aria-pressed={selectedShape === null}
@@ -249,6 +250,7 @@ export default function ScaleTool({
               const colour = SHAPE_COLOURS[key];
               return (
                 <button
+                  data-track='scale-tool.choose-shape'
                   key={key}
                   type="button"
                   onClick={() => chooseShape(key)}
@@ -359,6 +361,7 @@ export default function ScaleTool({
 
               return (
                 <g
+                  data-track='scale-tool.tap-to-hear-it'
                   key={`${s}-${col}`}
                   opacity={shown ? 1 : 0.45}
                   onClick={() => tuningMidi[s] !== undefined && strum([tuningMidi[s] + col])}
@@ -519,6 +522,7 @@ export default function ScaleTool({
           </div>
           {CAGED_ORDER.map(key => (
             <button
+              data-track='scale-tool.shape'
               key={key}
               type="button"
               onClick={() => chooseShape(selectedShape === key ? "all" : key)}

@@ -809,6 +809,7 @@ export default function AlgoBacktestPage() {
               actions={
                 <>
                   <Button
+                    data-track='algo-backtest.all'
                     size='sm'
                     variant='ghost'
                     onClick={() => setSelectedFiles((prev) => [...new Set([...prev, ...filteredDatasets.map((ds) => ds.file)])])}
@@ -817,6 +818,7 @@ export default function AlgoBacktestPage() {
                     All
                   </Button>
                   <Button
+                    data-track='algo-backtest.none'
                     size='sm'
                     variant='ghost'
                     onClick={() => setSelectedFiles([])}
@@ -844,6 +846,7 @@ export default function AlgoBacktestPage() {
                       const allSelected = filesForTf.every((f) => selectedFiles.includes(f));
                       return (
                         <Button
+                          data-track='algo-backtest.toggle-timeframe'
                           key={tf}
                           size='sm'
                           variant={allSelected ? "primary" : "secondary"}
@@ -877,6 +880,7 @@ export default function AlgoBacktestPage() {
                       <Badge key={file} variant='soft' className='gap-1 pr-1'>
                         {availableDatasets.find((ds) => ds.file === file)?.label ?? file}
                         <Button
+                          data-track='algo-backtest.remove'
                           size='icon-sm'
                           variant='ghost'
                           aria-label={`Remove ${availableDatasets.find((ds) => ds.file === file)?.label ?? file}`}
@@ -897,6 +901,7 @@ export default function AlgoBacktestPage() {
               actions={
                 <>
                   <Button
+                    data-track='algo-backtest.selected-strategy-ids'
                     size='sm'
                     variant='ghost'
                     onClick={() =>
@@ -956,6 +961,7 @@ export default function AlgoBacktestPage() {
                             }}
                           />
                           <Text
+                            data-track='algo-backtest.toggle-strategy-params'
                             size='2'
                             weight={emphasized ? "medium" : "regular"}
                             color={emphasized ? undefined : "gray"}
@@ -969,6 +975,7 @@ export default function AlgoBacktestPage() {
                           </Text>
                           {hasParams && (
                             <Button
+                              data-track='algo-backtest.toggle-expand'
                               size='icon-sm'
                               variant='ghost'
                               onClick={toggleExpand}
@@ -1057,7 +1064,7 @@ export default function AlgoBacktestPage() {
                                     </Flex>
                                   );
                                 })}
-                                <Button size='sm' variant='ghost' onClick={() => setSelectedStrategyId(s.id)}>
+                                <Button data-track='algo-backtest.edit' size='sm' variant='ghost' onClick={() => setSelectedStrategyId(s.id)}>
                                   Edit →
                                 </Button>
                               </Flex>
@@ -1370,6 +1377,7 @@ export default function AlgoBacktestPage() {
                   {lastRunCache && !lastRunCache.enabled && <> · caching unavailable</>}
                 </Text>
                 <Button
+                  data-track='algo-backtest.clear-cache'
                   size='sm'
                   variant='ghost'
                   onClick={() => void clearCache()}
@@ -1380,7 +1388,7 @@ export default function AlgoBacktestPage() {
                 </Button>
               </Flex>
             )}
-            <Button variant="primary"
+            <Button data-track='algo-backtest.run-batch-backtest' variant="primary"
               size='lg'
               onClick={runBatchBacktest}
               disabled={isRunningBatch || selectedFiles.length === 0 || selectedStrategyIds.length === 0}
@@ -1477,6 +1485,7 @@ export default function AlgoBacktestPage() {
                         </Flex>
                       </Text>
                       <Button
+                        data-track='algo-backtest.open-this-report-in-claude'
                         size='sm'
                         variant="secondary"
                         onClick={reviewWithClaude}
@@ -1486,6 +1495,7 @@ export default function AlgoBacktestPage() {
                         {copied ? "Opened in Claude" : "Review with Claude"}
                       </Button>
                       <Button
+                        data-track='algo-backtest.paper-trade-this-result-on'
                         size='sm'
                         variant="primary"
                         onClick={openDeploy}
@@ -1585,6 +1595,7 @@ export default function AlgoBacktestPage() {
                         const selected = selectedTradeId === trade.id;
                         return (
                           <Table.Row
+                            data-track='algo-backtest.selected-trade-id'
                             key={trade.id}
                             aria-selected={selected}
                             className={cn(

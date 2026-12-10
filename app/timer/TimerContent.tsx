@@ -113,6 +113,7 @@ export default function TimerContent() {
       <div className='grid flex-1 grid-cols-2 gap-3 sm:flex-none'>
         {PRESETS.map((s) => (
           <button
+            data-track='timer.start'
             key={s}
             type='button'
             onClick={() => start(s)}
@@ -153,6 +154,7 @@ export default function TimerContent() {
               {text}
             </span>
             <button
+              data-track='timer.stop-timer'
               type='button'
               onClick={stop}
               aria-label='Stop timer'

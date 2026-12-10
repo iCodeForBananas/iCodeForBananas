@@ -79,7 +79,7 @@ export default function RegisterForm() {
           </p>
           <p className='mt-5 text-13 text-ink-muted'>
             Already confirmed?{" "}
-            <Link href={loginHref} className='underline hover:text-ink-primary'>
+            <Link data-track='register.register-form.sign-in' href={loginHref} className='underline hover:text-ink-primary'>
               Sign in
             </Link>
           </p>
@@ -128,13 +128,13 @@ export default function RegisterForm() {
             required
             size='3'
           />
-          <Button type='submit' variant='primary' size='lg' disabled={loading} className='w-full'>
+          <Button data-track='register.create-account' type='submit' variant='primary' size='lg' disabled={loading} className='w-full'>
             {loading ? "Creating account…" : "Create Account"}
           </Button>
         </form>
         <p className='mt-5 text-center text-13 text-ink-muted'>
           Already have an account?{" "}
-          <Link href={loginHref} className='underline hover:text-ink-primary'>
+          <Link data-track='register.register-form.sign-in-2' href={loginHref} className='underline hover:text-ink-primary'>
             Sign in
           </Link>
         </p>

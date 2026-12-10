@@ -246,7 +246,7 @@ function Results({ result, onAgain }: { result: Result; onAgain: () => void }) {
       <Bento
         title='Your voice'
         actions={
-          <Button variant='ghost' size='sm' onClick={onAgain} data-testid='voice-again'>
+          <Button data-track='voice-range.test-again' variant='ghost' size='sm' onClick={onAgain} data-testid='voice-again'>
             <RotateCcw className='h-3.5 w-3.5' />
             Test again
           </Button>
@@ -291,6 +291,7 @@ function Results({ result, onAgain }: { result: Result; onAgain: () => void }) {
               const on = pc === picked;
               return (
                 <button
+                  data-track='voice-range.picked'
                   key={pc}
                   type='button'
                   aria-pressed={on}
@@ -342,7 +343,7 @@ function Results({ result, onAgain }: { result: Result; onAgain: () => void }) {
                     </div>
                     <div className='text-17 font-semibold text-ink-primary'>{chordsIn(fit.pitchClass, [...shape])}</div>
                   </div>
-                  <Button variant={minor ? "secondary" : "primary"} onClick={() => open(minor)} data-testid={`voice-open-${mode}`}>
+                  <Button data-track='voice-range.progressions-in' variant={minor ? "secondary" : "primary"} onClick={() => open(minor)} data-testid={`voice-open-${mode}`}>
                     Progressions in {name} {mode}
                     <ArrowRight className='h-4 w-4' />
                   </Button>
@@ -592,7 +593,7 @@ function VoiceRangeTester() {
               It takes about two minutes. Use a quiet room, and headphones if you have them, so the microphone hears you and
               not the notes it plays. Warm up with a hum first, and stop if anything hurts.
             </Text>
-            <Button variant='primary' size='xl' onClick={() => void begin()} data-testid='voice-start'>
+            <Button data-track='voice-range.start-the-test' variant='primary' size='xl' onClick={() => void begin()} data-testid='voice-start'>
               <Mic className='h-5 w-5' />
               Start the test
             </Button>
@@ -611,7 +612,7 @@ function VoiceRangeTester() {
           bodyClassName='flex flex-1 flex-col justify-center'
           title={`Test ${stepNumber + 1} of ${STEPS.length} · ${STEPS[stepNumber].title}`}
           actions={
-            <Button variant='ghost' size='sm' onClick={cancel}>
+            <Button data-track='voice-range.cancel' variant='ghost' size='sm' onClick={cancel}>
               Cancel
             </Button>
           }
@@ -641,17 +642,17 @@ function VoiceRangeTester() {
                 <div className='flex flex-wrap justify-center gap-2'>
                   {speaking !== null ? (
                     <>
-                      <Button variant='secondary' size='lg' onClick={redoSpeak}>
+                      <Button data-track='voice-range.redo' variant='secondary' size='lg' onClick={redoSpeak}>
                         <RotateCcw className='h-4 w-4' />
                         Redo
                       </Button>
-                      <Button variant='primary' size='lg' onClick={() => setStep("low")} data-testid='voice-next'>
+                      <Button data-track='voice-range.next-lowest-note' variant='primary' size='lg' onClick={() => setStep("low")} data-testid='voice-next'>
                         Next: lowest note
                         <ArrowRight className='h-4 w-4' />
                       </Button>
                     </>
                   ) : (
-                    <Button variant='secondary' size='lg' onClick={() => setStep("low")}>
+                    <Button data-track='voice-range.skip' variant='secondary' size='lg' onClick={() => setStep("low")}>
                       <SkipForward className='h-4 w-4' />
                       Skip
                     </Button>
@@ -676,6 +677,7 @@ function VoiceRangeTester() {
                 <RangeBar full={{ low, high }} speaking={speaking} live={live} />
                 <div className='flex flex-wrap justify-center gap-2'>
                   <Button
+                    data-track='voice-range.start-over'
                     variant='secondary'
                     size='lg'
                     disabled={(step === "low" ? low : high) === null}
@@ -685,6 +687,7 @@ function VoiceRangeTester() {
                     Start over
                   </Button>
                   <Button
+                    data-track='voice-range.hear-it'
                     variant='secondary'
                     size='lg'
                     disabled={(step === "low" ? low : high) === null}
@@ -694,6 +697,7 @@ function VoiceRangeTester() {
                     Hear it
                   </Button>
                   <Button
+                    data-track='voice-range.confirm-note'
                     variant='primary'
                     size='lg'
                     disabled={(step === "low" ? low : high) === null}
@@ -756,15 +760,15 @@ function VoiceRangeTester() {
                   ))}
                 </div>
                 <div className='flex flex-wrap justify-center gap-2'>
-                  <Button variant='secondary' size='lg' disabled={phase === "heard"} onClick={() => playTarget(targets[matchIndex])}>
+                  <Button data-track='voice-range.hear-it-again' variant='secondary' size='lg' disabled={phase === "heard"} onClick={() => playTarget(targets[matchIndex])}>
                     <Volume2 className='h-4 w-4' />
                     Hear it again
                   </Button>
-                  <Button variant='secondary' size='lg' disabled={phase === "heard"} onClick={skipMatch}>
+                  <Button data-track='voice-range.skip-this-note' variant='secondary' size='lg' disabled={phase === "heard"} onClick={skipMatch}>
                     <SkipForward className='h-4 w-4' />
                     Skip this note
                   </Button>
-                  <Button variant='ghost' size='lg' onClick={finish} data-testid='voice-finish'>
+                  <Button data-track='voice-range.finish-now' variant='ghost' size='lg' onClick={finish} data-testid='voice-finish'>
                     Finish now
                   </Button>
                 </div>

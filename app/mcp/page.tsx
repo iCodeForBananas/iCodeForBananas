@@ -93,7 +93,7 @@ export default function McpPage() {
       </p>
       <p className='mt-1 mb-8 text-13 text-ink-muted'>
         MCP Registry name: <code className='font-mono text-ink-primary'>{MCP_SERVER.name}</code>.{" "}
-        <a href={SERVER_CARD_PATH} className='underline underline-offset-2'>
+        <a data-track='mcp.server-card' href={SERVER_CARD_PATH} className='underline underline-offset-2'>
           Server card
         </a>
       </p>
@@ -133,8 +133,8 @@ export default function McpPage() {
       </ul>
 
       <p className='mt-10 text-13 text-ink-muted'>
-        Prefer the web? Browse <Link href='/songs' className='underline underline-offset-2'>public songs</Link> or open
-        the <Link href='/songwriter' className='underline underline-offset-2'>Songwriter</Link>.
+        Prefer the web? Browse <Link data-track='mcp.public-songs' href='/songs' className='underline underline-offset-2'>public songs</Link> or open
+        the <Link data-track='mcp.songwriter' href='/songwriter' className='underline underline-offset-2'>Songwriter</Link>.
       </p>
     </main>
   );

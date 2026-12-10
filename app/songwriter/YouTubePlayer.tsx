@@ -328,6 +328,7 @@ export function YouTubePanel({
               : "Loading video…"}
         </span>
         <Button
+          data-track='songwriter.you-tube-player.open'
           type="button"
           size="icon-sm"
           variant="ghost"
@@ -348,6 +349,7 @@ export function YouTubePanel({
         <p className="px-3 py-2 text-[0.7rem] leading-snug text-ink-muted">
           This one can&apos;t be embedded — playback fell back to the stopwatch.{" "}
           <a
+            data-track='songwriter.you-tube-player.open-on-you-tube'
             href={link.url}
             target="_blank"
             rel="noreferrer"

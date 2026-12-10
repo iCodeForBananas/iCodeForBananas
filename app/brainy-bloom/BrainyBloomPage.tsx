@@ -211,7 +211,7 @@ const ParentDashboard = ({ history, onClose }: { history: UserHistory[]; onClose
     <Dialog.Content maxWidth="42rem" aria-describedby={undefined} className="flex max-h-[80vh] flex-col overflow-hidden p-0">
       <Flex justify="between" align="center" className="border-b border-line-subtle p-6">
         <Dialog.Title size="6" mb="0" className="flex items-center gap-2"><Settings className="w-6 h-6" /> Parent Dashboard</Dialog.Title>
-        <Button size="icon-lg" variant="ghost" onClick={onClose} aria-label="Close dashboard"><XCircle className="w-8 h-8" /></Button>
+        <Button data-track='brainy-bloom.close-dashboard' size="icon-lg" variant="ghost" onClick={onClose} aria-label="Close dashboard"><XCircle className="w-8 h-8" /></Button>
       </Flex>
       <div className="p-6 overflow-y-auto flex-1">
         <h3 className="text-lg font-semibold mb-4 text-ink-primary">Performance Metrics</h3>
@@ -337,12 +337,12 @@ export default function BrainyBloomPage() {
                 <h1 className="text-7xl font-black text-ink-primary tracking-tight mb-6">Brainy Bloom</h1>
                 <p className="text-2xl text-ink-muted max-w-md mx-auto mb-12">Ready to grow your brain?</p>
               </motion.div>
-              <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} onClick={() => startLevel(1)}
+              <motion.button data-track='brainy-bloom.start' whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} onClick={() => startLevel(1)}
                 className="group relative w-full max-w-md py-12 bg-primary-solid text-ink-on-primary font-black text-5xl rounded-lg shadow-overlay transition-all flex flex-col items-center gap-4">
                 <span className="flex items-center gap-4">START <ChevronRight className="w-16 h-16" /></span>
                 <span className="text-xl opacity-60 font-bold uppercase tracking-widest">{LEVELS[0]?.title}</span>
               </motion.button>
-              <div onMouseDown={handleLongPressStart} onMouseUp={handleLongPressEnd} onTouchStart={handleLongPressStart} onTouchEnd={handleLongPressEnd}
+              <div data-track='brainy-bloom.settings-long-press' onMouseDown={handleLongPressStart} onMouseUp={handleLongPressEnd} onTouchStart={handleLongPressStart} onTouchEnd={handleLongPressEnd}
                 className="fixed bottom-8 right-8 p-4 bg-surface-sunken rounded-full cursor-help border border-line-subtle">
                 <Settings className="w-6 h-6 text-ink-muted" />
               </div>
@@ -355,7 +355,7 @@ export default function BrainyBloomPage() {
             <div className="min-h-screen flex flex-col bg-surface-base">
               <div className="p-6 flex justify-between items-center bg-surface-sunken border-b-4 border-line-subtle">
                 <div className="flex items-center gap-4">
-                  <Button size="icon-xl" variant="secondary" onClick={resetAndGoHome} aria-label="Home" className="h-16 w-16 "><Home className="w-8 h-8" /></Button>
+                  <Button data-track='brainy-bloom.home' size="icon-xl" variant="secondary" onClick={resetAndGoHome} aria-label="Home" className="h-16 w-16 "><Home className="w-8 h-8" /></Button>
                   <div className="text-primary-text font-bold text-lg">Level {currentLevel}/5 <span className="text-ink-muted font-normal text-sm">— {LEVELS[currentLevel - 1]?.description}</span></div>
                 </div>
                 <div className="flex-1 px-8">
@@ -374,7 +374,7 @@ export default function BrainyBloomPage() {
               <div className="flex-1 flex flex-col items-center justify-center p-8">
                 <motion.div key={q.id} initial={{ x: 50, opacity: 0 }} animate={{ x: 0, opacity: 1 }} className="w-full max-w-3xl text-center">
                   <div className="mb-8 flex flex-col items-center">
-                    <Button size="icon-xl" variant="secondary" onClick={() => speak(q.prompt)} aria-label="Read the question aloud"
+                    <Button data-track='brainy-bloom.read-the-question-aloud' size="icon-xl" variant="secondary" onClick={() => speak(q.prompt)} aria-label="Read the question aloud"
                       className="mb-6 h-24 w-24 shadow-2xl transition-transform hover:scale-105">
                       <Volume2 className="w-12 h-12" />
                     </Button>
@@ -401,7 +401,7 @@ export default function BrainyBloomPage() {
                   )}
                   <div className="grid grid-cols-2 gap-6">
                     {q.options.map((option, idx) => (
-                      <button key={idx} onClick={() => handleOptionClick(option)} disabled={feedback !== null}
+                      <button data-track='brainy-bloom.option-click' key={idx} onClick={() => handleOptionClick(option)} disabled={feedback !== null}
                         className={`h-32 text-4xl font-bold rounded-lg transition-all shadow-xl border-2 ${
                           feedback === "incorrect" && option === q.correctAnswer ? "bg-success/25 border-success text-ink-primary scale-105 ring-4 ring-success"
                             : selectedOption === option
@@ -412,7 +412,7 @@ export default function BrainyBloomPage() {
                   </div>
                   {feedback === "incorrect" && (
                     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mt-8">
-                      <Button variant="primary" onClick={handleContinue} size="xl" className="h-auto w-full py-6 text-2xl font-bold transition-transform hover:scale-105">
+                      <Button data-track='brainy-bloom.continue-to-next-question' variant="primary" onClick={handleContinue} size="xl" className="h-auto w-full py-6 text-2xl font-bold transition-transform hover:scale-105">
                         Continue to Next Question <ChevronRight className="w-8 h-8" />
                       </Button>
                     </motion.div>
@@ -462,11 +462,11 @@ export default function BrainyBloomPage() {
                   <div className="text-6xl font-black text-ink-primary">{sessionScore}/5</div>
                 </Bento>
                 {currentLevel < 5 ? (
-                  <Button variant="primary" onClick={() => startLevel(currentLevel + 1)} size="xl" className="h-auto w-full py-6 text-2xl font-bold transition-transform hover:scale-105">
+                  <Button data-track='brainy-bloom.level' variant="primary" onClick={() => startLevel(currentLevel + 1)} size="xl" className="h-auto w-full py-6 text-2xl font-bold transition-transform hover:scale-105">
                     Level {currentLevel + 1} <ChevronRight className="w-8 h-8" />
                   </Button>
                 ) : (
-                  <Button variant="primary" onClick={() => { playSound("success"); setGameState("game_complete"); }} size="xl" className="h-auto w-full py-6 text-2xl font-bold transition-transform hover:scale-105">
+                  <Button data-track='brainy-bloom.see-results' variant="primary" onClick={() => { playSound("success"); setGameState("game_complete"); }} size="xl" className="h-auto w-full py-6 text-2xl font-bold transition-transform hover:scale-105">
                     See Results <ChevronRight className="w-8 h-8" />
                   </Button>
                 )}
@@ -486,7 +486,7 @@ export default function BrainyBloomPage() {
                 <Bento size="4" title="Total Score" className="mb-8 rounded-lg">
                   <div className="text-6xl font-black text-ink-primary">{userState.totalScore}/25</div>
                 </Bento>
-                <Button variant="primary" onClick={resetAndGoHome} size="xl" className="h-auto w-full py-6 text-2xl font-bold transition-transform hover:scale-105">
+                <Button data-track='brainy-bloom.play-again' variant="primary" onClick={resetAndGoHome} size="xl" className="h-auto w-full py-6 text-2xl font-bold transition-transform hover:scale-105">
                   <Home className="w-8 h-8" /> Play Again
                 </Button>
               </motion.div>

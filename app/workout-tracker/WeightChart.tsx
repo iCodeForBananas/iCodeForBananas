@@ -45,6 +45,7 @@ export default function WeightChart({
           }
         />
         <Legend
+          data-track='workout-tracker.weight-chart.toggle'
           wrapperStyle={{ fontSize: "12px", cursor: "pointer" }}
           onClick={(e) => onToggle(e.value as string)}
         />

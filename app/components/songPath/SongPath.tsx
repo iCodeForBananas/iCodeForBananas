@@ -167,6 +167,7 @@ export default function SongPath({ onDone }: { onDone?: () => void } = {}) {
         <div className='flex flex-wrap gap-2' role='group' aria-label='Feeling'>
           {FEELINGS.map((f) => (
             <button
+              data-track='song-path.update'
               key={f.id}
               type='button'
               aria-pressed={draft.feeling === f.id}
@@ -193,6 +194,7 @@ export default function SongPath({ onDone }: { onDone?: () => void } = {}) {
               <label className='flex items-center gap-2 text-13 text-ink-muted'>
                 Key
                 <select
+                  data-track='song-path.key'
                   value={ROOTS.includes(rootNote) ? rootNote : rootNote}
                   onChange={(e) => updateGuitarSettings({ rootNote: e.target.value })}
                   className='h-11 rounded-md border border-line-subtle bg-surface-raised px-3 text-15 text-ink-primary'
@@ -219,6 +221,7 @@ export default function SongPath({ onDone }: { onDone?: () => void } = {}) {
                     )}
                   >
                     <button
+                      data-track='song-path.update-2'
                       type='button'
                       onClick={() => update({ progression: p.name })}
                       aria-pressed={chosen}
@@ -246,7 +249,7 @@ export default function SongPath({ onDone }: { onDone?: () => void } = {}) {
                         ))}
                       </span>
                     </button>
-                    <Button variant='secondary' size='lg' onClick={() => hear(p)} className='mt-auto'>
+                    <Button data-track='song-path.hear' variant='secondary' size='lg' onClick={() => hear(p)} className='mt-auto'>
                       {chosen && playingIdx !== null ? <Square className='h-4 w-4' /> : <Play className='h-4 w-4' />}
                       {chosen && playingIdx !== null ? "Stop" : "Hear it"}
                     </Button>
@@ -264,6 +267,7 @@ export default function SongPath({ onDone }: { onDone?: () => void } = {}) {
           <div className='grid gap-4 md:grid-cols-2'>
             <div className='flex flex-col gap-2'>
               <input
+                data-track='song-path.song-title'
                 value={draft.title}
                 onChange={(e) => update({ title: e.target.value })}
                 placeholder={progression?.name ?? "Title"}
@@ -271,6 +275,7 @@ export default function SongPath({ onDone }: { onDone?: () => void } = {}) {
                 className='h-11 rounded-md border border-line-subtle bg-surface-raised px-3 text-16 font-semibold text-ink-primary placeholder:text-ink-muted'
               />
               <textarea
+                data-track='song-path.lyrics'
                 value={draft.lyrics}
                 onChange={(e) => update({ lyrics: e.target.value })}
                 placeholder={"One line per pass of the chords.\nStart with whatever's true today."}
@@ -299,12 +304,12 @@ export default function SongPath({ onDone }: { onDone?: () => void } = {}) {
           <div className='flex flex-col gap-3'>
             <div className='flex flex-wrap items-center gap-3'>
               {rec.state === "recording" ? (
-                <Button variant='danger' size='lg' onClick={rec.stop} data-testid='path-stop'>
+                <Button data-track='song-path.stop' variant='danger' size='lg' onClick={rec.stop} data-testid='path-stop'>
                   <Square className='h-4 w-4' />
                   Stop · <span className='font-mono tabular-nums'>{formatDuration(rec.elapsed)}</span>
                 </Button>
               ) : (
-                <Button variant={rec.sketch ? "secondary" : "primary"} size='lg' onClick={() => void rec.start()} data-testid='path-record'>
+                <Button data-track='song-path.start' variant={rec.sketch ? "secondary" : "primary"} size='lg' onClick={() => void rec.start()} data-testid='path-record'>
                   <Mic className='h-4 w-4' />
                   {rec.sketch ? "Record again" : "Record a take"}
                 </Button>
@@ -312,7 +317,7 @@ export default function SongPath({ onDone }: { onDone?: () => void } = {}) {
               {rec.sketch && rec.state !== "recording" && (
                 <>
                   <audio controls src={rec.sketch.url} className='h-11 min-w-0 flex-1' data-testid='path-take' />
-                  <Button variant='ghost' size='icon-lg' onClick={rec.discard} aria-label='Discard take'>
+                  <Button data-track='song-path.discard-take' variant='ghost' size='icon-lg' onClick={rec.discard} aria-label='Discard take'>
                     <Trash2 className='h-4 w-4' />
                   </Button>
                 </>
@@ -321,7 +326,7 @@ export default function SongPath({ onDone }: { onDone?: () => void } = {}) {
             {rec.error && <p className='text-13 text-danger'>{rec.error}</p>}
             <p className='text-12 text-ink-muted'>
               Uses this device&apos;s microphone. For a proper take with an audio interface, open the{" "}
-              <Link href='/recorder' className='text-primary-text underline'>
+              <Link data-track='song-path.recorder' href='/recorder' className='text-primary-text underline'>
                 Recorder
               </Link>{" "}
               after saving.
@@ -334,24 +339,24 @@ export default function SongPath({ onDone }: { onDone?: () => void } = {}) {
       {step3 && (
         <li className='flex flex-wrap items-center gap-3 rounded-lg border border-line-subtle bg-surface-raised p-4'>
           {user ? (
-            <Button variant='primary' size='lg' onClick={() => void save()} disabled={saving} data-testid='path-save'>
+            <Button data-track='song-path.save' variant='primary' size='lg' onClick={() => void save()} disabled={saving} data-testid='path-save'>
               <Save className='h-4 w-4' />
               {saving ? "Saving…" : `Save “${title}” to Songwriter`}
             </Button>
           ) : (
             <>
               <Button asChild variant='primary' size='lg'>
-                <Link href='/register?returnTo=/'>Create an account to save it</Link>
+                <Link data-track='song-path.create-an-account-to-save' href='/register?returnTo=/'>Create an account to save it</Link>
               </Button>
               <span className='text-13 text-ink-muted'>
                 Your draft stays here.{" "}
-                <Link href='/login?returnTo=/' className='text-primary-text underline'>
+                <Link data-track='song-path.sign-in' href='/login?returnTo=/' className='text-primary-text underline'>
                   Sign in
                 </Link>
               </span>
             </>
           )}
-          <Button variant='ghost' size='lg' onClick={reset} className='ml-auto'>
+          <Button data-track='song-path.start-over' variant='ghost' size='lg' onClick={reset} className='ml-auto'>
             <RotateCcw className='h-4 w-4' />
             Start over
           </Button>

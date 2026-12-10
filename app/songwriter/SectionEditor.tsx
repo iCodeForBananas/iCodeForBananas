@@ -57,6 +57,7 @@ export default function SectionEditor({
 
   return (
     <div
+      data-track='songwriter.section-editor.name-preview-cancel'
       className='fixed inset-0 z-[60] flex items-end justify-center bg-surface-sunken/50 sm:items-center print:hidden'
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onCancel();
@@ -72,7 +73,7 @@ export default function SectionEditor({
           <span className='text-sm font-semibold text-ink-primary'>
             {editing ? "Section name" : `New section${afterLabel ? ` after ${afterLabel}` : ""}`}
           </span>
-          <Button type='button' size='icon-lg' variant='ghost' onClick={onCancel} aria-label='Close without saving'>
+          <Button data-track='songwriter.section-editor.close-without-saving' type='button' size='icon-lg' variant='ghost' onClick={onCancel} aria-label='Close without saving'>
             <X className='w-5 h-5' />
           </Button>
         </div>
@@ -81,6 +82,7 @@ export default function SectionEditor({
           <div className='flex flex-wrap gap-2'>
             {SECTION_TYPES.map((t) => (
               <Button
+                data-track='songwriter.section-editor.pick-type'
                 key={t}
                 type='button'
                 size='lg'
@@ -128,10 +130,10 @@ export default function SectionEditor({
           </div>
 
           <div className='mt-4 flex gap-2'>
-            <Button type='button' size='xl' variant='secondary' onClick={onCancel} className='flex-1'>
+            <Button data-track='songwriter.section-editor.cancel' type='button' size='xl' variant='secondary' onClick={onCancel} className='flex-1'>
               Cancel
             </Button>
-            <Button variant="primary" type='button' size='xl' onClick={add} className='flex-[2]'>
+            <Button data-track='songwriter.section-editor.add' variant="primary" type='button' size='xl' onClick={add} className='flex-[2]'>
               <Check className='w-4 h-4' />
               {editing ? "Save name" : "Add section"}
             </Button>

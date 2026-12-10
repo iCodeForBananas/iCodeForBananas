@@ -57,7 +57,7 @@ export default function ShareMenu({
   return (
     <Popover.Root onOpenChange={(open) => !open && setCopied(null)}>
       <Popover.Trigger>
-        <Button variant='secondary' size='lg' aria-label='Share' title='Share' data-testid='share-song'>
+        <Button data-track='songwriter.share-menu.share' variant='secondary' size='lg' aria-label='Share' title='Share' data-testid='share-song'>
           <Share2 className='w-5 h-5' />
           <span className={styles.hideSm}>Share</span>
         </Button>
@@ -82,7 +82,7 @@ export default function ShareMenu({
             onCopy={onLinkCopied}
             data-testid='share-url'
           />
-          <Button variant='primary' onClick={() => void copyLink()} data-testid='share-copy-link'>
+          <Button data-track='songwriter.share-menu.copy-link' variant='primary' onClick={() => void copyLink()} data-testid='share-copy-link'>
             {copied === "link" ? <Check className='w-4 h-4' /> : <Link2 className='w-4 h-4' />}
             {copied === "link" ? "Copied" : "Copy link"}
           </Button>
@@ -90,6 +90,7 @@ export default function ShareMenu({
 
         <div className='mt-3 flex flex-col gap-1 border-t border-line-subtle pt-3'>
           <Button
+            data-track='songwriter.share-menu.then'
             variant='ghost'
             className='justify-start'
             onClick={() => void onCopyText().then(() => flash("text"), () => {})}
@@ -100,6 +101,7 @@ export default function ShareMenu({
           </Button>
           <Popover.Close>
             <Button
+              data-track='songwriter.share-menu.opens-the-print-dialog-choose'
               variant='ghost'
               className='justify-start'
               onClick={onPrint}

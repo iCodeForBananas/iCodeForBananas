@@ -45,7 +45,7 @@ export function DuplicateButton({ song }: { song: ForkSource }) {
 
   return (
     <div className='flex items-center gap-2'>
-      <Button variant='secondary' size='sm' onClick={duplicate} disabled={busy} data-testid='duplicate'>
+      <Button data-track='songwriter.duplicate-button.duplicate' variant='secondary' size='sm' onClick={duplicate} disabled={busy} data-testid='duplicate'>
         <Copy className='size-3.5' />
         {busy ? "Copying" : "Duplicate to my library"}
       </Button>

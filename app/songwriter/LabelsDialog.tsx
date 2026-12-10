@@ -79,6 +79,7 @@ export default function LabelsDialog({
               <div className='flex flex-wrap gap-1.5'>
                 {offered.map((label) => (
                   <button
+                    data-track='songwriter.labels-dialog.pick-label'
                     key={label.toLowerCase()}
                     type='button'
                     onClick={() => {
@@ -94,10 +95,10 @@ export default function LabelsDialog({
             </div>
           )}
           <Flex justify='end' gap='2' mt='4'>
-            <Button type='button' variant='ghost' size='lg' onClick={onClose}>
+            <Button data-track='songwriter.labels-dialog.cancel' type='button' variant='ghost' size='lg' onClick={onClose}>
               Cancel
             </Button>
-            <Button type='submit' variant='primary' size='lg' data-testid='labels-save'>
+            <Button data-track='songwriter.labels-dialog.save' type='submit' variant='primary' size='lg' data-testid='labels-save'>
               Save
             </Button>
           </Flex>

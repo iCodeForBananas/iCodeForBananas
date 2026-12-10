@@ -19,6 +19,7 @@ export function RowButton({
 }: React.ComponentProps<typeof Button> & { active?: boolean }) {
   return (
     <Button
+      data-track='songwriter.sidebar-row'
       type='button'
       size='xl'
       variant={active ? "primary" : "ghost"}

@@ -153,6 +153,7 @@ export default function LeadSheetList() {
         <div className='flex-1 flex flex-col items-center justify-center text-center'>
           <p className='text-ink-muted mb-6'>Sign in to create and manage your lead sheets.</p>
           <Link
+            data-track='songwriter.sign-in'
             href='/login'
             className='inline-block rounded-md bg-surface-base px-6 py-2 text-sm font-medium text-primary-text'
           >
@@ -181,7 +182,7 @@ export default function LeadSheetList() {
                 {listReady && <span className='text-15 text-ink-muted'>{sheets.length}</span>}
                 {offline && <OfflineBadge />}
               </div>
-              <Button variant='primary' size='lg' onClick={handleCreateSheet}>
+              <Button data-track='songwriter.new-song' variant='primary' size='lg' onClick={handleCreateSheet}>
                 <Plus className='h-5 w-5' />
                 New song
               </Button>
@@ -190,6 +191,7 @@ export default function LeadSheetList() {
               <div className='relative min-w-0 flex-1'>
                 <Search className='pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted' />
                 <input
+                  data-track='songwriter.search-by-title-artist'
                   type='search'
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
@@ -224,6 +226,7 @@ export default function LeadSheetList() {
                   ] as const
                 ).map(({ value, label, Icon }) => (
                   <button
+                    data-track='songwriter.density'
                     key={value}
                     type='button'
                     aria-pressed={density === value}
@@ -247,6 +250,7 @@ export default function LeadSheetList() {
                   const on = labelFilter?.toLowerCase() === label.toLowerCase();
                   return (
                     <button
+                      data-track='songwriter.label-filter'
                       key={label.toLowerCase()}
                       type='button'
                       aria-pressed={on}
@@ -276,7 +280,7 @@ export default function LeadSheetList() {
             <div className='flex flex-col items-center justify-center gap-4 py-24 text-center text-ink-muted'>
               <Music className='h-12 w-12 opacity-40' />
               <p className='text-16'>No songs yet.</p>
-              <Button variant='primary' size='lg' onClick={handleCreateSheet}>
+              <Button data-track='songwriter.write-your-first-song' variant='primary' size='lg' onClick={handleCreateSheet}>
                 <Plus className='h-5 w-5' />
                 Write your first song
               </Button>
@@ -401,6 +405,7 @@ function SongCard({
 
   const star = (
     <Button
+      data-track='songwriter.favorite'
       size='icon-lg'
       variant='ghost'
       onClick={onFavorite}
@@ -415,13 +420,13 @@ function SongCard({
 
   const actions = (
     <div className='flex shrink-0 items-center gap-2'>
-      <Button variant='secondary' size='lg' onClick={onEdit} className='h-11'>
+      <Button data-track='songwriter.edit' variant='secondary' size='lg' onClick={onEdit} className='h-11'>
         <Pencil className='h-4 w-4' />
         Edit
       </Button>
       <DropdownMenu.Root>
         <DropdownMenu.Trigger>
-          <Button variant='ghost' size='icon-lg' aria-label={`More for ${sheet.title || "this song"}`} className='h-11 w-11'>
+          <Button data-track='songwriter.more' variant='ghost' size='icon-lg' aria-label={`More for ${sheet.title || "this song"}`} className='h-11 w-11'>
             <MoreHorizontal className='h-5 w-5' />
           </Button>
         </DropdownMenu.Trigger>
@@ -468,6 +473,7 @@ function SongCard({
   // The title area is one big button: tapping a song opens it.
   const body = (
     <button
+      data-track='songwriter.open'
       type='button'
       onClick={onOpen}
       className='flex min-w-0 flex-1 flex-col items-start gap-1.5 rounded-md text-left focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-focus'

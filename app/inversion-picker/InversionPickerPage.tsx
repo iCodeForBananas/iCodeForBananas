@@ -158,7 +158,7 @@ export default function InversionPickerPage() {
           <div className="text-xs font-semibold uppercase tracking-widest text-ink-muted mb-2">Note</div>
           <div className="flex flex-wrap gap-1">
             {sharpNotes.map((n) => (
-              <ToggleButton key={n} size="sm" pressed={note === n} onClick={() => setNote(n)}>
+              <ToggleButton data-track='inversion-picker.note' key={n} size="sm" pressed={note === n} onClick={() => setNote(n)}>
                 {n}
               </ToggleButton>
             ))}
@@ -169,7 +169,7 @@ export default function InversionPickerPage() {
           <div className="text-xs font-semibold uppercase tracking-widest text-ink-muted mb-2">Type</div>
           <div className="flex flex-wrap gap-1">
             {chordTypes.map((t) => (
-              <ToggleButton key={t} size="sm" pressed={type === t} onClick={() => setType(t)}>
+              <ToggleButton data-track='inversion-picker.type' key={t} size="sm" pressed={type === t} onClick={() => setType(t)}>
                 {t}
               </ToggleButton>
             ))}

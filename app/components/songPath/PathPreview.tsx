@@ -54,6 +54,7 @@ export default function PathPreview({
           chords.map((c, ci) =>
             at[ci] === word ? (
               <button
+                data-track='song-path.path-preview.held'
                 key={ci}
                 type='button'
                 aria-pressed={holding && held.chord === ci}
@@ -77,6 +78,7 @@ export default function PathPreview({
               <span key={wi} className='flex flex-col items-start gap-1'>
                 <span className='flex min-h-9 gap-1'>{chordButtons(wi)}</span>
                 <button
+                  data-track='song-path.path-preview.drop'
                   type='button'
                   onClick={() => drop(wi)}
                   disabled={!holding}
@@ -96,6 +98,7 @@ export default function PathPreview({
               <span className='flex flex-col items-start gap-1'>
                 <span className='flex min-h-9 gap-1'>{chordButtons(words.length)}</span>
                 <button
+                  data-track='song-path.path-preview.end'
                   type='button'
                   onClick={() => drop(words.length)}
                   disabled={!holding}

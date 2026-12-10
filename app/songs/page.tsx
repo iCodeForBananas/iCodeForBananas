@@ -47,7 +47,7 @@ export default async function SongsPage() {
       {songs.length === 0 ? (
         <p className='text-ink-muted'>
           No public songs yet.{" "}
-          <Link href='/songwriter' className='underline underline-offset-2'>
+          <Link data-track='songs.write-one' href='/songwriter' className='underline underline-offset-2'>
             Write one
           </Link>{" "}
           and set it to Public to list it here.
@@ -57,6 +57,7 @@ export default async function SongsPage() {
           {songs.map((s) => (
             <li key={s.id}>
               <Link
+                data-track='songs.key'
                 href={songPath(s.id)}
                 className='flex items-baseline justify-between gap-4 py-3 hover:bg-surface-overlay px-2 -mx-2 rounded'
               >

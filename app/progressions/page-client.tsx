@@ -146,6 +146,7 @@ function ProgressionChordCard({
     <Bento className={`relative flex flex-col items-center gap-2 ${onRemove ? "ring-1 ring-primary-solid/50" : ""}`}>
       {onRemove && (
         <button
+          data-track='progressions.remove-added'
           type="button"
           onClick={onRemove}
           aria-label={`Remove added ${roman}`}
@@ -495,6 +496,7 @@ export default function ProgressionsTool() {
         <label className="col-span-2 flex min-w-0 flex-col gap-0.5 sm:col-span-3 lg:min-w-56 lg:flex-1">
           <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">Search</span>
           <input
+            data-track='progressions.search-progressions'
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -577,7 +579,7 @@ export default function ProgressionsTool() {
           {visible.length} {visible.length === 1 ? "progression" : "progressions"} in {selectedNote} {keyMode}
         </span>
         {filtered && (
-          <Button variant="secondary" size="sm" onClick={clearFilters}>
+          <Button data-track='progressions.clear-filters' variant="secondary" size="sm" onClick={clearFilters}>
             Clear filters
           </Button>
         )}
@@ -590,6 +592,7 @@ export default function ProgressionsTool() {
             const on = k.pitchClass === currentPc;
             return (
               <button
+                data-track='progressions.update-guitar-settings'
                 key={k.pitchClass}
                 type="button"
                 aria-pressed={on}
@@ -652,6 +655,7 @@ export default function ProgressionsTool() {
               const active = p.name === selectedProgressionName;
               return (
                 <button
+                  data-track='progressions.selected-progression-name'
                   key={p.name}
                   type="button"
                   role="option"
@@ -725,11 +729,12 @@ export default function ProgressionsTool() {
           </div>
 
           <div className="flex shrink-0 flex-col items-start gap-2">
-            <Button variant="primary" size="lg" onClick={() => setPlaying(true)} data-testid="play-mode-open">
+            <Button data-track='progressions.play-mode' variant="primary" size="lg" onClick={() => setPlaying(true)} data-testid="play-mode-open">
               <Play className="h-5 w-5" />
               Play mode
             </Button>
             <Button
+              data-track='progressions.start-song'
               variant="secondary"
               size="sm"
               className="pointer-coarse:h-10 pointer-coarse:px-4"
@@ -751,6 +756,7 @@ export default function ProgressionsTool() {
             </p>
             {hasPicks && (
               <Button
+                data-track='progressions.reset-chords'
                 variant="secondary"
                 size="sm"
                 onClick={() => setCustom({ progression: selectedProgressionName, byIndex: {}, added: [] })}
@@ -807,6 +813,7 @@ export default function ProgressionsTool() {
                 return (
                   <li key={n.roman}>
                     <button
+                      data-track='progressions.add-chord'
                       type="button"
                       onClick={() => addChord(n.roman)}
                       className="group flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-surface-overlay pointer-coarse:py-2.5"
@@ -841,7 +848,7 @@ export default function ProgressionsTool() {
     <GuitarToolView
       title="Chord Progressions"
       actions={
-        <Button variant="primary" size="lg" onClick={() => setPlaying(true)} aria-label="Open play mode">
+        <Button data-track='progressions.open-play-mode' variant="primary" size="lg" onClick={() => setPlaying(true)} aria-label="Open play mode">
           <Play className="h-5 w-5" />
           Play
         </Button>

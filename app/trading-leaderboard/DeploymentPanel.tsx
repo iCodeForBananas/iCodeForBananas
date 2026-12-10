@@ -170,7 +170,7 @@ export function DeploymentPanel({ row, go, backtest, config, color, now, onClose
             </Dialog.Description>
           </div>
           <Dialog.Close>
-            <Button variant="ghost" size="icon" aria-label="Close">
+            <Button data-track='trading-leaderboard.deployment-panel.close' variant="ghost" size="icon" aria-label="Close">
               <X className="h-4 w-4" />
             </Button>
           </Dialog.Close>

@@ -119,6 +119,7 @@ function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <Button
+      data-track='songwriter.syntax-help.copy-example'
       type="button"
       size="sm"
       variant="secondary"
@@ -155,7 +156,7 @@ export default function SyntaxHelp({ onClose }: { onClose: () => void }) {
               Everything you can type into a sheet, and what it does when you hit Play.
             </Dialog.Description>
           </div>
-          <Button size="icon" variant="ghost" onClick={onClose} aria-label="Close syntax help">
+          <Button data-track='songwriter.syntax-help.close-syntax-help' size="icon" variant="ghost" onClick={onClose} aria-label="Close syntax help">
             <X className="h-4 w-4" />
           </Button>
         </Flex>
@@ -248,7 +249,7 @@ export default function SyntaxHelp({ onClose }: { onClose: () => void }) {
 
         {/* Footer */}
         <Flex align="center" justify="end" className="border-t border-line-subtle px-4 py-3">
-          <Button variant="primary" size="lg" onClick={onClose}>
+          <Button data-track='songwriter.syntax-help.got-it' variant="primary" size="lg" onClick={onClose}>
             Got it
           </Button>
         </Flex>

@@ -68,13 +68,13 @@ export function SongBar({ songId, state }: { songId: string; state: SongState })
         </p>
       </div>
       <Button asChild variant='secondary' size='lg'>
-        <Link href={`/songwriter/${songId}/preview`}>
+        <Link data-track='recorder.song-panel.back-to-song' href={`/songwriter/${songId}/preview`}>
           <ArrowLeft className='h-4 w-4' />
           Back to song
         </Link>
       </Button>
       <Button asChild variant='primary' size='lg'>
-        <Link href={`/songwriter/${songId}/edit`} data-testid='edit-song'>
+        <Link data-track='recorder.song-panel.edit-song' href={`/songwriter/${songId}/edit`} data-testid='edit-song'>
           <Pencil className='h-4 w-4' />
           Edit song
         </Link>
@@ -143,6 +143,7 @@ export function LyricsPanel({ state, songId, recording }: { state: SongState; so
       <div className='flex shrink-0 flex-wrap items-center gap-2 border-b border-line-subtle px-4 py-2'>
         <h2 className='mr-auto text-15 font-semibold'>Lyrics</h2>
         <ToggleButton
+          data-track='recorder.song-panel.scroll-the-lyrics-while'
           size='lg'
           pressed={follow}
           onClick={toggleFollow}
@@ -152,13 +153,13 @@ export function LyricsPanel({ state, songId, recording }: { state: SongState; so
           Auto-scroll
           {running && <span className='h-2 w-2 rounded-full bg-danger' aria-hidden />}
         </ToggleButton>
-        <Button variant='secondary' size='icon-lg' onClick={slower} aria-label='Scroll slower' disabled={!follow}>
+        <Button data-track='recorder.song-panel.scroll-slower' variant='secondary' size='icon-lg' onClick={slower} aria-label='Scroll slower' disabled={!follow}>
           <Minus className='h-4 w-4' />
         </Button>
         <span className='w-10 text-center text-13 tabular-nums text-ink-muted' title='Scroll speed, pixels per second'>
           {speed}
         </span>
-        <Button variant='secondary' size='icon-lg' onClick={faster} aria-label='Scroll faster' disabled={!follow}>
+        <Button data-track='recorder.song-panel.scroll-faster' variant='secondary' size='icon-lg' onClick={faster} aria-label='Scroll faster' disabled={!follow}>
           <Plus className='h-4 w-4' />
         </Button>
       </div>

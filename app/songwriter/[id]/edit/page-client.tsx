@@ -787,6 +787,7 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
                 <label className={`${styles.field} flex-1 min-w-0 sm:min-w-[260px] sm:max-w-xl`}>
                   Title
                   <input
+                    data-track='songwriter.edit.title'
                     className={styles.tinput}
                     type="text"
                     value={songTitle === "Untitled" && !rawText.split("\n")[0] ? "" : (rawText.split("\n")[0] ?? "")}
@@ -797,6 +798,7 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
                 <label className={`${styles.field} w-20 sm:w-[110px]`}>
                   Capo
                   <input
+                    data-track='songwriter.edit.capo'
                     className={styles.tinput}
                     type="number"
                     min={0}
@@ -833,14 +835,14 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
                 </Text>
               ) : null}
 
-              <Button variant='secondary' size='lg' onClick={() => setHistoryOpen(true)} data-testid='revisions'>
+              <Button data-track='songwriter.edit.revisions' variant='secondary' size='lg' onClick={() => setHistoryOpen(true)} data-testid='revisions'>
                 <History className="w-4 h-4" />
                 Revisions
               </Button>
 
               <DropdownMenu.Root>
                 <DropdownMenu.Trigger>
-                  <Button variant='secondary' size='lg'>
+                  <Button data-track='songwriter.edit.more' variant='secondary' size='lg'>
                     More
                     <ChevronDown className="w-3.5 h-3.5" />
                   </Button>
@@ -861,10 +863,10 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
                 </DropdownMenu.Content>
               </DropdownMenu.Root>
 
-              <Button variant='secondary' size='lg' onClick={handleCancel}>
+              <Button data-track='songwriter.edit.cancel' variant='secondary' size='lg' onClick={handleCancel}>
                 Cancel
               </Button>
-              <Button variant='primary' size='lg'
+              <Button data-track='songwriter.edit.save-and-view' variant='primary' size='lg'
                 onClick={() => void handleSaveAndView()}
                 disabled={saving}
               >
@@ -880,10 +882,10 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
                     This song changed somewhere else while this save was pending. Your edit is still
                     saved on this device — pick which version should stand.
                   </Text>
-                  <Button variant="secondary" onClick={() => void discardMineAfterConflict()}>
+                  <Button data-track='songwriter.edit.use-the-other-version' variant="secondary" onClick={() => void discardMineAfterConflict()}>
                     Use the other version
                   </Button>
-                  <Button variant="primary" onClick={() => void keepMineAfterConflict()}>Keep my changes</Button>
+                  <Button data-track='songwriter.edit.keep-my-changes' variant="primary" onClick={() => void keepMineAfterConflict()}>Keep my changes</Button>
                 </div>
               </div>
             )}
@@ -896,10 +898,10 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
                     {new Date(staleEdit.queuedAt).toLocaleString()} that never made it online, and the
                     song&rsquo;s changed since. Restore it, or leave what&rsquo;s showing now.
                   </Text>
-                  <Button variant="secondary" onClick={() => void discardStaleEdit()}>
+                  <Button data-track='songwriter.edit.discard-it' variant="secondary" onClick={() => void discardStaleEdit()}>
                     Discard it
                   </Button>
-                  <Button variant="primary" onClick={() => void restoreStaleEdit()}>Restore my edit</Button>
+                  <Button data-track='songwriter.edit.restore-my-edit' variant="primary" onClick={() => void restoreStaleEdit()}>Restore my edit</Button>
                 </div>
               </div>
             )}
@@ -953,7 +955,7 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
                         spellCheck={false}
                         className="w-32 font-mono"
                       />
-                      <Button variant="secondary" onClick={applyReplace} disabled={!canReplace}>
+                      <Button data-track='songwriter.edit.replace-all' variant="secondary" onClick={applyReplace} disabled={!canReplace}>
                         Replace All
                       </Button>
                       {replaceResult && (
@@ -963,7 +965,7 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
                       )}
                     </>
                   )}
-                  <Button size="icon" variant="ghost" onClick={closeReplace} aria-label="Close replace" className="ml-auto">
+                  <Button data-track='songwriter.edit.close-replace' size="icon" variant="ghost" onClick={closeReplace} aria-label="Close replace" className="ml-auto">
                     <X className="w-4 h-4" />
                   </Button>
                 </div>

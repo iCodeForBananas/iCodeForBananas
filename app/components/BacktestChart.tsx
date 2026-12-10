@@ -940,13 +940,13 @@ const BacktestChart: React.FC<BacktestChartProps> = ({
     <div className='w-full h-full flex flex-col bg-surface-raised relative'>
       {/* Zoom controls */}
       <div className='absolute top-2 right-20 z-10 flex items-center gap-1 rounded-md border border-line-subtle bg-surface-overlay/90 px-1 py-1 backdrop-blur'>
-        <Button size='icon-sm' variant='ghost' onClick={zoomOut} aria-label='Zoom out'>
+        <Button data-track='backtest-chart.zoom-out' size='icon-sm' variant='ghost' onClick={zoomOut} aria-label='Zoom out'>
           <Minus className='size-3.5' />
         </Button>
         <Text size='1' color='gray' className='w-16 text-center tabular-nums'>
           {visibleCandles} bars
         </Text>
-        <Button size='icon-sm' variant='ghost' onClick={zoomIn} aria-label='Zoom in'>
+        <Button data-track='backtest-chart.zoom-in' size='icon-sm' variant='ghost' onClick={zoomIn} aria-label='Zoom in'>
           <Plus className='size-3.5' />
         </Button>
       </div>

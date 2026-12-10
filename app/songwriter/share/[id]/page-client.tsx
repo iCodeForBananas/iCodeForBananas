@@ -214,7 +214,7 @@ export default function ShareLeadSheet({
             </span>
             <div className='flex items-center gap-2'>
               <div className='flex items-center gap-1 rounded-md border border-line-subtle'>
-                <Button size="icon"
+                <Button data-track='songwriter.share.decrease-text-size' size="icon"
                   type='button'
                   variant='ghost'
                   onClick={() => updateFontScale(fontScale - SCALE_STEP)}
@@ -226,7 +226,7 @@ export default function ShareLeadSheet({
                 <Text size='1' weight='medium' color='gray' align='center' className='w-10 select-none'>
                   {fontScale}%
                 </Text>
-                <Button size="icon"
+                <Button data-track='songwriter.share.increase-text-size' size="icon"
                   type='button'
                   variant='ghost'
                   onClick={() => updateFontScale(fontScale + SCALE_STEP)}
@@ -236,7 +236,7 @@ export default function ShareLeadSheet({
                   <Plus className='w-3.5 h-3.5' />
                 </Button>
               </div>
-              <Button variant='secondary' onClick={() => printSong(sheet.title)}>
+              <Button data-track='songwriter.share.print' variant='secondary' onClick={() => printSong(sheet.title)}>
                 <Printer className='w-4 h-4' /> Print
               </Button>
             </div>

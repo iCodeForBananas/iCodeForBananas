@@ -20,6 +20,7 @@ const COLORS: Record<string, string> = {
   Trading: "oklch(from var(--ds-color-primary-text) l calc(c * 0.85) 150)",
   Workout: "oklch(from var(--ds-color-primary-text) l calc(c * 0.85) 250)",
   Education: "oklch(from var(--ds-color-primary-text) l calc(c * 0.85) 320)",
+  Analytics: "oklch(from var(--ds-color-primary-text) l calc(c * 0.85) 200)",
 };
 
 const WORDMARK = "font-display text-14 font-semibold uppercase tracking-[0.18em]";
@@ -85,6 +86,7 @@ export default function ModePicker<M extends string>({
   return (
     <div ref={rootRef} className='relative mr-2 flex h-12 shrink-0 items-center'>
       <button
+        data-track='mode-picker.mode'
         ref={buttonRef}
         type='button'
         aria-label={`Mode: ${value}`}
@@ -130,6 +132,7 @@ export default function ModePicker<M extends string>({
         >
           {modes.map((m, i) => (
             <li
+              data-track='mode-picker.choose'
               key={m}
               ref={(el) => {
                 optionRefs.current[i] = el;

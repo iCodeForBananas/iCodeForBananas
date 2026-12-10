@@ -357,7 +357,7 @@ const ShadeGrid = ({
       <div className="text-center text-sm font-semibold text-ink-muted">
         {shaded.size} / {total} shaded
       </div>
-      <Button variant="primary" size="xl" disabled={disabled} onClick={() => onComplete(shaded.size)}>
+      <Button data-track='space-math.check' variant="primary" size="xl" disabled={disabled} onClick={() => onComplete(shaded.size)}>
         Check
       </Button>
     </div>
@@ -611,10 +611,10 @@ export default function SpaceMathApp() {
             </div>
           </div>
           <div className='flex items-center gap-2'>
-            <Button size='sm' variant='secondary' onClick={() => setShowProgress(true)} className='uppercase'>
+            <Button data-track='space-math.progress' size='sm' variant='secondary' onClick={() => setShowProgress(true)} className='uppercase'>
               <BarChart3 className='w-4 h-4' /> Progress
             </Button>
-            <Button size='sm' variant='secondary' onClick={resetGame} className='uppercase'>
+            <Button data-track='space-math.reset' size='sm' variant='secondary' onClick={resetGame} className='uppercase'>
               Reset
             </Button>
           </div>
@@ -649,7 +649,7 @@ export default function SpaceMathApp() {
                   Ready for Launch?
                 </h2>
               </div>
-              <Button variant='primary' size='xl' onClick={startGame}>
+              <Button data-track='space-math.start-mission' variant='primary' size='xl' onClick={startGame}>
                 START MISSION <ChevronRight className='w-5 h-5' />
               </Button>
             </motion.div>
@@ -723,6 +723,7 @@ export default function SpaceMathApp() {
                       const optMatch = problem.optionsArePictures && problem.optionShape ? /^(\d+)\/(\d+)$/.exec(String(opt)) : null;
                       return (
                         <button
+                          data-track='space-math.answer'
                           key={i}
                           disabled={selectedAnswer !== null}
                           onClick={() => handleAnswer(opt)}
@@ -786,7 +787,7 @@ export default function SpaceMathApp() {
                 </p>
               </div>
               <div className='flex flex-col gap-4 items-center'>
-                <Button variant='primary' size='xl' onClick={() => {
+                <Button data-track='space-math.keep-going' variant='primary' size='xl' onClick={() => {
                     setSessionCorrect(0);
                     setSessionTopicStats({});
                     setSessionId(newSessionId());
@@ -800,7 +801,7 @@ export default function SpaceMathApp() {
                   }}>
                   KEEP GOING
                 </Button>
-                <Button variant='secondary' size='xl' onClick={resetGame}>
+                <Button data-track='space-math.start-over' variant='secondary' size='xl' onClick={resetGame}>
                   START OVER
                 </Button>
               </div>

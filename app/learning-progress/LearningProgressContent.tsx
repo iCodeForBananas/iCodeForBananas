@@ -36,7 +36,7 @@ export default function LearningProgressContent() {
             <h2 id={`${g.storageKey}-h`} className='text-xl font-black'>
               {g.title}
             </h2>
-            <Link href={g.href} className='text-sm font-bold text-primary-text hover:underline'>
+            <Link data-track='learning-progress.play' href={g.href} className='text-sm font-bold text-primary-text hover:underline'>
               Play {g.title} →
             </Link>
           </div>

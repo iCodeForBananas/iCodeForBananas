@@ -22,6 +22,7 @@ export function Button({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: keyof typeof VARIANTS; size?: keyof typeof SIZES }) {
   return (
     <button
+      data-track='space-math.button'
       type="button"
       className={`inline-flex items-center justify-center gap-2 font-bold select-none transition disabled:opacity-50 ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
       {...props}

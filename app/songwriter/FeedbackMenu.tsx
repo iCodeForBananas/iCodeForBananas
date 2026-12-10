@@ -61,7 +61,7 @@ export default function FeedbackMenu({
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger>
-        <Button variant='secondary' size='lg' aria-label='Get feedback' title='Get feedback' data-testid='feedback'>
+        <Button data-track='songwriter.feedback-menu.get-feedback' variant='secondary' size='lg' aria-label='Get feedback' title='Get feedback' data-testid='feedback'>
           <Sparkles className='w-5 h-5' />
           <span className={styles.hideSm}>Feedback</span>
         </Button>

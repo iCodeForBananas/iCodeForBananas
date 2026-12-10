@@ -351,7 +351,7 @@ export default function FretboardArchitect() {
           {/* Tuning */}
           <Section title="TUNING">
             {(Object.keys(TUNING_PRESETS) as TuningKey[]).map(k => (
-              <RadioBtn key={k} selected={tuningKey === k} onClick={() => setTuningKey(k)}>
+              <RadioBtn data-track='fretboard-architect.tuning-key' key={k} selected={tuningKey === k} onClick={() => setTuningKey(k)}>
                 {TUNING_PRESETS[k].label.split(" ")[0]}
               </RadioBtn>
             ))}
@@ -364,7 +364,7 @@ export default function FretboardArchitect() {
           <Section title="KEY">
             <div style={{ display:"flex", flexWrap:"wrap", gap:4 }}>
               {ALL_ROOTS.map(r => (
-                <Button key={r} size="sm" onClick={() => setRoot(r)} aria-pressed={root === r}
+                <Button data-track='fretboard-architect.root' key={r} size="sm" onClick={() => setRoot(r)} aria-pressed={root === r}
                   variant={root === r ? "primary" : "secondary"}>
                   {r}{ENHARMONIC[r] ? `/${ENHARMONIC[r]}` : ""}
                 </Button>
@@ -389,7 +389,7 @@ export default function FretboardArchitect() {
           {/* View Layer */}
           <Section title="VIEW LAYER">
             {(["noteName","scaleDegree","intervallic"] as const).map(v => (
-              <RadioBtn key={v} selected={viewLayer === v} onClick={() => setViewLayer(v)}>
+              <RadioBtn data-track='fretboard-architect.view-layer' key={v} selected={viewLayer === v} onClick={() => setViewLayer(v)}>
                 {v === "noteName" ? "Note Name" : v === "scaleDegree" ? "Scale Degree" : "Intervallic"}
               </RadioBtn>
             ))}
@@ -398,7 +398,7 @@ export default function FretboardArchitect() {
           {/* Overlay */}
           <Section title="OVERLAY">
             {(["none","caged","3nps"] as const).map(o => (
-              <RadioBtn key={o} selected={overlay === o} onClick={() => setOverlay(o)}>
+              <RadioBtn data-track='fretboard-architect.overlay' key={o} selected={overlay === o} onClick={() => setOverlay(o)}>
                 {o === "none" ? "None" : o === "caged" ? "CAGED System" : "3 Notes/String"}
               </RadioBtn>
             ))}
@@ -445,7 +445,7 @@ export default function FretboardArchitect() {
                 <div style={{ fontSize:10, color:"var(--ds-color-text-muted)" }}>Root</div>
                 <div style={{ display:"flex", flexWrap:"wrap", gap:3 }}>
                   {ALL_ROOTS.map(r => (
-                    <Button key={r} size="sm" onClick={() => setVoicingRoot(r)} aria-pressed={voicingRoot === r}
+                    <Button data-track='fretboard-architect.voicing-root' key={r} size="sm" onClick={() => setVoicingRoot(r)} aria-pressed={voicingRoot === r}
                       variant={voicingRoot === r ? "primary" : "secondary"}>
                       {r}
                     </Button>
@@ -453,7 +453,7 @@ export default function FretboardArchitect() {
                 </div>
                 <div style={{ fontSize:10, color:"var(--ds-color-text-muted)" }}>Quality</div>
                 {(["major","minor","dom7","maj7","m7"] as const).map(q => (
-                  <RadioBtn key={q} selected={voicingQuality === q} onClick={() => setVoicingQuality(q)}>
+                  <RadioBtn data-track='fretboard-architect.voicing-quality' key={q} selected={voicingQuality === q} onClick={() => setVoicingQuality(q)}>
                     {q === "dom7" ? "Dominant 7" : q === "maj7" ? "Major 7" : q === "m7" ? "Minor 7" : q.charAt(0).toUpperCase()+q.slice(1)}
                   </RadioBtn>
                 ))}
@@ -465,7 +465,7 @@ export default function FretboardArchitect() {
                   <>
                     <div style={{ fontSize:10, color:"var(--ds-color-text-muted)" }}>Compare to</div>
                     {(["major","minor","dom7","maj7","m7"] as const).map(q => (
-                      <RadioBtn key={q} selected={compareQuality === q} onClick={() => setCompareQuality(q)}>
+                      <RadioBtn data-track='fretboard-architect.compare-quality' key={q} selected={compareQuality === q} onClick={() => setCompareQuality(q)}>
                         {q === "dom7" ? "Dominant 7" : q === "maj7" ? "Major 7" : q === "m7" ? "Minor 7" : q.charAt(0).toUpperCase()+q.slice(1)}
                       </RadioBtn>
                     ))}
@@ -669,7 +669,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 function RadioBtn({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <Button size="sm" onClick={onClick} aria-pressed={selected} variant={selected ? "primary" : "secondary"} className="justify-start font-mono">
+    <Button data-track='fretboard-architect.option' size="sm" onClick={onClick} aria-pressed={selected} variant={selected ? "primary" : "secondary"} className="justify-start font-mono">
       {children}
     </Button>
   );

@@ -282,6 +282,7 @@ export default function ResultsBrowser({
             </Select.Content>
           </Select.Root>
           <Button
+            data-track='algo-backtest.results-browser.direction'
             size='icon-sm'
             variant='secondary'
             onClick={() => setDirection((d) => (d === "desc" ? "asc" : "desc"))}
@@ -328,6 +329,7 @@ export default function ResultsBrowser({
           </Flex>
         </Text>
         <button
+          data-track='algo-backtest.results-browser.more-filters'
           type='button'
           onClick={() => setMoreOpen((o) => !o)}
           aria-expanded={moreOpen}
@@ -390,8 +392,9 @@ export default function ResultsBrowser({
               const selected = active !== null && r.runId === active.runId && r.seq === active.seq;
               const value = r[metric.field];
               return (
-                <li key={r.seq} role='option' aria-selected={selected}>
+                <li data-track='algo-backtest.results-browser.p-amp-l-b-amp' key={r.seq} role='option' aria-selected={selected}>
                   <button
+                    data-track='algo-backtest.results-browser.p-amp-l-b-amp-2'
                     type='button'
                     onClick={() => onSelect(r)}
                     className={cn(

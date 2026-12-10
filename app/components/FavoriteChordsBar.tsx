@@ -15,7 +15,7 @@ export default function FavoriteChordsBar() {
       <div className="flex gap-4 overflow-x-auto pb-2">
         {favorites.map((fav) => (
           <Card key={fav.id} asChild size="1" className="shrink-0 transition-opacity duration-120 ease-ui hover:opacity-60">
-            <button type="button" onClick={() => toggle(fav)} aria-label={`Remove ${fav.label} from favorites`}>
+            <button data-track='favorite-chords-bar.remove' type="button" onClick={() => toggle(fav)} aria-label={`Remove ${fav.label} from favorites`}>
               <div className="pointer-events-none">
                 <ChordDiagram shape={fav.shape} label={fav.label} tuning={tuningById(fav.tuningId)} />
               </div>

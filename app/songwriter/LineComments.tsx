@@ -80,6 +80,7 @@ function CommentCard({
         {manage && (
           <span className='ml-auto flex gap-1'>
             <Button
+              data-track='songwriter.line-comments.run'
               variant='ghost'
               size='sm'
               disabled={busy}
@@ -89,6 +90,7 @@ function CommentCard({
               {resolved ? "Reopen" : "Resolve"}
             </Button>
             <Button
+              data-track='songwriter.line-comments.delete-comment'
               variant='ghost'
               size='icon-sm'
               disabled={busy}
@@ -149,11 +151,11 @@ function Composer({
       />
       {error && <p className='text-12 text-danger'>That did not save. Try again.</p>}
       <div className='flex gap-2'>
-        <Button variant='primary' size='sm' onClick={() => void post()} disabled={busy || draft.trim() === ""}>
+        <Button data-track='songwriter.line-comments.post' variant='primary' size='sm' onClick={() => void post()} disabled={busy || draft.trim() === ""}>
           {busy ? "Posting" : "Comment"}
         </Button>
         {onCancel && (
-          <Button variant='ghost' size='sm' onClick={onCancel}>
+          <Button data-track='songwriter.line-comments.cancel' variant='ghost' size='sm' onClick={onCancel}>
             Cancel
           </Button>
         )}
@@ -298,6 +300,7 @@ export function CommentableSong({ children }: { children: React.ReactNode }) {
       {pending && ctx && (
         <div className='absolute z-30 print:hidden' style={{ top: pending.top, left: pending.left }}>
           <Button
+            data-track='songwriter.line-comments.add-comment'
             variant='primary'
             size='sm'
             data-testid='add-comment-on-selection'
@@ -356,6 +359,7 @@ export function CommentLine({
       <div className='absolute right-0 top-0 print:hidden'>
         {thread.length > 0 ? (
           <Button
+            data-track='songwriter.line-comments.open-line'
             variant={open ? "primary" : "secondary"}
             size='sm'
             data-testid='line-comment-marker'
@@ -372,6 +376,7 @@ export function CommentLine({
         ) : (
           ctx.userId && (
             <Button
+              data-track='songwriter.line-comments.comment-on-this-line'
               variant='ghost'
               size='icon-sm'
               aria-label='Comment on this line'
@@ -423,7 +428,7 @@ export function CommentLine({
                 }}
               />
             ) : (
-              <Button variant='ghost' size='sm' onClick={() => ctx.setComposing({ sectionIndex, lineIndex, quote: null })}>
+              <Button data-track='songwriter.line-comments.reply-on-this-line' variant='ghost' size='sm' onClick={() => ctx.setComposing({ sectionIndex, lineIndex, quote: null })}>
                 <MessageSquarePlus className='h-3.5 w-3.5' />
                 Reply on this line
               </Button>
@@ -440,7 +445,7 @@ export function CommentLine({
 function ResolvedToggle({ layout, showResolved, onChange }: { layout: CommentLayout; showResolved: boolean; onChange: (show: boolean) => void }) {
   if (layout.resolved === 0) return null;
   return (
-    <Button variant='ghost' size='sm' onClick={() => onChange(!showResolved)} data-testid='toggle-resolved'>
+    <Button data-track='songwriter.line-comments.change' variant='ghost' size='sm' onClick={() => onChange(!showResolved)} data-testid='toggle-resolved'>
       {showResolved ? "Hide resolved" : `Show resolved (${layout.resolved})`}
     </Button>
   );
@@ -541,6 +546,7 @@ export function CommentsReview({
     <Dialog.Root>
       <Dialog.Trigger>
         <Button
+          data-track='songwriter.line-comments.comments'
           variant='secondary'
           size='lg'
           aria-label={`Comments, ${layout.open} open`}
@@ -587,7 +593,7 @@ export function CommentsReview({
         </ul>
         <div className='mt-4 flex justify-end'>
           <Dialog.Close>
-            <Button variant='secondary'>Done</Button>
+            <Button data-track='songwriter.line-comments.done' variant='secondary'>Done</Button>
           </Dialog.Close>
         </div>
       </Dialog.Content>

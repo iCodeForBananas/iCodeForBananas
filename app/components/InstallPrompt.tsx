@@ -162,6 +162,7 @@ export default function InstallPrompt() {
             </p>
           </div>
           <Button
+            data-track='install-prompt.dismiss-install-offer'
             variant='ghost'
             size='icon'
             onClick={dismiss}
@@ -172,10 +173,10 @@ export default function InstallPrompt() {
           </Button>
         </div>
         <div className='flex gap-2 px-4 pb-4'>
-          <Button variant='secondary' size='lg' onClick={dismiss} className='flex-1'>
+          <Button data-track='install-prompt.not-now' variant='secondary' size='lg' onClick={dismiss} className='flex-1'>
             Not now
           </Button>
-          <Button variant='primary' size='lg' onClick={install} className='flex-[2]'>
+          <Button data-track='install-prompt.install' variant='primary' size='lg' onClick={install} className='flex-[2]'>
             <Download className='h-4 w-4' />
             Install
           </Button>

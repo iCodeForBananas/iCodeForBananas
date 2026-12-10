@@ -94,7 +94,7 @@ export default function DeployStrategyDialog({ strategy, draft, backtest, onClos
             </Dialog.Description>
           </div>
           <Dialog.Close>
-            <Button variant="ghost" size="icon" aria-label="Close">
+            <Button data-track='algo-backtest.deploy-strategy-dialog.close' variant="ghost" size="icon" aria-label="Close">
               <X className="h-4 w-4" />
             </Button>
           </Dialog.Close>
@@ -175,7 +175,7 @@ export default function DeployStrategyDialog({ strategy, draft, backtest, onClos
             <Callout.Root color="green" size="1" role="status">
               <Callout.Text>
                 Deployed as <code>{status.id}</code>. It trades from the next bar after the dispatcher&apos;s next tick.{" "}
-                <Link href="/strategy-deployments" className="underline">
+                <Link data-track='algo-backtest.deploy-strategy-dialog.manage-deployed-strategies' href="/strategy-deployments" className="underline">
                   Manage deployed strategies
                 </Link>
               </Callout.Text>
@@ -184,10 +184,10 @@ export default function DeployStrategyDialog({ strategy, draft, backtest, onClos
 
           <div className="flex justify-end gap-2">
             <Dialog.Close>
-              <Button variant="secondary">{status.kind === "done" ? "Close" : "Cancel"}</Button>
+              <Button data-track='algo-backtest.deploy-strategy-dialog.cancel' variant="secondary">{status.kind === "done" ? "Close" : "Cancel"}</Button>
             </Dialog.Close>
             {status.kind !== "done" && (
-              <Button variant="primary" onClick={deploy} disabled={!canDeploy}>
+              <Button data-track='algo-backtest.deploy-strategy-dialog.deploy' variant="primary" onClick={deploy} disabled={!canDeploy}>
                 {status.kind === "saving" ? <Check className="size-4" /> : <Rocket className="size-4" />}
                 {status.kind === "saving" ? "Deploying…" : "Deploy strategy"}
               </Button>
