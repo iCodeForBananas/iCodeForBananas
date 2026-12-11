@@ -7,7 +7,7 @@ import { ToggleButton } from "@/app/components/ui/toggle-button";
 import { clearEvents, EVENTS_KEY, loadEvents, RECORDED_EVENT } from "../_lib/clickTracking";
 import { loadRemoteEvents, type RemoteResult } from "../_lib/remote";
 import { backendConfigured } from "@/utils/backend/config";
-import Bottlenecks from "./Bottlenecks";
+import HangUps from "./HangUps";
 import { INTENT_COLOR_CSS } from "./intentColors";
 import JourneyMap from "./JourneyMap";
 import SessionChains from "./SessionChains";
@@ -108,6 +108,13 @@ export default function AnalyticsContent() {
   const [source, setSource] = useState<Source>(backendConfigured ? "everyone" : "device");
   const [workspace, setWorkspace] = useState<Workspace>("All");
   const [intent, setIntent] = useState<Intent | "All">("All");
+  // What the hang-ups panel is looking at: picked on the journey map, the funnel or the panel itself.
+  const [focusIntent, setFocusIntent] = useState<Intent | null>(null);
+  const [focusAction, setFocusAction] = useState<string | null>(null);
+  const pickAction = (key: string) => {
+    setFocusAction(key);
+    document.getElementById("hangups-h")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const [range, setRange] = useState<RangeId>("7d");
   const [byLabel, setByLabel] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -239,17 +246,43 @@ export default function AnalyticsContent() {
             <p className='mb-3 text-13 text-ink-muted'>
               Every session as a chain of intentions, step by step. Bar height is sessions; ribbons are where they went next; height with no ribbon out is sessions that ended there.
             </p>
-            <JourneyMap sessions={sessions} />
+            <JourneyMap
+              sessions={sessions}
+              selected={focusIntent}
+              onSelect={(i) => {
+                setFocusIntent(i);
+                setFocusAction(null);
+              }}
+            />
           </section>
-          <section className={card} aria-labelledby='waits-h'>
-            <h2 id='waits-h' className='font-display text-20 font-semibold'>
-              Where time goes
+          <section className={card} aria-labelledby='hangups-h'>
+            <h2 id='hangups-h' className='scroll-mt-4 font-display text-20 font-semibold'>
+              Where people get hung up
             </h2>
             <p className='mb-3 text-13 text-ink-muted'>
-              How long people waited after each action before the next one. Long waits on a song being played are the point; long waits while signing in or editing are friction. A loop is the same control clicked over and over.
+              How long people sat after each action before doing the next thing, slowest first. A long wait while a song is playing is the point; a long wait while signing in or editing is friction. Click an action to see every wait after it and where people went next.
             </p>
-            <Bottlenecks rows={waits.slice(0, 20)} />
+            <HangUps
+              sessions={sessions}
+              byLabel={byLabel}
+              intent={focusIntent}
+              action={focusAction}
+              onIntent={(i) => {
+                setFocusIntent(i);
+                setFocusAction(null);
+              }}
+              onAction={setFocusAction}
+            />
           </section>
+          <FunnelSection
+            id='funnel'
+            title={intent === "All" ? "Click funnel" : `Click funnel: ${intent}`}
+            storageKey={FUNNEL_KEY}
+            sessions={sessions}
+            options={counts.map((c) => c.key)}
+            byLabel={byLabel}
+            onPick={pickAction}
+          />
           <section className={card} aria-labelledby='chains-h'>
             <h2 id='chains-h' className='font-display text-20 font-semibold'>
               Session chains
@@ -269,14 +302,6 @@ export default function AnalyticsContent() {
             />
             <IntentPaths paths={paths} />
           </div>
-          <FunnelSection
-            id='funnel'
-            title={intent === "All" ? "Click funnel" : `Click funnel: ${intent}`}
-            storageKey={FUNNEL_KEY}
-            sessions={sessions}
-            options={counts.map((c) => c.key)}
-            byLabel={byLabel}
-          />
           <div className='grid gap-6 lg:grid-cols-2'>
             <TopActions counts={counts.slice(0, 15)} />
             <Transitions pairs={pairs} />
@@ -355,6 +380,7 @@ function FunnelSection({
   sessions,
   options,
   byLabel,
+  onPick,
 }: {
   id: string;
   title: string;
@@ -362,11 +388,15 @@ function FunnelSection({
   sessions: Session[];
   options: string[];
   byLabel: boolean;
+  /** Called with a step's key when it is clicked, to look closer at it. */
+  onPick?: (key: string) => void;
 }) {
   const [saved, setSaved] = useState<string[] | null>(() => loadSteps(storageKey));
   const steps = useMemo(() => saved ?? suggestFunnel(sessions, 5, byLabel), [saved, sessions, byLabel]);
   const result = useMemo(() => funnel(sessions, steps, byLabel), [sessions, steps, byLabel]);
   const [adding, setAdding] = useState("");
+  const maxGap = Math.max(1, ...result.map((s) => s.medianMs ?? 0));
+  const slowest = result.reduce((best, s, i) => ((s.medianMs ?? -1) > (result[best]?.medianMs ?? -1) ? i : best), -1);
 
   const save = (next: string[] | null) => {
     setSaved(next);
@@ -423,15 +453,31 @@ function FunnelSection({
           <li key={`${s.key}-${i}`}>
             {i > 0 && (
               <div className='flex items-center gap-2 py-1.5 pl-3 text-12 text-ink-muted'>
-                <ArrowDown className='h-3.5 w-3.5' aria-hidden />
-                <span className='tabular-nums'>
-                  {pct(s.fromPrevious)} continue · median {formatDuration(s.medianMs)} · mean {formatDuration(s.meanMs)}
+                <ArrowDown className='h-3.5 w-3.5 shrink-0' aria-hidden />
+                <span className='w-28 shrink-0 tabular-nums'>{pct(s.fromPrevious)} continue</span>
+                {/* The wait between steps, drawn to scale against the slowest one. */}
+                <span className='h-2 w-40 shrink-0 rounded-sm bg-surface-sunken' aria-hidden>
+                  <span
+                    className={cn("block h-full rounded-sm", i === slowest ? "bg-danger" : "bg-primary-solid opacity-60")}
+                    style={{ width: `${((s.medianMs ?? 0) / maxGap) * 100}%` }}
+                  />
                 </span>
+                <span className={cn("tabular-nums", i === slowest && "font-semibold text-ink-primary")}>
+                  median {formatDuration(s.medianMs)} · mean {formatDuration(s.meanMs)}
+                </span>
+                {i === slowest && result.length > 2 && <span className='rounded-sm bg-surface-sunken px-1.5 font-semibold text-ink-primary'>Slowest step</span>}
               </div>
             )}
             <div className='flex items-center gap-3'>
               <span className='w-6 shrink-0 text-right text-13 font-semibold tabular-nums text-ink-muted'>{i + 1}</span>
-              <div className='relative h-9 flex-1 overflow-hidden rounded-md bg-surface-sunken'>
+              <button
+                data-track='analytics.funnel-step'
+                type='button'
+                disabled={!onPick}
+                onClick={() => onPick?.(s.key)}
+                title={onPick ? "See how long people wait after this step and what they do next" : undefined}
+                className='relative h-9 flex-1 overflow-hidden rounded-md bg-surface-sunken text-left enabled:hover:ring-1 enabled:hover:ring-line-strong focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-focus'
+              >
                 <div className='absolute inset-y-0 left-0 bg-primary-solid opacity-30' style={{ width: pct(s.fromStart) }} />
                 <div className='relative flex h-full items-center justify-between gap-3 px-3 text-13'>
                   <span className={cn("truncate font-mono", isAuto(s.key) && "text-ink-muted")}>{s.key}</span>
@@ -439,7 +485,7 @@ function FunnelSection({
                     {s.reached} · {pct(s.fromStart)}
                   </span>
                 </div>
-              </div>
+              </button>
               <Button
                 data-track='analytics.funnel-remove-step'
                 size='icon-sm'

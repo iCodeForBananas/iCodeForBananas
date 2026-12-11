@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { formatDuration, intentFlow, type FlowLink, type FlowNode, type Session } from "../_lib/journey";
+import { formatDuration, intentFlow, type FlowLink, type FlowNode, type Intent, type Session } from "../_lib/journey";
 import { intentColor } from "./intentColors";
 
 const W = 1000;
@@ -25,7 +25,18 @@ const nodeKey = (col: number, intent: string) => `${col}|${intent}`;
  * ribbons are where they went next. What's left of a bar's height without a
  * ribbon out is sessions that ended there.
  */
-export default function JourneyMap({ sessions, depth = 6 }: { sessions: Session[]; depth?: number }) {
+export default function JourneyMap({
+  sessions,
+  depth = 6,
+  selected = null,
+  onSelect,
+}: {
+  sessions: Session[];
+  depth?: number;
+  /** The intention picked for a closer look; its bars are outlined. */
+  selected?: Intent | null;
+  onSelect?: (intent: Intent | null) => void;
+}) {
   const { nodes, links } = useMemo(() => intentFlow(sessions, depth), [sessions, depth]);
   const [active, setActive] = useState<string | null>(null);
 
@@ -90,7 +101,7 @@ export default function JourneyMap({ sessions, depth = 6 }: { sessions: Session[
             {outOf(activeNode).length > 0 && <> · then {outOf(activeNode).map((l) => `${l.to} (${l.sessions})`).join(", ")}</>}
           </>
         ) : (
-          "Point at a step to see where its sessions came from and went next."
+          "Point at a step to see where its sessions went next; click it to see which actions held people up there."
         )}
       </p>
       <div className='overflow-x-auto'>
@@ -121,11 +132,18 @@ export default function JourneyMap({ sessions, depth = 6 }: { sessions: Session[
                 onMouseLeave={() => setActive(null)}
                 onFocus={() => setActive(k)}
                 onBlur={() => setActive(null)}
-                className='cursor-default outline-none'
+                onClick={() => onSelect?.(selected === n.intent ? null : n.intent)}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter" && e.key !== " ") return;
+                  e.preventDefault();
+                  onSelect?.(selected === n.intent ? null : n.intent);
+                }}
+                aria-pressed={selected === n.intent}
+                className='cursor-pointer outline-none'
               >
                 {/* A hit target wider than the bar. */}
                 <rect x={n.x - 4} y={n.y - 2} width={NODE_W + 8} height={n.h + 4} fill='transparent' />
-                <rect x={n.x} y={n.y} width={NODE_W} height={n.h} rx={3} fill={intentColor(n.intent)} stroke={active === k ? "var(--ds-color-text-primary)" : "none"} strokeWidth={2} />
+                <rect x={n.x} y={n.y} width={NODE_W} height={n.h} rx={3} fill={intentColor(n.intent)} stroke={active === k || selected === n.intent ? "var(--ds-color-text-primary)" : "none"} strokeWidth={2} />
                 {n.h >= 14 && (
                   // A halo in the card's color keeps labels readable over ribbons.
                   <text

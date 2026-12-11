@@ -516,7 +516,7 @@ export function quantile(xs: number[], q: number): number | null {
  * doing anything else, how often it was part of a loop, and how often it was
  * the last thing they did. Most total time first.
  */
-export function bottlenecks(sessions: Session[], byLabel = false): Bottleneck[] {
+export function bottlenecks(sessions: Session[], byLabel = false, only?: (e: UiEvent) => boolean): Bottleneck[] {
   const map = new Map<string, { gaps: number[]; count: number; sessions: Set<string>; loops: Set<string>; exits: number; intents: Map<Intent, number> }>();
   const entry = (k: string) => {
     let v = map.get(k);
@@ -525,6 +525,7 @@ export function bottlenecks(sessions: Session[], byLabel = false): Bottleneck[] 
   };
   for (const s of sessions) {
     s.events.forEach((e, i) => {
+      if (only && !only(e)) return;
       const v = entry(stepKey(e, byLabel));
       v.count++;
       v.sessions.add(s.id);
@@ -533,7 +534,10 @@ export function bottlenecks(sessions: Session[], byLabel = false): Bottleneck[] 
       if (i + 1 < s.events.length) v.gaps.push(s.events[i + 1].t - e.t);
       else v.exits++;
     });
-    for (const step of chainOf(s, byLabel)) if (isLoop(step)) for (const k of step.keys) entry(k).loops.add(s.id);
+    for (const step of chainOf(s, byLabel)) {
+      if (!isLoop(step) || (only && !only(step.events[0]))) continue;
+      for (const k of step.keys) entry(k).loops.add(s.id);
+    }
   }
   return [...map.entries()]
     .map(([key, v]) => ({
@@ -608,4 +612,77 @@ export function intentFlow(sessions: Session[], depth = 6): { nodes: FlowNode[];
       .sort((a, b) => a.col - b.col || b.sessions - a.sessions || a.intent.localeCompare(b.intent)),
     links: [...links.values()].sort((a, b) => a.col - b.col || b.sessions - a.sessions),
   };
+}
+
+/* ---------- Drilling into one action ---------- */
+
+/** Stands in for "nothing came next": the session ended after the action. */
+export const LEFT = "Left the site";
+
+export interface NextAction {
+  key: string;
+  count: number;
+  /** count / every time the action happened. */
+  share: number;
+  medianMs: number | null;
+}
+
+export interface ActionDetail {
+  key: string;
+  count: number;
+  /** Every wait from this action to the next, for the histogram. */
+  waits: number[];
+  next: NextAction[];
+}
+
+/** For one action: every wait after it, and what people did next, most common first. */
+export function actionDetail(sessions: Session[], key: string, byLabel = false): ActionDetail {
+  const waits: number[] = [];
+  const next = new Map<string, number[]>();
+  let count = 0;
+  for (const s of sessions) {
+    s.events.forEach((e, i) => {
+      if (stepKey(e, byLabel) !== key) return;
+      count++;
+      const n = s.events[i + 1];
+      const k = n ? stepKey(n, byLabel) : LEFT;
+      const gaps = next.get(k) ?? [];
+      if (n) {
+        gaps.push(n.t - e.t);
+        waits.push(n.t - e.t);
+      }
+      next.set(k, gaps);
+      if (!n) next.set(k, [...gaps, NaN]);
+    });
+  }
+  return {
+    key,
+    count,
+    waits,
+    next: [...next.entries()]
+      .map(([k, gaps]) => {
+        const real = gaps.filter((g) => !Number.isNaN(g));
+        const n = k === LEFT ? gaps.length : real.length;
+        return { key: k, count: n, share: count ? n / count : 0, medianMs: median(real) };
+      })
+      .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key)),
+  };
+}
+
+/** Wait buckets on a roughly logarithmic scale: a 2s pause and a 2m one land far apart. */
+export const WAIT_BINS = [
+  { label: "<1s", max: 1_000 },
+  { label: "1–3s", max: 3_000 },
+  { label: "3–10s", max: 10_000 },
+  { label: "10–30s", max: 30_000 },
+  { label: "30s–1m", max: 60_000 },
+  { label: "1–3m", max: 180_000 },
+  { label: "3–10m", max: 600_000 },
+  { label: "10m+", max: Infinity },
+] as const;
+
+export function waitHistogram(waits: number[]): { label: string; count: number }[] {
+  const counts = WAIT_BINS.map(() => 0);
+  for (const w of waits) counts[WAIT_BINS.findIndex((b) => w < b.max)]++;
+  return WAIT_BINS.map((b, i) => ({ label: b.label, count: counts[i] }));
 }

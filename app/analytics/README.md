@@ -8,7 +8,9 @@ Everything for click tracking and the User Journeys view lives here.
   view per route change and every click on an interactive control.
 - `_components/AnalyticsContent.tsx`: the view. It lays out:
   - `JourneyMap.tsx`: every session's intentions step by step, as a flow.
-  - `Bottlenecks.tsx`: time waited after each action, loops and exits.
+  - `HangUps.tsx`: time to the next action for each action, narrowed by intention; click
+    an action for a histogram of its waits and what people did next.
+  - `Bottlenecks.tsx`: the same as a table.
   - `SessionChains.tsx`: each session as a strip of steps sized by time, opening to the full chain.
   - `intentColors.ts`: one validated color per intention, light and dark.
 - `_lib/clickTracking.ts`: naming clicked controls and storing events in localStorage.

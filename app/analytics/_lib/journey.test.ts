@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   actionCounts,
+  actionDetail,
+  LEFT,
+  waitHistogram,
   annotateIntents,
   bottlenecks,
   chainOf,
@@ -283,5 +286,37 @@ describe("intentFlow", () => {
         ["Signing in", "Viewing workouts", 1],
       ]),
     );
+  });
+});
+
+describe("actionDetail", () => {
+  it("lists every wait after an action and what came next", () => {
+    const sessions = sessionize([
+      ev("a", 0, "open"),
+      ev("a", 2000, "drums"),
+      ev("a", 5000, "save"),
+      ev("b", 0, "open"),
+      ev("b", 40_000, "drums"),
+      ev("c", 0, "open"),
+    ]);
+    const d = actionDetail(sessions, "open");
+    expect(d.count).toBe(3);
+    expect(d.waits.sort((x, y) => x - y)).toEqual([2000, 40_000]);
+    expect(d.next).toEqual([
+      { key: "drums", count: 2, share: 2 / 3, medianMs: 21_000 },
+      { key: LEFT, count: 1, share: 1 / 3, medianMs: null },
+    ]);
+  });
+
+  it("buckets waits on a log scale", () => {
+    const h = waitHistogram([500, 2000, 2500, 45_000, 20 * 60_000]);
+    expect(h.find((b) => b.label === "1–3s")!.count).toBe(2);
+    expect(h.find((b) => b.label === "30s–1m")!.count).toBe(1);
+    expect(h.at(-1)!.count).toBe(1);
+  });
+
+  it("limits bottlenecks to one intention", () => {
+    const sessions = sessionize([ev("a", 0, "x"), ev("a", 1000, "y")]);
+    expect(bottlenecks(sessions, false, (e) => e.action === "x").map((r) => r.key)).toEqual(["x"]);
   });
 });
