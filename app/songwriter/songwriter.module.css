@@ -163,11 +163,22 @@
  * for the column and the drawer), one at a time. Chords are the point, so
  * they are the biggest thing in a row.
  */
-.progKeyNote,
 .progEmpty {
   margin: var(--ds-space-4) 0 0;
   font-size: 13px;
   color: var(--ds-color-text-muted);
+}
+
+.progKeys {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: var(--ds-space-4);
+}
+
+.progModes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--ds-space-4);
 }
 
 .progFilters {

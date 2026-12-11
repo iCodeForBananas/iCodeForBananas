@@ -74,6 +74,12 @@ export function keyForProgression(pattern: string, song: ResolvedKey | null): Re
   return { tonic: (flats ? FLAT_NAMES : SHARP_NAMES)[semi], mode };
 }
 
+/** The twelve keys the panel's picker offers, spelled the way songs usually are. */
+export const KEY_NOTES = ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"] as const;
+
+/** Whether two note names are the same pitch ("C#" and "Db"). */
+export const sameNote = (a: string, b: string): boolean => SEMI[a] !== undefined && SEMI[a] === SEMI[b];
+
 /** How a key reads in the panel: "A minor", "Eb major". */
 export const keyLabel = (k: ResolvedKey): string => `${k.tonic} ${k.mode}`;
 

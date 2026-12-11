@@ -14,7 +14,17 @@ import {
   type FeelingFilter,
   type FeelingProgression,
 } from "@/app/lib/progressionCatalog";
-import { chordsInKey, keyForProgression, keyLabel, parseSongKey, resolvePinned, togglePin } from "./pinnedProgressions";
+import {
+  KEY_NOTES,
+  chordsInKey,
+  keyForProgression,
+  keyLabel,
+  parseSongKey,
+  resolvePinned,
+  sameNote,
+  togglePin,
+  type ResolvedKey,
+} from "./pinnedProgressions";
 import styles from "./songwriter.module.css";
 
 const FILTERS: { id: FeelingFilter; label: string }[] = [
@@ -42,7 +52,10 @@ export default function ProgressionsPanel({ onClose, songKey, transposeSteps, pi
   const [query, setQuery] = useState("");
   const [feeling, setFeeling] = useState<FeelingFilter>(null);
 
-  const song = parseSongKey(songKey, transposeSteps);
+  // Starts on the song's key (C when it has none); a pick here only changes
+  // what the panel shows, never the song.
+  const [picked, setPicked] = useState<ResolvedKey | null>(null);
+  const song = picked ?? parseSongKey(songKey, transposeSteps) ?? { tonic: "C", mode: "major" };
   const pinnedList = resolvePinned(pinned);
   const list = useMemo(() => filterProgressions(PROGRESSIONS, { feeling, query }), [feeling, query]);
   const toggle = (name: string) => onPinnedChange(togglePin(pinned, name));
@@ -56,30 +69,44 @@ export default function ProgressionsPanel({ onClose, songKey, transposeSteps, pi
         aria-hidden='true'
       />
       <aside aria-label='Progressions' className={`${styles.sidePanel} ${styles.drums} print:hidden`} data-testid='progressions-panel'>
-        <div>
-          <h2 className={styles.panelH}>Progressions</h2>
-          <p className={styles.progKeyNote}>
-            {song ? `In this song's key, ${keyLabel(song)}` : "This song has no key, so chords are shown in C"}
-          </p>
-        </div>
-
-        <section className={styles.group} aria-label='Pinned to this song'>
-          <h3 className={styles.panelH}>Pinned to this song{pinnedList.length > 0 && ` · ${pinnedList.length}`}</h3>
-          {pinnedList.length === 0 ? (
-            <p className={styles.progEmpty}>
-              Pin progressions from the list below to keep the ones you&apos;re trying right here with the song.
-            </p>
-          ) : (
-            <ul className={styles.progList}>
-              {pinnedList.map((p, i) => (
-                <ProgressionRow key={p.name} p={p} song={song} pinned number={i + 1} onToggle={() => toggle(p.name)} />
-              ))}
-            </ul>
-          )}
+        <section className={styles.group} aria-label='Key'>
+          <div className={styles.progKeys} role='group' aria-label='Key note'>
+            {KEY_NOTES.map((n) => (
+              <ToggleButton
+                data-track='songwriter.progressions.key-note'
+                key={n}
+                size='md'
+                pressed={sameNote(n, song.tonic)}
+                onClick={() => setPicked({ tonic: n, mode: song.mode })}
+              >
+                {n}
+              </ToggleButton>
+            ))}
+          </div>
+          <div className={styles.progModes} role='group' aria-label='Key mode'>
+            {(["major", "minor"] as const).map((m) => (
+              <ToggleButton
+                data-track='songwriter.progressions.key-mode'
+                key={m}
+                size='md'
+                pressed={song.mode === m}
+                onClick={() => setPicked({ tonic: song.tonic, mode: m })}
+              >
+                {m === "major" ? "Major" : "Minor"}
+              </ToggleButton>
+            ))}
+          </div>
         </section>
 
+        {pinnedList.length > 0 && (
+          <ul className={styles.progList} aria-label='Pinned to this song'>
+            {pinnedList.map((p, i) => (
+              <ProgressionRow key={p.name} p={p} song={song} pinned number={i + 1} onToggle={() => toggle(p.name)} />
+            ))}
+          </ul>
+        )}
+
         <section className={styles.group} aria-label='All progressions'>
-          <h3 className={styles.panelH}>All progressions</h3>
           <Input
             size='3'
             placeholder='Search name, style, numerals…'
@@ -134,7 +161,7 @@ function ProgressionRow({
   onToggle,
 }: {
   p: FeelingProgression;
-  song: ReturnType<typeof parseSongKey>;
+  song: ResolvedKey;
   pinned: boolean;
   /** Set on the pinned list, where the order is the order they were pinned. */
   number?: number;
@@ -142,7 +169,7 @@ function ProgressionRow({
 }) {
   const key = keyForProgression(p.pattern, song);
   const chords = chordsInKey(p.pattern, key);
-  const otherKey = song && key.mode !== song.mode;
+  const otherKey = key.mode !== song.mode;
   return (
     <li className={`${styles.progRow} ${pinned ? styles.progRowPinned : ""}`} data-testid='progression-row' data-pinned={pinned || undefined}>
       <div className={styles.progHead}>
