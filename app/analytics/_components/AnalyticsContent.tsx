@@ -199,7 +199,7 @@ export default function AnalyticsContent({ tab }: { tab: AnalyticsTab }) {
   const medianLength = median(sessions.map((s) => s.end - s.start));
 
   return (
-    <div data-track-view={`analytics.${tab}`} className='analytics-viz mx-auto w-full max-w-6xl px-4 py-6 text-ink-primary sm:px-6'>
+    <div data-track-view={`analytics.${tab}`} className='analytics-viz flex w-full flex-1 flex-col px-4 py-6 text-ink-primary sm:px-6 lg:px-8'>
       <style>{INTENT_COLOR_CSS}</style>
       <div className='mb-6 flex flex-wrap items-end justify-between gap-4'>
         <div>
