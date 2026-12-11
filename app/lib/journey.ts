@@ -214,3 +214,180 @@ export function suggestFunnel(sessions: Session[], n = 4, byLabel = false): stri
   }
   return path;
 }
+
+/* ---------- Intentions ---------- */
+
+/**
+ * What the person was trying to do, read off the page an event happened on.
+ * Order matters: the first rule that matches wins.
+ */
+export const INTENTS = [
+  "Signing in",
+  "Editing a song",
+  "Viewing a song",
+  "Browsing songs",
+  "Viewing workouts",
+  "Trading",
+  "Practicing music",
+  "Learning",
+  "Home",
+  "Other",
+] as const;
+export type Intent = (typeof INTENTS)[number];
+
+export function intentOf(e: Pick<UiEvent, "path" | "workspace">): Intent {
+  const p = e.path.replace(/\/+$/, "") || "/";
+  if (/^\/(login|register|reset-password|auth)(\/|$)/.test(p)) return "Signing in";
+  if (/^\/songwriter\/[^/]+\/edit$/.test(p)) return "Editing a song";
+  if (/^\/songwriter\/share\/[^/]+$/.test(p) || /^\/songwriter\/[^/]+\/preview$/.test(p) || /^\/songs\/[^/]+/.test(p)) return "Viewing a song";
+  if (p === "/songwriter" || p === "/songs") return "Browsing songs";
+  if (/^\/workout-tracker(\/|$)/.test(p)) return "Viewing workouts";
+  if (p === "/") return "Home";
+  switch (e.workspace) {
+    case "Trading":
+      return "Trading";
+    case "Workout":
+      return "Viewing workouts";
+    case "Music":
+      return "Practicing music";
+    case "Education":
+      return "Learning";
+    default:
+      return "Other";
+  }
+}
+
+/** One uninterrupted stretch of a session spent on a single intention. */
+export interface IntentVisit {
+  session: string;
+  intent: Intent;
+  start: number;
+  /** When the next intention started, or the session's last event if none did. */
+  end: number;
+  events: UiEvent[];
+  /** The intention that came next, or null when the session ended here. */
+  next: Intent | null;
+}
+
+/** Splits each session wherever the intention changes. Visits come back in session order. */
+export function intentVisits(sessions: Session[]): IntentVisit[] {
+  const out: IntentVisit[] = [];
+  for (const s of sessions) {
+    const visits: IntentVisit[] = [];
+    for (const e of s.events) {
+      const intent = intentOf(e);
+      const last = visits[visits.length - 1];
+      if (last && last.intent === intent) {
+        last.events.push(e);
+        continue;
+      }
+      if (last) {
+        last.end = e.t;
+        last.next = intent;
+      }
+      visits.push({ session: s.id, intent, start: e.t, end: e.t, events: [e], next: null });
+    }
+    const tail = visits[visits.length - 1];
+    if (tail) tail.end = tail.events[tail.events.length - 1].t;
+    out.push(...visits);
+  }
+  return out;
+}
+
+export interface IntentSummary {
+  intent: Intent;
+  visits: number;
+  sessions: number;
+  /** Time spent before moving to the next intention (or the last event, for a session's final visit). */
+  medianMs: number | null;
+  totalMs: number;
+  /** Median time from arriving to the first click. */
+  firstClickMs: number | null;
+  medianClicks: number | null;
+  /** Share of visits after which the session ended. */
+  exitRate: number;
+  /** Most common intention that followed, if any. */
+  topNext: Intent | null;
+}
+
+/** Per intention: how often, how long, and where people went after. Longest total time first. */
+export function intentSummary(visits: IntentVisit[]): IntentSummary[] {
+  const by = new Map<Intent, IntentVisit[]>();
+  for (const v of visits) {
+    const list = by.get(v.intent);
+    if (list) list.push(v);
+    else by.set(v.intent, [v]);
+  }
+  return [...by.entries()]
+    .map(([intent, list]) => {
+      const durations = list.map((v) => v.end - v.start);
+      const nexts = new Map<Intent, number>();
+      for (const v of list) if (v.next) nexts.set(v.next, (nexts.get(v.next) ?? 0) + 1);
+      const topNext = [...nexts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
+      return {
+        intent,
+        visits: list.length,
+        sessions: new Set(list.map((v) => v.session)).size,
+        medianMs: median(durations),
+        totalMs: durations.reduce((a, b) => a + b, 0),
+        firstClickMs: median(
+          list.flatMap((v) => {
+            const c = v.events.find((e) => e.kind === "click");
+            return c ? [c.t - v.start] : [];
+          }),
+        ),
+        medianClicks: median(list.map((v) => v.events.filter((e) => e.kind === "click").length)),
+        exitRate: ratio(list.filter((v) => !v.next).length, list.length),
+        topNext,
+      };
+    })
+    .sort((a, b) => b.totalMs - a.totalMs || b.visits - a.visits);
+}
+
+/**
+ * Sessions at the level of intentions: one event per visit, whose action is
+ * the intention's name. Lets funnel(), transitions() and suggestFunnel() work
+ * on intentions unchanged.
+ */
+export function intentSessions(sessions: Session[]): Session[] {
+  const visits = intentVisits(sessions);
+  const by = new Map<string, UiEvent[]>();
+  for (const v of visits) {
+    const e: UiEvent = { t: v.start, session: v.session, kind: "click", action: v.intent, label: v.intent, path: v.events[0].path, workspace: v.events[0].workspace };
+    const list = by.get(v.session);
+    if (list) list.push(e);
+    else by.set(v.session, [e]);
+  }
+  return sessions.map((s) => ({ ...s, events: by.get(s.id) ?? [] }));
+}
+
+export interface IntentPath {
+  path: Intent[];
+  sessions: number;
+  /** Median time spent in each intention along the path, for the sessions that took it. */
+  medianMs: (number | null)[];
+}
+
+/** The most common whole-session journeys through intentions. */
+export function intentPaths(sessions: Session[], limit = 8): IntentPath[] {
+  const visits = intentVisits(sessions);
+  const bySession = new Map<string, IntentVisit[]>();
+  for (const v of visits) {
+    const list = bySession.get(v.session);
+    if (list) list.push(v);
+    else bySession.set(v.session, [v]);
+  }
+  const map = new Map<string, { path: Intent[]; gaps: number[][]; sessions: number }>();
+  for (const list of bySession.values()) {
+    const path = list.map((v) => v.intent);
+    const k = path.join(" → ");
+    const entry = map.get(k) ?? { path, gaps: path.map(() => []), sessions: 0 };
+    entry.sessions++;
+    list.forEach((v, i) => entry.gaps[i].push(v.end - v.start));
+    map.set(k, entry);
+  }
+  return [...map.values()]
+    .map(({ path, gaps, sessions }) => ({ path, sessions, medianMs: gaps.map(median) }))
+    .sort((a, b) => b.sessions - a.sessions || a.path.length - b.path.length)
+    .slice(0, limit);
+}

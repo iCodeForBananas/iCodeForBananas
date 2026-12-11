@@ -9,11 +9,20 @@ import {
   actionCounts,
   formatDuration,
   funnel,
+  intentOf,
+  intentPaths,
+  INTENTS,
+  intentSessions,
+  intentSummary,
+  intentVisits,
   median,
   sessionize,
   stepKey,
   suggestFunnel,
   transitions,
+  type Intent,
+  type IntentPath,
+  type IntentSummary,
   type Session,
   type UiEvent,
 } from "@/app/lib/journey";
@@ -31,6 +40,7 @@ const RANGES = [
 type RangeId = (typeof RANGES)[number]["id"];
 
 const FUNNEL_KEY = "analytics-funnel-steps";
+const INTENT_FUNNEL_KEY = "analytics-intent-funnel-steps";
 
 const card = "rounded-lg border border-line-subtle bg-surface-raised p-4 sm:p-5";
 const selectClass =
@@ -65,18 +75,22 @@ function useEvents(): [UiEvent[], () => void] {
 export default function AnalyticsContent() {
   const [events] = useEvents();
   const [workspace, setWorkspace] = useState<Workspace>("All");
+  const [intent, setIntent] = useState<Intent | "All">("All");
   const [range, setRange] = useState<RangeId>("7d");
   const [byLabel, setByLabel] = useState(false);
   const [now] = useState(() => Date.now());
 
   const filtered = useMemo(() => {
     const since = now - (RANGES.find((r) => r.id === range)?.ms ?? Infinity);
-    return events.filter((e) => e.t >= since && (workspace === "All" || e.workspace === workspace));
-  }, [events, workspace, range, now]);
+    return events.filter((e) => e.t >= since && (workspace === "All" || e.workspace === workspace) && (intent === "All" || intentOf(e) === intent));
+  }, [events, workspace, intent, range, now]);
 
   const sessions = useMemo(() => sessionize(filtered), [filtered]);
   const counts = useMemo(() => actionCounts(sessions, byLabel), [sessions, byLabel]);
   const pairs = useMemo(() => transitions(sessions, byLabel).slice(0, 15), [sessions, byLabel]);
+  const intentLevel = useMemo(() => intentSessions(sessions), [sessions]);
+  const intentRows = useMemo(() => intentSummary(intentVisits(sessions)), [sessions]);
+  const paths = useMemo(() => intentPaths(sessions), [sessions]);
 
   const clicks = filtered.filter((e) => e.kind === "click");
   const tagged = clicks.filter((e) => !isAuto(e.action)).length;
@@ -101,6 +115,17 @@ export default function AnalyticsContent() {
             {WORKSPACES.map((w) => (
               <option key={w} value={w}>
                 {w}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className='flex items-center gap-2 text-13 text-ink-muted'>
+          Intention
+          <select data-track='analytics.intent' className={selectClass} value={intent} onChange={(e) => setIntent(e.target.value as Intent | "All")}>
+            <option value='All'>All</option>
+            {INTENTS.map((i) => (
+              <option key={i} value={i}>
+                {i}
               </option>
             ))}
           </select>
@@ -131,7 +156,26 @@ export default function AnalyticsContent() {
         </p>
       ) : (
         <div className='flex flex-col gap-6'>
-          <FunnelSection sessions={sessions} options={counts.map((c) => c.key)} byLabel={byLabel} />
+          <IntentTable rows={intentRows} />
+          <div className='grid gap-6 lg:grid-cols-2'>
+            <FunnelSection
+              id='intent-funnel'
+              title='Intention funnel'
+              storageKey={INTENT_FUNNEL_KEY}
+              sessions={intentLevel}
+              options={intentRows.map((r) => r.intent)}
+              byLabel={false}
+            />
+            <IntentPaths paths={paths} />
+          </div>
+          <FunnelSection
+            id='funnel'
+            title={intent === "All" ? "Click funnel" : `Click funnel: ${intent}`}
+            storageKey={FUNNEL_KEY}
+            sessions={sessions}
+            options={counts.map((c) => c.key)}
+            byLabel={byLabel}
+          />
           <div className='grid gap-6 lg:grid-cols-2'>
             <TopActions counts={counts.slice(0, 15)} />
             <Transitions pairs={pairs} />
@@ -194,9 +238,9 @@ function DataActions({ events }: { events: UiEvent[] }) {
   );
 }
 
-function loadSteps(): string[] | null {
+function loadSteps(key: string): string[] | null {
   try {
-    const raw = localStorage.getItem(FUNNEL_KEY);
+    const raw = localStorage.getItem(key);
     const v = raw ? (JSON.parse(raw) as unknown) : null;
     return Array.isArray(v) && v.every((s) => typeof s === "string") ? v : null;
   } catch {
@@ -204,8 +248,22 @@ function loadSteps(): string[] | null {
   }
 }
 
-function FunnelSection({ sessions, options, byLabel }: { sessions: Session[]; options: string[]; byLabel: boolean }) {
-  const [saved, setSaved] = useState<string[] | null>(() => loadSteps());
+function FunnelSection({
+  id,
+  title,
+  storageKey,
+  sessions,
+  options,
+  byLabel,
+}: {
+  id: string;
+  title: string;
+  storageKey: string;
+  sessions: Session[];
+  options: string[];
+  byLabel: boolean;
+}) {
+  const [saved, setSaved] = useState<string[] | null>(() => loadSteps(storageKey));
   const steps = useMemo(() => saved ?? suggestFunnel(sessions, 5, byLabel), [saved, sessions, byLabel]);
   const result = useMemo(() => funnel(sessions, steps, byLabel), [sessions, steps, byLabel]);
   const [adding, setAdding] = useState("");
@@ -213,8 +271,8 @@ function FunnelSection({ sessions, options, byLabel }: { sessions: Session[]; op
   const save = (next: string[] | null) => {
     setSaved(next);
     try {
-      if (next) localStorage.setItem(FUNNEL_KEY, JSON.stringify(next));
-      else localStorage.removeItem(FUNNEL_KEY);
+      if (next) localStorage.setItem(storageKey, JSON.stringify(next));
+      else localStorage.removeItem(storageKey);
     } catch {
       // Not saved for next time; still shown now.
     }
@@ -237,11 +295,11 @@ function FunnelSection({ sessions, options, byLabel }: { sessions: Session[]; op
   }, [sessions, steps, byLabel]);
 
   return (
-    <section className={card} aria-labelledby='funnel-h'>
+    <section className={card} aria-labelledby={`${id}-h`}>
       <div className='mb-4 flex flex-wrap items-baseline justify-between gap-3'>
         <div>
-          <h2 id='funnel-h' className='font-display text-20 font-semibold'>
-            Journey funnel
+          <h2 id={`${id}-h`} className='font-display text-20 font-semibold'>
+            {title}
           </h2>
           <p className='text-13 text-ink-muted'>
             {saved ? "Your steps." : "The most travelled path, to start from."} A session counts at a step once it has done every earlier step, in order.
@@ -404,7 +462,7 @@ function RecentSessions({ sessions, byLabel }: { sessions: Session[]; byLabel: b
       <ul className='flex flex-col divide-y divide-line-subtle'>
         {sessions.map((s) => {
           const isOpen = open === s.id;
-          const workspaces = [...new Set(s.events.map((e) => e.workspace))].join(", ");
+          const workspaces = [...new Set(s.events.map((e) => intentOf(e)))].join(" → ");
           return (
             <li key={s.id}>
               <button
@@ -430,7 +488,9 @@ function RecentSessions({ sessions, byLabel }: { sessions: Session[]; byLabel: b
                       </span>
                       <span className={cn("font-mono", isAuto(e.action) && "text-ink-muted")}>{stepKey(e, byLabel)}</span>
                       {e.kind === "click" && e.label && !byLabel && <span className='ml-2 text-ink-muted'>“{e.label}”</span>}
-                      <span className='ml-2 text-12 text-ink-muted'>{e.path}</span>
+                      <span className='ml-2 text-12 text-ink-muted'>
+                        {intentOf(e)} · {e.path}
+                      </span>
                     </li>
                   ))}
                 </ol>
@@ -439,6 +499,85 @@ function RecentSessions({ sessions, byLabel }: { sessions: Session[]; byLabel: b
           );
         })}
       </ul>
+    </section>
+  );
+}
+
+function IntentTable({ rows }: { rows: IntentSummary[] }) {
+  const max = Math.max(1, ...rows.map((r) => r.totalMs));
+  return (
+    <section className={card} aria-labelledby='intent-h'>
+      <h2 id='intent-h' className='font-display text-20 font-semibold'>
+        Time by intention
+      </h2>
+      <p className='mb-3 text-13 text-ink-muted'>
+        Each visit runs from arriving at an intention until the next one starts. Longest total time first, so a slow sign in shows up at the top.
+      </p>
+      <div className='overflow-x-auto'>
+        <table className='w-full min-w-[40rem] text-13'>
+          <thead className='text-left text-12 text-ink-muted'>
+            <tr>
+              <th className='pb-2 font-medium'>Intention</th>
+              <th className='pb-2 text-right font-medium'>Visits</th>
+              <th className='pb-2 text-right font-medium'>Median time</th>
+              <th className='pb-2 text-right font-medium'>Total time</th>
+              <th className='pb-2 text-right font-medium'>First click</th>
+              <th className='pb-2 text-right font-medium'>Clicks</th>
+              <th className='pb-2 text-right font-medium'>Left app</th>
+              <th className='pb-2 pl-3 font-medium'>Usually next</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.intent} className='border-t border-line-subtle'>
+                <td className='py-1.5 pr-2'>
+                  <div className='relative'>
+                    <div className='absolute inset-y-0 left-0 rounded-sm bg-primary-solid opacity-15' style={{ width: `${(r.totalMs / max) * 100}%` }} />
+                    <span className='relative block truncate font-medium'>{r.intent}</span>
+                  </div>
+                </td>
+                <td className='py-1.5 text-right tabular-nums'>{r.visits}</td>
+                <td className='py-1.5 text-right tabular-nums'>{formatDuration(r.medianMs)}</td>
+                <td className='py-1.5 text-right tabular-nums'>{formatDuration(r.totalMs)}</td>
+                <td className='py-1.5 text-right tabular-nums'>{formatDuration(r.firstClickMs)}</td>
+                <td className='py-1.5 text-right tabular-nums'>{r.medianClicks ?? "–"}</td>
+                <td className='py-1.5 text-right tabular-nums'>{pct(r.exitRate)}</td>
+                <td className='py-1.5 pl-3 text-ink-muted'>{r.topNext ?? "–"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function IntentPaths({ paths }: { paths: IntentPath[] }) {
+  return (
+    <section className={card} aria-labelledby='paths-h'>
+      <h2 id='paths-h' className='mb-1 font-display text-20 font-semibold'>
+        Common journeys
+      </h2>
+      <p className='mb-3 text-13 text-ink-muted'>Whole sessions by intention, with the median time spent at each stop.</p>
+      <ol className='flex flex-col divide-y divide-line-subtle'>
+        {paths.map((p) => (
+          <li key={p.path.join(">")} className='flex items-start justify-between gap-3 py-2 text-13'>
+            <span className='flex flex-wrap items-center gap-1'>
+              {p.path.map((step, i) => (
+                <span key={i} className='flex items-center gap-1'>
+                  {i > 0 && <ChevronRight className='h-3.5 w-3.5 text-ink-muted' aria-hidden />}
+                  <span className='rounded-sm bg-surface-sunken px-1.5 py-0.5'>
+                    {step} <span className='tabular-nums text-ink-muted'>{formatDuration(p.medianMs[i])}</span>
+                  </span>
+                </span>
+              ))}
+            </span>
+            <span className='shrink-0 tabular-nums text-ink-muted'>
+              {p.sessions} {p.sessions === 1 ? "session" : "sessions"}
+            </span>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }

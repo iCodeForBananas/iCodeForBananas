@@ -1,5 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { actionCounts, formatDuration, funnel, median, sessionize, stepKey, suggestFunnel, transitions, type UiEvent } from "./journey";
+import {
+  actionCounts,
+  formatDuration,
+  funnel,
+  intentOf,
+  intentPaths,
+  intentSessions,
+  intentSummary,
+  intentVisits,
+  median,
+  sessionize,
+  stepKey,
+  suggestFunnel,
+  transitions,
+  type UiEvent,
+} from "./journey";
 
 const MIN = 60_000;
 
@@ -106,5 +121,71 @@ describe("median and formatDuration", () => {
     expect(formatDuration(12_000)).toBe("12s");
     expect(formatDuration(185_000)).toBe("3m 05s");
     expect(formatDuration(62 * MIN)).toBe("1h 02m");
+  });
+});
+
+describe("intentions", () => {
+  const at = (session: string, t: number, path: string, kind: UiEvent["kind"] = "click", workspace = "Other"): UiEvent => ({
+    session,
+    t,
+    path,
+    kind,
+    workspace,
+    action: kind === "view" ? "page" : "x",
+    label: path,
+  });
+
+  it("reads the intention off the page", () => {
+    expect(intentOf({ path: "/login", workspace: "Other" })).toBe("Signing in");
+    expect(intentOf({ path: "/reset-password", workspace: "Other" })).toBe("Signing in");
+    expect(intentOf({ path: "/songwriter/abc/edit", workspace: "Music" })).toBe("Editing a song");
+    expect(intentOf({ path: "/songwriter/abc/preview", workspace: "Music" })).toBe("Viewing a song");
+    expect(intentOf({ path: "/songwriter/share/abc", workspace: "Music" })).toBe("Viewing a song");
+    expect(intentOf({ path: "/songwriter", workspace: "Music" })).toBe("Browsing songs");
+    expect(intentOf({ path: "/workout-tracker", workspace: "Workout" })).toBe("Viewing workouts");
+    expect(intentOf({ path: "/tuner", workspace: "Music" })).toBe("Practicing music");
+    expect(intentOf({ path: "/trading-leaderboard", workspace: "Trading" })).toBe("Trading");
+    expect(intentOf({ path: "/", workspace: "Home" })).toBe("Home");
+  });
+
+  const sessions = sessionize([
+    at("a", 0, "/login", "view"),
+    at("a", 20_000, "/login"),
+    at("a", 90_000, "/songwriter/s1/edit", "view"),
+    at("a", 100_000, "/songwriter/s1/edit"),
+    at("a", 160_000, "/songwriter/s1/edit"),
+    at("b", 0, "/login", "view"),
+    at("b", 30_000, "/workout-tracker", "view"),
+    at("b", 40_000, "/workout-tracker"),
+  ]);
+
+  it("splits sessions into visits and times each until the next intention", () => {
+    const visits = intentVisits(sessions).filter((v) => v.session === "a");
+    expect(visits.map((v) => [v.intent, v.end - v.start, v.next])).toEqual([
+      ["Signing in", 90_000, "Editing a song"],
+      ["Editing a song", 70_000, null],
+    ]);
+  });
+
+  it("summarises time, first click and where people went next", () => {
+    const signIn = intentSummary(intentVisits(sessions)).find((s) => s.intent === "Signing in")!;
+    expect(signIn.visits).toBe(2);
+    expect(signIn.medianMs).toBe(60_000);
+    expect(signIn.totalMs).toBe(120_000);
+    expect(signIn.firstClickMs).toBe(20_000);
+    expect(signIn.exitRate).toBe(0);
+    expect(signIn.topNext).toBe("Editing a song");
+  });
+
+  it("feeds the funnel one step per intention", () => {
+    const steps = funnel(intentSessions(sessions), ["Signing in", "Editing a song"]);
+    expect(steps.map((s) => s.reached)).toEqual([2, 1]);
+    expect(steps[1].medianMs).toBe(90_000);
+  });
+
+  it("ranks whole-session paths", () => {
+    const paths = intentPaths(sessions);
+    expect(paths).toHaveLength(2);
+    expect(paths.find((p) => p.path.includes("Viewing workouts"))!.medianMs).toEqual([30_000, 10_000]);
   });
 });
