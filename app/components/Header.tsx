@@ -8,6 +8,7 @@ import { Button } from "@/app/components/ui/button";
 import { useAuth } from "@/app/hooks/useAuth";
 import { cn } from "@/app/lib/utils";
 import ModePicker from "./ModePicker";
+import { ANALYTICS_TABS } from "@/app/analytics/_lib/tabs";
 
 type HeaderMenuModule = typeof import("./HeaderMenu");
 /** The dropdown loads on first use; hovering a trigger starts it early. */
@@ -63,7 +64,7 @@ export const LINKS: {
   { href: "/space-math", mode: "Education", text: "Space Math", category: "Education", topLevel: true },
   { href: "/letter-monster", mode: "Education", text: "Letter Monster", category: "Education", topLevel: true },
   { href: "/learning-progress", mode: "Education", text: "Learning Progress", category: "Education", topLevel: true },
-  { href: "/analytics", mode: "Analytics", text: "User Journeys", category: "Tools", topLevel: true, auth: true },
+  ...ANALYTICS_TABS.map(({ href, text }) => ({ href, text, mode: "Analytics" as const, category: "Tools" as const, topLevel: true, auth: true })),
   // Experiments
 ];
 
@@ -180,7 +181,9 @@ export default function Header() {
 
   // A top-level tool stays lit on its sub-pages too (a song open in the
   // songwriter is still the songwriter).
-  const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  // A link is current for its own pages, unless a deeper link (an Analytics tab under /analytics) owns the page.
+  const owns = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const isCurrent = (href: string) => owns(href) && !LINKS.some((l) => l.href.startsWith(`${href}/`) && owns(l.href));
 
   const authButton =
     user ? (

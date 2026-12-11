@@ -2,6 +2,12 @@
 
 Everything for click tracking and the User Journeys view lives here.
 
+- Tabs: each report is its own route, listed as a header link in the Analytics
+  mode (`_lib/tabs.ts`): Journeys (`/analytics`), Time on Page, Hang-ups,
+  Funnels, Sessions and Actions (`[tab]/page.tsx`). Filters carry across tabs
+  in sessionStorage.
+- `_lib/pageTime.ts`: time by page view. A view lasts until the next page in
+  the visit, or the visit's last event; ids in paths fold to `:id`.
 - `page.tsx`, `AnalyticsClient.tsx`: the `/analytics` route. Sign-in is required;
   signed-out visitors get a sign-in prompt and never load the view's code.
 - `_components/ClickTracker.tsx`: mounted once in `app/layout.tsx`; starts the

@@ -7,13 +7,14 @@ import BentoPageLayout from "@/app/components/BentoPageLayout";
 import PageLoading from "@/app/components/PageLoading";
 import { Bento } from "@/app/components/ui/bento";
 import { Button } from "@/app/components/ui/button";
+import type { AnalyticsTab } from "./_lib/tabs";
 
 // The events live in localStorage, so there is nothing to render on the server.
 // Loaded only once someone is signed in, so signed-out visitors never get the code.
 const AnalyticsContent = dynamic(() => import("./_components/AnalyticsContent"), { ssr: false });
 
 /** Analytics is for signed-in people only. */
-export default function AnalyticsClient() {
+export default function AnalyticsClient({ tab }: { tab: AnalyticsTab }) {
   const { user, loading } = useAuth();
   if (loading) return <PageLoading />;
   if (!user) {
@@ -33,5 +34,5 @@ export default function AnalyticsClient() {
       </BentoPageLayout>
     );
   }
-  return <AnalyticsContent />;
+  return <AnalyticsContent tab={tab} />;
 }

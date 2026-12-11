@@ -1,11 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowDown, ChevronRight, Download, Plus, RefreshCw, RotateCcw, Trash2, X } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { ToggleButton } from "@/app/components/ui/toggle-button";
 import { EVENTS_KEY, tracker } from "../_lib/tracker";
 import { loadRemoteEvents, type RemoteResult } from "../_lib/remote";
+import { pageTimes, pageVisits, type PageTime } from "../_lib/pageTime";
+import { tabById, type AnalyticsTab } from "../_lib/tabs";
 import { backendConfigured } from "@/utils/backend/config";
 import HangUps from "./HangUps";
 import InfoPopover from "./InfoPopover";
@@ -104,22 +107,57 @@ function useRemoteEvents(enabled: boolean, since: number): [RemoteResult | null,
   return [enabled ? result : null, refresh];
 }
 
-export default function AnalyticsContent() {
+/**
+ * A filter that holds across the Analytics tabs: each tab is its own route,
+ * so its state lives in sessionStorage rather than the component.
+ */
+function useFilter<T>(name: string, initial: T): [T, (v: T) => void] {
+  const key = `analytics-filter-${name}`;
+  const [value, setValue] = useState<T>(() => {
+    try {
+      const raw = sessionStorage.getItem(key);
+      return raw ? (JSON.parse(raw) as T) : initial;
+    } catch {
+      return initial;
+    }
+  });
+  const set = useCallback(
+    (v: T) => {
+      setValue(v);
+      try {
+        sessionStorage.setItem(key, JSON.stringify(v));
+      } catch {
+        // Not kept across tabs; still applied here.
+      }
+    },
+    [key],
+  );
+  return [value, set];
+}
+
+/** ?intent= or ?action= on the hang-ups tab, set when another tab sends someone there. */
+function focusFromUrl(): { intent: Intent | null; action: string | null } {
+  if (typeof location === "undefined") return { intent: null, action: null };
+  const q = new URLSearchParams(location.search);
+  const intent = q.get("intent");
+  return { intent: intent && (INTENTS as readonly string[]).includes(intent) ? (intent as Intent) : null, action: q.get("action") };
+}
+
+export default function AnalyticsContent({ tab }: { tab: AnalyticsTab }) {
+  const router = useRouter();
   const [localEvents] = useEvents();
-  const [source, setSource] = useState<Source>(backendConfigured ? "everyone" : "device");
-  const [workspace, setWorkspace] = useState<Workspace>("All");
-  const [intent, setIntent] = useState<Intent | "All">("All");
-  // What the hang-ups panel is looking at: picked on the journey map, the funnel or the panel itself.
-  const [focusIntent, setFocusIntent] = useState<Intent | null>(null);
-  const [focusAction, setFocusAction] = useState<string | null>(null);
-  const pickAction = (key: string) => {
-    setFocusAction(key);
-    document.getElementById("hangups-h")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-  const [range, setRange] = useState<RangeId>("7d");
-  const [byLabel, setByLabel] = useState(false);
+  const [source, setSource] = useFilter<Source>("source", backendConfigured ? "everyone" : "device");
+  const [workspace, setWorkspace] = useFilter<Workspace>("workspace", "All");
+  const [intent, setIntent] = useFilter<Intent | "All">("intent", "All");
+  // What the hang-ups panel is looking at: picked there, or sent from the journey map or a funnel.
+  const [focusIntent, setFocusIntent] = useState<Intent | null>(() => focusFromUrl().intent);
+  const [focusAction, setFocusAction] = useState<string | null>(() => focusFromUrl().action);
+  const openHangUps = (q: { intent?: Intent; action?: string }) => router.push(`/analytics/hang-ups?${new URLSearchParams(q as Record<string, string>)}`);
+  const [range, setRange] = useFilter<RangeId>("range", "7d");
+  const [byLabel, setByLabel] = useFilter("by-label", false);
   // Section views say what was on screen; off by default so journeys stay a chain of decisions.
-  const [withSections, setWithSections] = useState(false);
+  const [withSections, setWithSections] = useFilter("with-sections", false);
+  const title = tabById(tab)?.text ?? "Analytics";
   const [now, setNow] = useState(() => Date.now());
   const since = now - (RANGES.find((r) => r.id === range)?.ms ?? Infinity);
   const [remote, refreshRemote] = useRemoteEvents(source === "everyone", since);
@@ -140,6 +178,14 @@ export default function AnalyticsContent() {
   }, [annotated, workspace, intent, since, withSections]);
 
   const sessions = useMemo(() => sessionize(filtered), [filtered]);
+  // Page time is measured over whole sessions, so a filtered-out page still ends the view before it.
+  const pageRows = useMemo(() => {
+    if (tab !== "time-on-page") return [];
+    const all = sessionize(annotated.filter((e) => e.t >= since));
+    return pageTimes(
+      pageVisits(all).filter((v) => (workspace === "All" || v.workspace === workspace) && (intent === "All" || v.intent === intent)),
+    );
+  }, [tab, annotated, since, workspace, intent]);
   const counts = useMemo(() => actionCounts(sessions, byLabel), [sessions, byLabel]);
   const pairs = useMemo(() => transitions(sessions, byLabel).slice(0, 15), [sessions, byLabel]);
   const intentLevel = useMemo(() => intentSessions(sessions), [sessions]);
@@ -153,13 +199,13 @@ export default function AnalyticsContent() {
   const medianLength = median(sessions.map((s) => s.end - s.start));
 
   return (
-    <div data-track-view='analytics.user-journeys' className='analytics-viz mx-auto w-full max-w-6xl px-4 py-6 text-ink-primary sm:px-6'>
+    <div data-track-view={`analytics.${tab}`} className='analytics-viz mx-auto w-full max-w-6xl px-4 py-6 text-ink-primary sm:px-6'>
       <style>{INTENT_COLOR_CSS}</style>
       <div className='mb-6 flex flex-wrap items-end justify-between gap-4'>
         <div>
           <div className='flex items-center gap-2'>
-            <h1 className='font-display text-24 font-semibold sm:text-32'>User Journeys</h1>
-            <InfoPopover label='User Journeys'>
+            <h1 className='font-display text-24 font-semibold sm:text-32'>{title}</h1>
+            <InfoPopover label={title}>
               {source === "everyone"
                 ? `Every click and page view from every visitor, signed in or not, start to finish.${remote?.status === "ok" && remote.truncated ? " Showing the newest 50,000 events; pick a shorter range to see all of it." : ""}`
                 : "Every click and page view in this browser, start to finish."}
@@ -254,81 +300,89 @@ export default function AnalyticsContent() {
         </p>
       ) : (
         <div className='flex flex-col gap-6'>
-          <section data-track-view='analytics.map' className={card} aria-labelledby='map-h'>
-            <div className='mb-3 flex items-center gap-2'>
-              <h2 id='map-h' className='font-display text-20 font-semibold'>
-                Journey map
-              </h2>
-              <InfoPopover label='Journey map'>
-                Every session as a chain of intentions, step by step. Bar height is sessions; ribbons are where they went next; height with no ribbon out is sessions that ended there. Point at a step to see where its sessions went next; click it to see which actions held people up there.
-              </InfoPopover>
+          {tab === "journeys" && (
+            <>
+              <section data-track-view='analytics.map' className={card} aria-labelledby='map-h'>
+                <div className='mb-3 flex items-center gap-2'>
+                  <h2 id='map-h' className='font-display text-20 font-semibold'>
+                    Journey map
+                  </h2>
+                  <InfoPopover label='Journey map'>
+                    Every session as a chain of intentions, step by step. Bar height is sessions; ribbons are where they went next; height with no ribbon out is sessions that ended there. Point at a step to see where its sessions went next; click it to see which actions held people up there.
+                  </InfoPopover>
+                </div>
+                <JourneyMap sessions={sessions} selected={null} onSelect={(i) => i && openHangUps({ intent: i })} />
+              </section>
+              <div className='grid gap-6 lg:grid-cols-2'>
+                <IntentPaths paths={paths} />
+                <IntentTable rows={intentRows} />
+              </div>
+            </>
+          )}
+          {tab === "time-on-page" && <PageTimeTable rows={pageRows} />}
+          {tab === "hang-ups" && (
+            <section data-track-view='analytics.hangups' className={card} aria-labelledby='hangups-h'>
+              <div className='mb-3 flex items-center gap-2'>
+                <h2 id='hangups-h' className='scroll-mt-4 font-display text-20 font-semibold'>
+                  Where people get hung up
+                </h2>
+                <InfoPopover label='Where people get hung up'>
+                  How long people sat after each action before doing the next thing, slowest first. A long wait while a song is playing is the point; a long wait while signing in or editing is friction. Click an action to see every wait after it and where people went next.
+                </InfoPopover>
+              </div>
+              <HangUps
+                sessions={sessions}
+                byLabel={byLabel}
+                intent={focusIntent}
+                action={focusAction}
+                onIntent={(i) => {
+                  setFocusIntent(i);
+                  setFocusAction(null);
+                }}
+                onAction={setFocusAction}
+              />
+            </section>
+          )}
+          {tab === "funnels" && (
+            <>
+              <FunnelSection
+                id='funnel'
+                title={intent === "All" ? "Click funnel" : `Click funnel: ${intent}`}
+                storageKey={FUNNEL_KEY}
+                sessions={sessions}
+                options={counts.map((c) => c.key)}
+                byLabel={byLabel}
+                onPick={(key) => openHangUps({ action: key })}
+              />
+              <FunnelSection
+                id='intent-funnel'
+                title='Intention funnel'
+                storageKey={INTENT_FUNNEL_KEY}
+                sessions={intentLevel}
+                options={intentRows.map((r) => r.intent)}
+                byLabel={false}
+              />
+            </>
+          )}
+          {tab === "sessions" && (
+            <section data-track-view='analytics.chains' className={card} aria-labelledby='chains-h'>
+              <div className='mb-3 flex items-center gap-2'>
+                <h2 id='chains-h' className='font-display text-20 font-semibold'>
+                  Session chains
+                </h2>
+                <InfoPopover label='Session chains'>
+                  Each visit as the chain of actions it took. Open one to see every step and how long it took; ⚠ marks a wait slower than 90% of waits after the same action.
+                </InfoPopover>
+              </div>
+              <SessionChains sessions={sessions} byLabel={byLabel} slowAfter={slowAfter} />
+            </section>
+          )}
+          {tab === "actions" && (
+            <div className='grid gap-6 lg:grid-cols-2'>
+              <TopActions counts={counts.slice(0, 15)} />
+              <Transitions pairs={pairs} />
             </div>
-            <JourneyMap
-              sessions={sessions}
-              selected={focusIntent}
-              onSelect={(i) => {
-                setFocusIntent(i);
-                setFocusAction(null);
-              }}
-            />
-          </section>
-          <section data-track-view='analytics.hangups' className={card} aria-labelledby='hangups-h'>
-            <div className='mb-3 flex items-center gap-2'>
-              <h2 id='hangups-h' className='scroll-mt-4 font-display text-20 font-semibold'>
-                Where people get hung up
-              </h2>
-              <InfoPopover label='Where people get hung up'>
-                How long people sat after each action before doing the next thing, slowest first. A long wait while a song is playing is the point; a long wait while signing in or editing is friction. Click an action to see every wait after it and where people went next.
-              </InfoPopover>
-            </div>
-            <HangUps
-              sessions={sessions}
-              byLabel={byLabel}
-              intent={focusIntent}
-              action={focusAction}
-              onIntent={(i) => {
-                setFocusIntent(i);
-                setFocusAction(null);
-              }}
-              onAction={setFocusAction}
-            />
-          </section>
-          <FunnelSection
-            id='funnel'
-            title={intent === "All" ? "Click funnel" : `Click funnel: ${intent}`}
-            storageKey={FUNNEL_KEY}
-            sessions={sessions}
-            options={counts.map((c) => c.key)}
-            byLabel={byLabel}
-            onPick={pickAction}
-          />
-          <section data-track-view='analytics.chains' className={card} aria-labelledby='chains-h'>
-            <div className='mb-3 flex items-center gap-2'>
-              <h2 id='chains-h' className='font-display text-20 font-semibold'>
-                Session chains
-              </h2>
-              <InfoPopover label='Session chains'>
-                Each visit as the chain of actions it took. Open one to see every step and how long it took; ⚠ marks a wait slower than 90% of waits after the same action.
-              </InfoPopover>
-            </div>
-            <SessionChains sessions={sessions} byLabel={byLabel} slowAfter={slowAfter} />
-          </section>
-          <IntentTable rows={intentRows} />
-          <div className='grid gap-6 lg:grid-cols-2'>
-            <FunnelSection
-              id='intent-funnel'
-              title='Intention funnel'
-              storageKey={INTENT_FUNNEL_KEY}
-              sessions={intentLevel}
-              options={intentRows.map((r) => r.intent)}
-              byLabel={false}
-            />
-            <IntentPaths paths={paths} />
-          </div>
-          <div className='grid gap-6 lg:grid-cols-2'>
-            <TopActions counts={counts.slice(0, 15)} />
-            <Transitions pairs={pairs} />
-          </div>
+          )}
         </div>
       )}
     </div>
@@ -701,6 +755,62 @@ function IntentPaths({ paths }: { paths: IntentPath[] }) {
           </li>
         ))}
       </ol>
+    </section>
+  );
+}
+
+function PageTimeTable({ rows }: { rows: PageTime[] }) {
+  const max = Math.max(1, ...rows.map((r) => r.totalMs));
+  return (
+    <section data-track-view='analytics.page-time' className={card} aria-labelledby='page-time-h'>
+      <div className='mb-3 flex items-center gap-2'>
+        <h2 id='page-time-h' className='font-display text-20 font-semibold'>
+          Time by page view
+        </h2>
+        <InfoPopover label='Time by page view'>
+          How long each page view lasted: until the next page in the same visit, or until the visit&apos;s last click when it was the last page. A view with nothing after it can&apos;t be timed and counts as a bounce. Pages with an id in the path, like a song, add up as one. Most total time first.
+        </InfoPopover>
+      </div>
+      {!rows.length ? (
+        <p className='text-13 text-ink-muted'>No page views in this range.</p>
+      ) : (
+        <div className='overflow-x-auto'>
+          <table className='w-full min-w-[44rem] text-13'>
+            <thead className='text-left text-12 text-ink-muted'>
+              <tr>
+                <th className='pb-2 font-medium'>Page</th>
+                <th className='pb-2 text-right font-medium'>Views</th>
+                <th className='pb-2 text-right font-medium'>Median</th>
+                <th className='pb-2 text-right font-medium'>Mean</th>
+                <th className='pb-2 text-right font-medium'>90th %</th>
+                <th className='pb-2 text-right font-medium'>Total</th>
+                <th className='pb-2 text-right font-medium'>Bounces</th>
+                <th className='pb-2 text-right font-medium'>Clicks / view</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.page} className='border-t border-line-subtle'>
+                  <td className='py-1.5 pr-2'>
+                    <div className='relative'>
+                      <div className='absolute inset-y-0 left-0 rounded-sm bg-primary-solid opacity-15' style={{ width: `${(r.totalMs / max) * 100}%` }} />
+                      <span className='relative block truncate font-mono'>{r.page}</span>
+                    </div>
+                    <span className='text-12 text-ink-muted'>{r.workspace}</span>
+                  </td>
+                  <td className='py-1.5 text-right tabular-nums'>{r.views}</td>
+                  <td className='py-1.5 text-right tabular-nums'>{formatDuration(r.medianMs)}</td>
+                  <td className='py-1.5 text-right tabular-nums'>{formatDuration(r.meanMs)}</td>
+                  <td className='py-1.5 text-right tabular-nums'>{formatDuration(r.p90Ms)}</td>
+                  <td className='py-1.5 text-right tabular-nums'>{formatDuration(r.totalMs)}</td>
+                  <td className='py-1.5 text-right tabular-nums'>{r.views ? pct(r.bounces / r.views) : "–"}</td>
+                  <td className='py-1.5 text-right tabular-nums'>{r.medianClicks ?? "–"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 }
