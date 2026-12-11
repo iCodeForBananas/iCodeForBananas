@@ -88,3 +88,34 @@ export function chordsInKey(pattern: string, key: ResolvedKey): string[] {
   const flats = key.tonic.includes("b") || (key.mode === "major" ? FLAT_MAJOR : FLAT_MINOR).has(key.tonic);
   return parseRomanPattern(pattern).map((c) => chordSymbol(noteAtDegree(key.tonic, c.degree, flats), c.quality));
 }
+
+// ─── Searching by numerals ───────────────────────────────────────────────────
+
+const NUMERAL_TOKEN = /^[b#]?[ivIV]*[°o]?$/;
+
+/**
+ * A search typed as numerals ("v-", "I–V–vi", "vi iv"), split into chords, or
+ * null when it reads as words instead. The last chord is still being typed
+ * unless the query ends on a separator. "o" stands in for ° since it is
+ * easier to type.
+ */
+export function numeralQuery(query: string): { done: string[]; partial: string } | null {
+  const q = query.trim();
+  if (!q || !/[ivIV]/.test(q)) return null;
+  const tokens = query.trimStart().split(/\s*[-–—]\s*|\s+/).map((t) => t.replace(/o$/, "°"));
+  if (!tokens.every((t) => NUMERAL_TOKEN.test(t))) return null;
+  const partial = tokens.pop() ?? "";
+  return { done: tokens.filter((t) => t !== ""), partial };
+}
+
+/**
+ * Whether a pattern starts with the numerals typed, case and all — "v-" finds
+ * the progressions that open on a minor v, and nothing that opens on V or vi.
+ * The chord still being typed only has to start the same way.
+ */
+export function startsWithNumerals(pattern: string, q: { done: string[]; partial: string }): boolean {
+  const chords = pattern.split("–").map((c) => c.trim());
+  if (q.done.some((c, i) => chords[i] !== c)) return false;
+  if (!q.partial) return true;
+  return chords[q.done.length]?.startsWith(q.partial) ?? false;
+}

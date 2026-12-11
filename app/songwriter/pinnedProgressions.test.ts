@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   chordsInKey,
   keyForProgression,
+  numeralQuery,
+  startsWithNumerals,
   parseSongKey,
   pinnedFromMetadata,
   resolvePinned,
@@ -67,5 +69,44 @@ describe("chords in the song's key", () => {
       const chords = chordsInKey(p.pattern, keyForProgression(p.pattern, { tonic: "G", mode: "major" }));
       for (const c of chords) expect(c, `${p.name}: ${p.pattern}`).toMatch(/^[A-G][b#]?(m|dim)?$/);
     }
+  });
+});
+
+describe("searching by numerals", () => {
+  const find = (q: string, pattern: string) => {
+    const nq = numeralQuery(q);
+    if (!nq) throw new Error(`${q} did not read as numerals`);
+    return startsWithNumerals(pattern, nq);
+  };
+
+  it("reads numerals but not words", () => {
+    expect(numeralQuery("v-")).toEqual({ done: ["v"], partial: "" });
+    expect(numeralQuery("I–V–vi")).toEqual({ done: ["I", "V"], partial: "vi" });
+    expect(numeralQuery("vi iv ")).toEqual({ done: ["vi", "iv"], partial: "" });
+    expect(numeralQuery("bVII - IV")).toEqual({ done: ["bVII"], partial: "IV" });
+    expect(numeralQuery("viio-")).toEqual({ done: ["vii°"], partial: "" });
+    expect(numeralQuery("pop")).toBeNull();
+    expect(numeralQuery("vivid")).toBeNull();
+    expect(numeralQuery("")).toBeNull();
+  });
+
+  it("matches the start of the pattern exactly, case included", () => {
+    expect(find("v-", "v–iv–i")).toBe(true);
+    expect(find("v-", "V–vi–IV")).toBe(false);
+    expect(find("v-", "vi–IV–I–V")).toBe(false);
+    expect(find("v-", "i–v–iv")).toBe(false);
+    expect(find("I-V-vi-IV", "I–V–vi–IV")).toBe(true);
+    expect(find("I-V-", "I–V–vi–IV")).toBe(true);
+    expect(find("I-V-", "I–vi–IV–V")).toBe(false);
+  });
+
+  it("lets the chord being typed match as a prefix", () => {
+    expect(find("v", "vi–IV–I–V")).toBe(true);
+    expect(find("I-V", "I–VI–VII")).toBe(true);
+    expect(find("I-V", "I–IV–V")).toBe(false);
+  });
+
+  it("finds nothing past the end of a pattern", () => {
+    expect(find("I-IV-V-I-", "I–IV–V")).toBe(false);
   });
 });

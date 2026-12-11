@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Pin, PinOff, Search, X } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { Input, InputSlot } from "@/app/components/ui/input";
@@ -19,9 +19,11 @@ import {
   chordsInKey,
   keyForProgression,
   keyLabel,
+  numeralQuery,
   parseSongKey,
   resolvePinned,
   sameNote,
+  startsWithNumerals,
   togglePin,
   type ResolvedKey,
 } from "./pinnedProgressions";
@@ -57,7 +59,12 @@ export default function ProgressionsPanel({ onClose, songKey, transposeSteps, pi
   const [picked, setPicked] = useState<ResolvedKey | null>(null);
   const song = picked ?? parseSongKey(songKey, transposeSteps) ?? { tonic: "C", mode: "major" };
   const pinnedList = resolvePinned(pinned);
-  const list = useMemo(() => filterProgressions(PROGRESSIONS, { feeling, query }), [feeling, query]);
+  // Numerals search the pattern from its first chord ("v-" finds what opens on
+  // a minor v); anything else searches names, styles and descriptions.
+  const numerals = numeralQuery(query);
+  const list = numerals
+    ? filterProgressions(PROGRESSIONS, { feeling }).filter((p) => startsWithNumerals(p.pattern, numerals))
+    : filterProgressions(PROGRESSIONS, { feeling, query });
   const toggle = (name: string) => onPinnedChange(togglePin(pinned, name));
 
   return (
