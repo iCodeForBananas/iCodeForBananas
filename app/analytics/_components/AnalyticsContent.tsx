@@ -8,6 +8,7 @@ import { clearEvents, EVENTS_KEY, loadEvents, RECORDED_EVENT } from "../_lib/cli
 import { loadRemoteEvents, type RemoteResult } from "../_lib/remote";
 import { backendConfigured } from "@/utils/backend/config";
 import HangUps from "./HangUps";
+import InfoPopover from "./InfoPopover";
 import { INTENT_COLOR_CSS } from "./intentColors";
 import JourneyMap from "./JourneyMap";
 import SessionChains from "./SessionChains";
@@ -148,12 +149,14 @@ export default function AnalyticsContent() {
       <style>{INTENT_COLOR_CSS}</style>
       <div className='mb-6 flex flex-wrap items-end justify-between gap-4'>
         <div>
-          <h1 className='font-display text-24 font-semibold sm:text-32'>User Journeys</h1>
-          <p className='text-13 text-ink-muted'>
-            {source === "everyone"
-              ? `Every click and page view from every visitor, signed in or not, start to finish.${remote?.status === "ok" && remote.truncated ? " Showing the newest 50,000 events; pick a shorter range to see all of it." : ""}`
-              : "Every click and page view in this browser, start to finish."}
-          </p>
+          <div className='flex items-center gap-2'>
+            <h1 className='font-display text-24 font-semibold sm:text-32'>User Journeys</h1>
+            <InfoPopover label='User Journeys'>
+              {source === "everyone"
+                ? `Every click and page view from every visitor, signed in or not, start to finish.${remote?.status === "ok" && remote.truncated ? " Showing the newest 50,000 events; pick a shorter range to see all of it." : ""}`
+                : "Every click and page view in this browser, start to finish."}
+            </InfoPopover>
+          </div>
         </div>
         <DataActions events={events} canClear={source === "device"} />
       </div>
@@ -240,12 +243,14 @@ export default function AnalyticsContent() {
       ) : (
         <div className='flex flex-col gap-6'>
           <section className={card} aria-labelledby='map-h'>
-            <h2 id='map-h' className='font-display text-20 font-semibold'>
-              Journey map
-            </h2>
-            <p className='mb-3 text-13 text-ink-muted'>
-              Every session as a chain of intentions, step by step. Bar height is sessions; ribbons are where they went next; height with no ribbon out is sessions that ended there.
-            </p>
+            <div className='mb-3 flex items-center gap-2'>
+              <h2 id='map-h' className='font-display text-20 font-semibold'>
+                Journey map
+              </h2>
+              <InfoPopover label='Journey map'>
+                Every session as a chain of intentions, step by step. Bar height is sessions; ribbons are where they went next; height with no ribbon out is sessions that ended there. Point at a step to see where its sessions went next; click it to see which actions held people up there.
+              </InfoPopover>
+            </div>
             <JourneyMap
               sessions={sessions}
               selected={focusIntent}
@@ -256,12 +261,14 @@ export default function AnalyticsContent() {
             />
           </section>
           <section className={card} aria-labelledby='hangups-h'>
-            <h2 id='hangups-h' className='scroll-mt-4 font-display text-20 font-semibold'>
-              Where people get hung up
-            </h2>
-            <p className='mb-3 text-13 text-ink-muted'>
-              How long people sat after each action before doing the next thing, slowest first. A long wait while a song is playing is the point; a long wait while signing in or editing is friction. Click an action to see every wait after it and where people went next.
-            </p>
+            <div className='mb-3 flex items-center gap-2'>
+              <h2 id='hangups-h' className='scroll-mt-4 font-display text-20 font-semibold'>
+                Where people get hung up
+              </h2>
+              <InfoPopover label='Where people get hung up'>
+                How long people sat after each action before doing the next thing, slowest first. A long wait while a song is playing is the point; a long wait while signing in or editing is friction. Click an action to see every wait after it and where people went next.
+              </InfoPopover>
+            </div>
             <HangUps
               sessions={sessions}
               byLabel={byLabel}
@@ -284,10 +291,14 @@ export default function AnalyticsContent() {
             onPick={pickAction}
           />
           <section className={card} aria-labelledby='chains-h'>
-            <h2 id='chains-h' className='font-display text-20 font-semibold'>
-              Session chains
-            </h2>
-            <p className='mb-3 text-13 text-ink-muted'>Each visit as the chain of actions it took. Open one to see every step and how long it took; ⚠ marks a wait slower than 90% of waits after the same action.</p>
+            <div className='mb-3 flex items-center gap-2'>
+              <h2 id='chains-h' className='font-display text-20 font-semibold'>
+                Session chains
+              </h2>
+              <InfoPopover label='Session chains'>
+                Each visit as the chain of actions it took. Open one to see every step and how long it took; ⚠ marks a wait slower than 90% of waits after the same action.
+              </InfoPopover>
+            </div>
             <SessionChains sessions={sessions} byLabel={byLabel} slowAfter={slowAfter} />
           </section>
           <IntentTable rows={intentRows} />
@@ -428,18 +439,19 @@ function FunnelSection({
     <section className={card} aria-labelledby={`${id}-h`}>
       <div className='mb-4 flex flex-wrap items-baseline justify-between gap-3'>
         <div>
-          <h2 id={`${id}-h`} className='font-display text-20 font-semibold'>
-            {title}
-          </h2>
-          <p className='text-13 text-ink-muted'>
-            {saved ? "Your steps." : "The most travelled path, to start from."} A session counts at a step once it has done every earlier step, in order.
-            {total && (
-              <>
-                {" "}
-                {pct(total.fromStart)} finish; median start to finish {formatDuration(endToEnd)}.
-              </>
-            )}
-          </p>
+          <div className='flex items-center gap-2'>
+            <h2 id={`${id}-h`} className='font-display text-20 font-semibold'>
+              {title}
+            </h2>
+            <InfoPopover label={title}>
+              {saved ? "Your steps." : "The most travelled path, to start from."} A session counts at a step once it has done every earlier step, in order.
+            </InfoPopover>
+          </div>
+          {total && (
+            <p className='text-13 tabular-nums text-ink-muted'>
+              {pct(total.fromStart)} finish · median {formatDuration(endToEnd)}
+            </p>
+          )}
         </div>
         {saved && (
           <Button data-track='analytics.funnel-reset' size='sm' variant='ghost' onClick={() => save(null)}>
@@ -602,12 +614,14 @@ function IntentTable({ rows }: { rows: IntentSummary[] }) {
   const max = Math.max(1, ...rows.map((r) => r.totalMs));
   return (
     <section className={card} aria-labelledby='intent-h'>
-      <h2 id='intent-h' className='font-display text-20 font-semibold'>
-        Time by intention
-      </h2>
-      <p className='mb-3 text-13 text-ink-muted'>
-        Each visit runs from arriving at an intention until the next one starts. Longest total time first, so a slow sign in shows up at the top.
-      </p>
+      <div className='mb-3 flex items-center gap-2'>
+        <h2 id='intent-h' className='font-display text-20 font-semibold'>
+          Time by intention
+        </h2>
+        <InfoPopover label='Time by intention'>
+          Each visit runs from arriving at an intention until the next one starts. Longest total time first, so a slow sign in shows up at the top.
+        </InfoPopover>
+      </div>
       <div className='overflow-x-auto'>
         <table className='w-full min-w-[40rem] text-13'>
           <thead className='text-left text-12 text-ink-muted'>
@@ -650,10 +664,12 @@ function IntentTable({ rows }: { rows: IntentSummary[] }) {
 function IntentPaths({ paths }: { paths: IntentPath[] }) {
   return (
     <section className={card} aria-labelledby='paths-h'>
-      <h2 id='paths-h' className='mb-1 font-display text-20 font-semibold'>
-        Common journeys
-      </h2>
-      <p className='mb-3 text-13 text-ink-muted'>Whole sessions by intention, with the median time spent at each stop.</p>
+      <div className='mb-3 flex items-center gap-2'>
+        <h2 id='paths-h' className='font-display text-20 font-semibold'>
+          Common journeys
+        </h2>
+        <InfoPopover label='Common journeys'>Whole sessions by intention, with the median time spent at each stop.</InfoPopover>
+      </div>
       <ol className='flex flex-col divide-y divide-line-subtle'>
         {paths.map((p) => (
           <li key={p.path.join(">")} className='flex items-start justify-between gap-3 py-2 text-13'>

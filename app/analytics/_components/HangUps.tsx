@@ -151,7 +151,6 @@ export default function HangUps({
               );
             })}
           </ul>
-          {!action && <p className='mt-2 text-12 text-ink-muted'>Pick an action to see every wait after it and what people did next.</p>}
         </>
       )}
 
@@ -195,7 +194,7 @@ export default function HangUps({
                 );
               })}
             </ul>
-            <p className='mt-2 text-12 text-ink-muted'>Click one to follow the chain. {detail.count} times in all.</p>
+            <p className='mt-2 text-12 tabular-nums text-ink-muted'>{detail.count} times in all</p>
           </div>
         </div>
       )}

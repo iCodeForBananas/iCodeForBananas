@@ -100,9 +100,7 @@ export default function JourneyMap({
             · {activeNode.sessions} sessions · median {formatDuration(activeNode.medianMs)} here · {activeNode.ended} ended here
             {outOf(activeNode).length > 0 && <> · then {outOf(activeNode).map((l) => `${l.to} (${l.sessions})`).join(", ")}</>}
           </>
-        ) : (
-          "Point at a step to see where its sessions went next; click it to see which actions held people up there."
-        )}
+        ) : null}
       </p>
       <div className='overflow-x-auto'>
         <svg viewBox={`0 0 ${W} ${H}`} className='h-auto w-full min-w-[640px]' role='img' aria-label='Journey map: sessions by intention, step by step'>
