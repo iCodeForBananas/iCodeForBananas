@@ -63,6 +63,7 @@ import { CommentsReview } from "../../LineComments";
 import { useSongComments } from "../../useSongComments";
 import { useAutoFit } from "../../useAutoFit";
 import { readPanelOpen, writePanelOpen } from "../../panelStorage";
+import { PINNED_KEY, pinnedFromMetadata } from "../../pinnedProgressions";
 import { track } from "@/app/lib/analytics";
 import { allLabels, labelsOf } from "../../labels";
 import LabelsDialog from "../../LabelsDialog";
@@ -82,6 +83,7 @@ import {
 /** The revisions dialog and its diff, loaded when it is first opened. */
 const RevisionHistory = dynamic(() => import("../../RevisionHistory").then((m) => m.RevisionHistory), { ssr: false });
 const PreviewSidebar = dynamic(() => import("../../PreviewSidebar"), { ssr: false });
+const ProgressionsPanel = dynamic(() => import("../../ProgressionsPanel"), { ssr: false });
 const PerformanceView = dynamic(() => import("../../PerformanceView").then((m) => m.PerformanceView), {
   ssr: false,
 });
@@ -666,6 +668,9 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
   // (SSR-safe; matches whatever the server rendered) and is corrected in the
   // mount effect below, which also restores a stored preference.
   const [drumsOpen, setDrumsOpen] = useState(false);
+  // The Progressions panel shares the drums panel's slot on the right, so only
+  // one of the two is open at a time.
+  const [progressionsOpen, setProgressionsOpen] = useState(false);
   // Auto-fit on by default, matching the reference — the text size stepper
   // only takes over once A-/A+ is pressed.
   const [autoFit, setAutoFit] = useState(true);
@@ -715,15 +720,32 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
     // Open beside the sheet only where it gets its own column (see .sidePanel);
     // on a tablet in portrait it would cover the song, so it starts closed.
     const wide = window.matchMedia("(min-width: 1101px)").matches;
-    setDrumsOpen(readPanelOpen("drums") ?? wide);
+    const progressions = readPanelOpen("progressions") ?? false;
+    setProgressionsOpen(progressions);
+    setDrumsOpen(!progressions && (readPanelOpen("drums") ?? wide));
   }, []);
 
   const toggleDrums = () => {
-    setDrumsOpen((open) => {
-      const next = !open;
-      writePanelOpen("drums", next);
-      return next;
-    });
+    const next = !drumsOpen;
+    setDrumsOpen(next);
+    writePanelOpen("drums", next);
+    if (next && progressionsOpen) {
+      setProgressionsOpen(false);
+      writePanelOpen("progressions", false);
+    }
+  };
+  const toggleProgressions = () => {
+    const next = !progressionsOpen;
+    setProgressionsOpen(next);
+    writePanelOpen("progressions", next);
+    if (next && drumsOpen) {
+      setDrumsOpen(false);
+      writePanelOpen("drums", false);
+    }
+  };
+  const closeProgressions = () => {
+    setProgressionsOpen(false);
+    writePanelOpen("progressions", false);
   };
   // The backdrop click that dismisses an overlay drawer on a narrow screen —
   // a deliberate close same as the toggle button, so it persists too.
@@ -750,7 +772,7 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
       updateFontScale(scale);
       updateColumnCount(cols);
     },
-    deps: [sheet?.id, sheet?.sections, transposeSteps, drumsOpen],
+    deps: [sheet?.id, sheet?.sections, transposeSteps, drumsOpen, progressionsOpen],
   });
 
   // ─── Timed playback ─────────────────────────────────────────────────────────
@@ -1391,6 +1413,27 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
     }
   };
 
+  /**
+   * Progressions pinned to the song from the Progressions panel. Saved at
+   * once on the sheet's metadata, like labels, so they follow the song to
+   * any device; put back with a toast when the save fails.
+   */
+  const savePinnedProgressions = async (pinned: string[]) => {
+    if (!sheet) return;
+    const metadata = { ...sheet.metadata, [PINNED_KEY]: pinned };
+    const next = { ...sheet, metadata };
+    setSheet(next);
+    try {
+      const updated_at = new Date().toISOString();
+      const { error } = await createClient()!.from("lead_sheets").update({ metadata, updated_at }).eq("id", id);
+      if (error) throw error;
+      await cacheSheet({ ...next, updated_at });
+    } catch {
+      setSheet((prev) => (prev ? { ...prev, metadata: sheet.metadata } : prev));
+      showEditError("Couldn't save that pin: check your connection and try again.");
+    }
+  };
+
   const updateColumnWidthVw = (next: number) => {
     const clamped = Math.min(MAX_COLUMN_WIDTH_VW, Math.max(MIN_COLUMN_WIDTH_VW, next));
     setColumnWidthVw(clamped);
@@ -1489,6 +1532,17 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
     />
   );
 
+  const pinnedProgressions = pinnedFromMetadata(sheet.metadata);
+  const progressionsPanel = progressionsOpen && (
+    <ProgressionsPanel
+      onClose={closeProgressions}
+      songKey={sheet.key}
+      transposeSteps={transposeSteps}
+      pinned={pinnedProgressions}
+      onPinnedChange={(next) => void savePinnedProgressions(next)}
+    />
+  );
+
 
   // Left out of fullscreen on purpose: that mode's job is to clear every
   // bit of chrome but the sheet. Fullscreen keeps its own exit button in
@@ -1538,6 +1592,9 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
       drumsOpen={drumsOpen}
       onDrumsToggle={toggleDrums}
       drumsPlaying={kitPlaying}
+      progressionsOpen={progressionsOpen}
+      onProgressionsToggle={toggleProgressions}
+      progressionsPinned={pinnedProgressions.length}
       onFullscreen={() => setFullscreen(true)}
       onBackToSongs={() => goTo(router, "/songwriter")}
       recordHref={`/recorder?song=${id}`}
@@ -1675,6 +1732,7 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
               </div>
             </div>
             {drumsPanel}
+            {progressionsPanel}
           </div>
         ) : (
           <div className='flex flex-col flex-1 min-h-0'>
@@ -1720,6 +1778,7 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
                 </div>
               </div>
               {drumsPanel}
+              {progressionsPanel}
             </div>
           </div>
         )}

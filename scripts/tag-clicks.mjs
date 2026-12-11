@@ -14,9 +14,11 @@
  */
 import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
-const ROOT = new URL("..", import.meta.url).pathname;
+// fileURLToPath rather than .pathname, which reads "/C:/…" on Windows.
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const APP = join(ROOT, "app");
 const CHECK = process.argv.includes("--check");
 

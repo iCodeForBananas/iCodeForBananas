@@ -8,7 +8,7 @@
  * back to treating the preference as unset rather than failing.
  */
 
-export type PanelId = "library" | "drums";
+export type PanelId = "library" | "drums" | "progressions";
 
 /** Namespaced so nothing else in the app can collide with these two keys. */
 const STORAGE_PREFIX = "leadsheet:panel:";

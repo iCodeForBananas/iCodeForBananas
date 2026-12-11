@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AlignLeft, ArrowLeft, Drum, Eye, Maximize2, Mic, PencilLine } from "lucide-react";
+import { AlignLeft, ArrowLeft, Drum, Eye, ListMusic, Maximize2, Mic, PencilLine } from "lucide-react";
 import { ToggleButton } from "@/app/components/ui/toggle-button";
 import { Button } from "@/app/components/ui/button";
 import styles from "./songwriter.module.css";
@@ -17,7 +17,7 @@ const MODES: { id: EditorMode; label: string; icon: React.ReactNode }[] = [
 /**
  * The bar every songwriter page shares — the reference's `.topbar`:
  * on a song, a "Back to songs" button first; then the
- * song's name (when given), the Play / Edit Lines / Freeform switch, then (on Play) the text-size stepper, then Fullscreen and the Drums toggle.
+ * song's name (when given), the Play / Edit Lines / Freeform switch, then (on Play) the text-size stepper, then Fullscreen and the Progressions and Drums toggles.
  * Present in the same place whether you're reading the sheet, tapping
  * lines, or in the raw text editor.
  */
@@ -29,6 +29,9 @@ export default function TopBar({
   drumsOpen,
   onDrumsToggle,
   drumsPlaying,
+  progressionsOpen,
+  onProgressionsToggle,
+  progressionsPinned,
   onFullscreen,
   onBackToSongs,
   recordHref,
@@ -46,6 +49,11 @@ export default function TopBar({
   onDrumsToggle?: () => void;
   /** Shows the reference's live-dot on the Drums toggle while the loop plays. */
   drumsPlaying?: boolean;
+  /** The right-hand progressions panel, preview page only. */
+  progressionsOpen?: boolean;
+  onProgressionsToggle?: () => void;
+  /** How many progressions are pinned to the song, shown on the toggle. */
+  progressionsPinned?: number;
   /** Clears everything but the sheet, preview page only. This bar goes with it. */
   onFullscreen?: () => void;
   /**
@@ -118,6 +126,18 @@ export default function TopBar({
           <Maximize2 className='w-5 h-5' />
           <span className={styles.hideSm}>Fullscreen</span>
         </Button>
+      )}
+
+      {onProgressionsToggle && (
+        <ToggleButton data-track='songwriter.top-bar.progressions' size='lg' pressed={!!progressionsOpen}
+          onClick={onProgressionsToggle}
+          aria-label='Progressions'
+          data-testid='progressions-toggle'
+        >
+          <ListMusic className='w-5 h-5' />
+          <span className={styles.hideSm}>Progressions</span>
+          {!!progressionsPinned && <span className={styles.pinCount}>{progressionsPinned}</span>}
+        </ToggleButton>
       )}
 
       {onDrumsToggle && (

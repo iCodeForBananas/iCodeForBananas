@@ -72,6 +72,8 @@ export interface LeadSheetMetadata {
   subBass?: unknown;
   /** Which parts of the kit are on, and the preset they came from; see kit.ts. */
   kit?: { preset?: string | null; layers?: string[] };
+  /** Progressions pinned to the song while writing it, by catalog name; see pinnedProgressions.ts. */
+  progressions?: string[];
   /**
    * Rows predate every key above, and rows written by a newer build may carry
    * keys this one has never heard of. Both are read through the normalizers,

@@ -101,6 +101,19 @@
   align-items: center;
 }
 
+/* How many progressions are pinned, on the Progressions toggle. */
+.pinCount {
+  min-width: 20px;
+  padding: 0 var(--ds-space-4);
+  border-radius: var(--ds-radius-full);
+  background: var(--ds-color-surface-overlay);
+  color: var(--ds-color-text-primary);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
 .livedot {
   width: 9px;
   height: 9px;
@@ -143,6 +156,97 @@
   padding: var(--ds-space-16) var(--ds-space-12);
   overflow-x: hidden;
   overflow-y: auto;
+}
+
+/* ── Progressions panel ─────────────────────────────────────────────────
+ * Rides in the same right-hand slot as the Drums panel (it reuses `.drums`
+ * for the column and the drawer), one at a time. Chords are the point, so
+ * they are the biggest thing in a row.
+ */
+.progKeyNote,
+.progEmpty {
+  margin: var(--ds-space-4) 0 0;
+  font-size: 13px;
+  color: var(--ds-color-text-muted);
+}
+
+.progFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-4);
+}
+
+.progList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-8);
+}
+
+.progRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-8);
+  padding: var(--ds-space-12);
+  border-radius: var(--ds-radius-6);
+  border: 1px solid var(--ds-color-border-subtle);
+  background: var(--ds-color-surface-base);
+}
+
+.progRowPinned {
+  border-color: var(--ds-color-primary-solid);
+}
+
+.progHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ds-space-8);
+}
+
+.progName {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-8);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--ds-color-text-primary);
+}
+
+.progNumber {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  border-radius: var(--ds-radius-full);
+  background: var(--ds-color-primary-solid);
+  color: var(--ds-color-text-on-primary);
+  font-size: 12px;
+}
+
+.progMeta {
+  font-size: 12px;
+  color: var(--ds-color-text-muted);
+}
+
+.progChords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-4);
+}
+
+.progChord {
+  min-width: 44px;
+  padding: var(--ds-space-4) var(--ds-space-8);
+  border-radius: var(--ds-radius-6);
+  background: var(--ds-color-surface-sunken);
+  color: var(--ds-color-text-primary);
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
 }
 
 /* The backdrop behind an open panel, overlay mode only. */
