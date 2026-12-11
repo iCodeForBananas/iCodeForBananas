@@ -21,10 +21,10 @@ import { track } from "@/app/lib/analytics";
 import { cn } from "@/app/lib/utils";
 
 /*
- * Placeholders to fill in. Prices and the contact address are left blank on
- * purpose rather than guessed; each one renders as written until it's changed.
+ * Prices are placeholders to fill in, left blank on purpose rather than
+ * guessed; each renders as written until it is changed.
  */
-const CONTACT_EMAIL = "hello@example.com";
+const CONTACT_EMAIL = "icodeforbananas@gmail.com";
 const PRICE = {
   starter: "$___",
   growth: "$___",
