@@ -40,7 +40,7 @@ export default async function SongsPage() {
   };
 
   return (
-    <main className='mx-auto w-full max-w-3xl px-6 py-10'>
+    <main data-track-view='songs.song-chords-amp-lyrics' className='mx-auto w-full max-w-3xl px-6 py-10'>
       <script type='application/ld+json' dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLd) }} />
       <h1 className='text-3xl font-bold text-ink-primary mb-2'>Song Chords &amp; Lyrics</h1>
       <p className='text-ink-muted mb-8'>{DESCRIPTION}</p>

@@ -167,7 +167,7 @@ export default function LeadSheetList() {
   const gridView = density === "comfortable";
 
   return (
-    <div className='flex flex-col flex-1 min-h-0'>
+    <div data-track-view='songwriter.songs' className='flex flex-col flex-1 min-h-0'>
       {/* No scroll box of its own: #main-content (app/layout.tsx) scrolls the
           page, and a second one here showed two scrollbars side by side. */}
       <div className='flex-1'>
@@ -430,7 +430,7 @@ function SongCard({
             <MoreHorizontal className='h-5 w-5' />
           </Button>
         </DropdownMenu.Trigger>
-        <DropdownMenu.Content container={portal} align='end' size='2' className='min-w-56'>
+        <DropdownMenu.Content data-track-view='songwriter.dropdown-menu' container={portal} align='end' size='2' className='min-w-56'>
           <DropdownMenu.Item onSelect={onLabels} className='h-10'>
             <Tag className='h-4 w-4' />
             {labels.length ? "Edit labels" : "Add labels"}

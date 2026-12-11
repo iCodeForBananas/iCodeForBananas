@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { actionOf, capEvents, labelOf, slug, tidy, type Nameable } from "./clickTracking";
-import type { UiEvent } from "./journey";
+import { actionOf, labelOf, sectionLabelOf, slug, tidy, type Nameable } from "./naming";
 
-function el(tagName: string, attrs: Record<string, string> = {}, text = ""): Nameable {
-  return { tagName, textContent: text, getAttribute: (n) => attrs[n] ?? null };
+function el(tagName: string, attrs: Record<string, string> = {}, text = "", heading?: Nameable): Nameable {
+  return { tagName, textContent: text, getAttribute: (n) => attrs[n] ?? null, querySelector: () => heading ?? null };
 }
 
 describe("slug and tidy", () => {
@@ -19,18 +18,21 @@ describe("slug and tidy", () => {
 });
 
 describe("labelOf", () => {
-  it("prefers the accessible name over text", () => {
+  it("prefers an explicit label, then the accessible name, then text", () => {
+    expect(labelOf(el("BUTTON", { "data-track-label": "Save", "aria-label": "Save song" }))).toBe("Save");
     expect(labelOf(el("BUTTON", { "aria-label": "Close tuner" }, "×"))).toBe("Close tuner");
     expect(labelOf(el("BUTTON", {}, "  Save  song "))).toBe("Save song");
     expect(labelOf(el("INPUT", { placeholder: "Search" }))).toBe("Search");
-    const card = { ...el("A", {}, "TunerPlay a string"), innerText: "Tuner\n\nPlay a string" };
-    expect(labelOf(card)).toBe("Tuner");
+  });
+  it("takes the first rendered line of a card", () => {
+    expect(labelOf({ ...el("A", {}, "TunerPlay a string"), innerText: "Tuner\n\nPlay a string" })).toBe("Tuner");
   });
 });
 
 describe("actionOf", () => {
-  it("uses the data-track name when there is one", () => {
+  it("uses the tag when there is one, under any attribute name", () => {
     expect(actionOf(el("BUTTON", { "data-track": "header.sign-in" }, "Sign in"))).toBe("header.sign-in");
+    expect(actionOf(el("BUTTON", { "data-ev": "x" }), "", "data-ev")).toBe("x");
   });
   it("derives a name for an untagged control", () => {
     expect(actionOf(el("BUTTON", {}, "Save song"))).toBe("auto.button.save-song");
@@ -39,10 +41,10 @@ describe("actionOf", () => {
   });
 });
 
-describe("capEvents", () => {
-  it("keeps the newest events", () => {
-    const evs = [1, 2, 3].map((t) => ({ t }) as UiEvent);
-    expect(capEvents(evs, 2).map((e) => e.t)).toEqual([2, 3]);
-    expect(capEvents(evs, 5)).toHaveLength(3);
+describe("sectionLabelOf", () => {
+  it("names a section by its heading, never its whole text", () => {
+    expect(sectionLabelOf(el("SECTION", {}, "Lots of body text", el("H2", {}, "Journey map")))).toBe("Journey map");
+    expect(sectionLabelOf(el("SECTION", { "aria-label": "Filters" }, "body"))).toBe("Filters");
+    expect(sectionLabelOf(el("SECTION", {}, "body"))).toBe("");
   });
 });

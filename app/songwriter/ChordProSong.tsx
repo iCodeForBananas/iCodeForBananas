@@ -78,7 +78,7 @@ function SectionBlock({
 }) {
   const heading = section.label ?? (section.kind === "other" ? null : section.kind);
   return (
-    <section className='mb-6 break-inside-avoid last:mb-0'>
+    <section data-track-view='songwriter.chord-pro-song.section' className='mb-6 break-inside-avoid last:mb-0'>
       {heading && (
         <h3 className='mb-1 font-sans text-10 font-semibold uppercase tracking-wide text-ink-muted'>
           {heading}

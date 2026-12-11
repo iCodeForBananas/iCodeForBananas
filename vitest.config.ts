@@ -11,7 +11,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     environment: "node",
-    include: ["app/**/*.test.ts", "app/**/*.test.tsx", "scripts/**/*.test.mjs", "trading/runtime/**/*.test.ts", "desktop/*/*.test.mjs"],
+    include: ["app/**/*.test.ts", "packages/**/*.test.ts", "app/**/*.test.tsx", "scripts/**/*.test.mjs", "trading/runtime/**/*.test.ts", "desktop/*/*.test.mjs"],
   },
   resolve: {
     alias: {

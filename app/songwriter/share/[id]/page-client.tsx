@@ -199,7 +199,7 @@ export default function ShareLeadSheet({
   return (
     <>
       {/* Print-only view */}
-      <div className='hidden print:block' style={{ background: "#fff", color: "var(--ds-palette-light-foreground)" }}>
+      <div data-track-view='songwriter.share.page' className='hidden print:block' style={{ background: "#fff", color: "var(--ds-palette-light-foreground)" }}>
         <div className='max-w-3xl mx-auto px-6 py-8' style={{ fontSize: `${fontScale}%` }}>
           <SheetContent sheet={sheet} />
         </div>

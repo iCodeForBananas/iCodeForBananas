@@ -27,11 +27,11 @@ export default function LearningProgressContent() {
   );
 
   return (
-    <div className='w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 text-ink-primary'>
+    <div data-track-view='learning-progress.learning-progress' className='w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 text-ink-primary'>
       <h1 className='text-2xl font-black mb-1'>Learning Progress</h1>
       <p className='text-sm text-ink-muted mb-6'>Kept on this device only. Nothing is sent anywhere.</p>
       {games.map((g) => (
-        <section key={g.title} className='mb-10' aria-labelledby={`${g.storageKey}-h`}>
+        <section data-track-view='learning-progress.section' key={g.title} className='mb-10' aria-labelledby={`${g.storageKey}-h`}>
           <div className='flex items-baseline justify-between gap-3 mb-3'>
             <h2 id={`${g.storageKey}-h`} className='text-xl font-black'>
               {g.title}

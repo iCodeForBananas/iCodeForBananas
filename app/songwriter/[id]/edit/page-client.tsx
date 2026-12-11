@@ -735,7 +735,7 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
         {/* min-h-0! beats the global `main { min-height: 100vh }`, which would
             otherwise hold the editor at full height when a phone keyboard
             shrinks the viewport and push the text under the keyboard. */}
-        <main className="flex flex-col flex-1 min-h-0! p-2 sm:p-4">
+        <main data-track-view='songwriter.edit.main' className="flex flex-col flex-1 min-h-0! p-2 sm:p-4">
           <div className="flex flex-col flex-1 min-h-0 rounded-none border-none bg-surface-base overflow-hidden">
             <div className="flex-1 flex items-center justify-center text-ink-muted">Loading...</div>
           </div>
@@ -750,7 +750,7 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
         {/* min-h-0! beats the global `main { min-height: 100vh }`, which would
             otherwise hold the editor at full height when a phone keyboard
             shrinks the viewport and push the text under the keyboard. */}
-        <main className="flex flex-col flex-1 min-h-0! p-2 sm:p-4">
+        <main data-track-view='songwriter.edit.main-2' className="flex flex-col flex-1 min-h-0! p-2 sm:p-4">
           <div className="flex flex-col flex-1 min-h-0 rounded-none border-none bg-surface-base overflow-hidden">
             <div className="flex-1 flex items-center justify-center text-ink-muted">Sheet not found.</div>
           </div>
@@ -760,8 +760,8 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
   }
 
   return (
-    <div className="flex flex-col flex-1 min-h-0">
-      <main className="flex flex-col flex-1 min-h-0">
+    <div data-track-view='songwriter.edit.page' className="flex flex-col flex-1 min-h-0">
+      <main data-track-view='songwriter.edit.main-3' className="flex flex-col flex-1 min-h-0">
         <div className="flex flex-col flex-1 min-h-0 bg-surface-base overflow-hidden">
           <TopBar
             onBackToSongs={handleLibraryClick}
@@ -847,7 +847,7 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
                     <ChevronDown className="w-3.5 h-3.5" />
                   </Button>
                 </DropdownMenu.Trigger>
-                <DropdownMenu.Content container={portal} align="end">
+                <DropdownMenu.Content data-track-view='songwriter.edit.dropdown-menu' container={portal} align="end">
                   <DropdownMenu.Item onSelect={() => setHelpOpen(true)}>
                     <HelpCircle className="w-4 h-4" /> Help
                   </DropdownMenu.Item>

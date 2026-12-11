@@ -64,6 +64,7 @@ export default function SectionEditor({
       }}
     >
       <div
+        data-track-view='songwriter.section-editor.div'
         role='dialog'
         aria-modal='true'
         aria-label={editing ? "Rename section" : "New section"}

@@ -62,6 +62,7 @@ export default function Pipeline({
           const songs = stages[stage.id];
           return (
             <section
+              data-track-view='song-path.pipeline.stage'
               key={stage.id}
               aria-labelledby={`stage-${stage.id}`}
               className='flex min-w-0 flex-col rounded-lg border border-line-subtle bg-surface-raised'

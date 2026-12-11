@@ -1,10 +1,18 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fromRow, toRow } from "./remote";
 import type { UiEvent } from "./journey";
 
 const e: UiEvent = { t: 1.6, session: "s", kind: "click", action: "a", label: "x".repeat(300), path: "/p", workspace: "Music" };
 
 describe("toRow / fromRow", () => {
+  it("stores a section view as a prefixed view and reads it back as a section", () => {
+    const sec: UiEvent = { ...e, kind: "section", action: "songwriter.share-menu", label: "Share" };
+    const row = toRow(sec);
+    expect(row.kind).toBe("view");
+    expect(row.action).toBe("section:songwriter.share-menu");
+    expect(fromRow(row)).toEqual({ ...sec, t: 2 });
+  });
+
   it("clips fields to the table's checks and rounds the time", () => {
     const r = toRow(e);
     expect(r.t).toBe(2);
@@ -53,34 +61,23 @@ vi.mock("@/utils/backend/client", () => ({
   }),
 }));
 
-const { flushOutbox, loadRemoteEvents, OUTBOX_KEY, queueRemote } = await import("./remote");
+const { loadRemoteEvents, sendBatch } = await import("./remote");
 
-describe("outbox", () => {
+describe("sendBatch", () => {
   beforeEach(() => {
-    const store = new Map<string, string>();
-    vi.stubGlobal("window", {});
-    vi.stubGlobal("localStorage", {
-      getItem: (k: string) => store.get(k) ?? null,
-      setItem: (k: string, v: string) => void store.set(k, v),
-      removeItem: (k: string) => void store.delete(k),
-    });
     db.inserted = [];
     db.failInsert = false;
   });
-  afterEach(() => vi.unstubAllGlobals());
 
-  it("sends queued events in batches of 200 and empties the outbox", async () => {
-    for (let i = 0; i < 450; i++) queueRemote({ ...e, t: i, label: "x" });
-    await flushOutbox();
-    expect(db.inserted.map((b) => b.length)).toEqual([200, 200, 50]);
-    expect(localStorage.getItem(OUTBOX_KEY)).toBeNull();
+  it("inserts the batch as rows", async () => {
+    expect(await sendBatch([e, { ...e, t: 5 }])).toBe(true);
+    expect(db.inserted).toHaveLength(1);
+    expect(db.inserted[0]).toHaveLength(2);
   });
 
-  it("keeps events queued when a send fails", async () => {
-    queueRemote({ ...e, label: "x" });
+  it("reports a failed insert so the outbox keeps the batch", async () => {
     db.failInsert = true;
-    await flushOutbox();
-    expect(JSON.parse(localStorage.getItem(OUTBOX_KEY)!)).toHaveLength(1);
+    expect(await sendBatch([e])).toBe(false);
   });
 });
 

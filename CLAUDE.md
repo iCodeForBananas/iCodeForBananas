@@ -142,9 +142,12 @@ temporary route, verify, then delete the route before committing.
 
 ## Click tracking
 
-Every clickable element carries a `data-track` name, which feeds the
+Tracking is the `packages/ui-tracker` library (no app imports; keep it that
+way), set up in `app/analytics/_lib/tracker.ts`. Every view (page root,
+section, form, nav, dialog, popover, menu) carries a `data-track-view` name and
+every clickable element a `data-track` name, which feed the
 Analytics workspace (`/analytics`, all of its code in `app/analytics/`). `scripts/tag-clicks.test.mjs` fails when a
-new button, link or `onClick` element has none: run
+new button, link, `onClick` element or view has none: run
 `node scripts/tag-clicks.mjs` to name it, then rename it by hand if the derived
 name is vague. Events are kept in the browser's localStorage and sent in
 batches to the `ui_events` table (`migrations/20261211000000_ui_events.sql`).

@@ -75,8 +75,8 @@ export default function ProgressionsPanel({ onClose, songKey, transposeSteps, pi
         onClick={onClose}
         aria-hidden='true'
       />
-      <aside aria-label='Progressions' className={`${styles.sidePanel} ${styles.drums} print:hidden`} data-testid='progressions-panel'>
-        <section className={styles.group} aria-label='Key'>
+      <aside data-track-view='songwriter.progressions-panel.progressions' aria-label='Progressions' className={`${styles.sidePanel} ${styles.drums} print:hidden`} data-testid='progressions-panel'>
+        <section data-track-view='songwriter.progressions-panel.key' className={styles.group} aria-label='Key'>
           <div className={styles.progKeys} role='group' aria-label='Key note'>
             {KEY_NOTES.map((n) => (
               <ToggleButton
@@ -113,7 +113,7 @@ export default function ProgressionsPanel({ onClose, songKey, transposeSteps, pi
           </ul>
         )}
 
-        <section className={styles.group} aria-label='All progressions'>
+        <section data-track-view='songwriter.progressions-panel.all-progressions' className={styles.group} aria-label='All progressions'>
           <Input
             size='3'
             placeholder='Search name, style, numerals…'

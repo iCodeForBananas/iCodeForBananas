@@ -8,7 +8,7 @@ const LetterMonsterApp = dynamic(() => import("./LetterMonsterApp"), { ssr: fals
 
 export default function LetterMonsterClient() {
   return (
-    <div className='flex-1 min-h-0 flex flex-col bg-[oklch(0.1468_0.007_258.37)]'>
+    <div data-track-view='letter-monster.page' className='flex-1 min-h-0 flex flex-col bg-[oklch(0.1468_0.007_258.37)]'>
       <LetterMonsterApp />
     </div>
   );

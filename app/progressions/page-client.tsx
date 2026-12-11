@@ -795,6 +795,7 @@ export default function ProgressionsTool() {
           {/* What could come next: tap one to add it to the end. Ranked by
               what follows this chord across the catalog (see nextChords.ts). */}
           <aside
+            data-track-view='progressions.chords-that-could-come-next'
             className="flex shrink-0 flex-col gap-2 rounded-lg border border-line-subtle p-3 lg:w-64"
             aria-label="Chords that could come next"
           >

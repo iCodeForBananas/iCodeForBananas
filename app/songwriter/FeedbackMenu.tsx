@@ -66,7 +66,7 @@ export default function FeedbackMenu({
           <span className={styles.hideSm}>Feedback</span>
         </Button>
       </DropdownMenu.Trigger>
-      <DropdownMenu.Content container={portal} align='end'>
+      <DropdownMenu.Content data-track-view='songwriter.feedback-menu.dropdown-menu' container={portal} align='end'>
         {FEEDBACK_OPTIONS.map((o) => (
           <DropdownMenu.Item key={o.label} onSelect={() => ask(o.prompt)}>
             {o.label}

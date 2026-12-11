@@ -94,7 +94,7 @@ export default function RegisterForm() {
         <Heading as='h1' size='6' mb='5'>
           Create Account
         </Heading>
-        <form onSubmit={handleRegister} className='space-y-4'>
+        <form data-track-view='register.register-form.form' onSubmit={handleRegister} className='space-y-4'>
           {error && (
             <p role='alert' className='text-center text-13 text-danger'>
               {error}

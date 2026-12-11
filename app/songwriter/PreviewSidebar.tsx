@@ -61,7 +61,7 @@ function Stepper({
  *  the reference, verbatim). */
 function ExtraSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section>
+    <section data-track-view='songwriter.preview-sidebar.section'>
       <Text as='div' size='1' weight='bold' color='gray' className='px-3 pt-4 pb-2 uppercase tracking-widest select-none'>
         {title}
       </Text>
@@ -204,7 +204,7 @@ export default function PreviewSidebar(props: PreviewSidebarProps) {
         onClick={() => onOpenChange(false)}
         aria-hidden='true'
       />
-      <aside aria-label='Drum loops' className={`${styles.sidePanel} ${styles.drums} print:hidden`}>
+      <aside data-track-view='songwriter.preview-sidebar.drum-loops' aria-label='Drum loops' className={`${styles.sidePanel} ${styles.drums} print:hidden`}>
         <h2 className={styles.panelH}>Drum loop</h2>
 
         {kitPlaying ? (

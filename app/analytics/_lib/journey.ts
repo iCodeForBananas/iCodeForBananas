@@ -4,21 +4,15 @@
  * and the tests share one definition of "a journey".
  */
 
-export type UiEventKind = "click" | "view";
+import type { TrackerEvent, TrackerEventKind } from "@/packages/ui-tracker/src";
 
-export interface UiEvent {
-  /** Epoch ms. */
-  t: number;
-  /** Visit id from the recorder; a long idle gap still splits it (see sessionize). */
-  session: string;
-  kind: UiEventKind;
-  /** The element's data-track name, or "page" for a view. */
-  action: string;
-  /** What the person saw: the element's accessible name or text, or the path for a view. */
-  label: string;
-  path: string;
-  /** Header workspace the page belongs to (Music, Trading, Workout, Education, Analytics) or "Other". */
-  workspace: string;
+export type UiEventKind = TrackerEventKind;
+
+/**
+ * A recorded event (see packages/ui-tracker), with `workspace` set to the
+ * header workspace the page belongs to, "Home" or "Other".
+ */
+export interface UiEvent extends TrackerEvent {
   /** Set by annotateIntents: what the person was doing, with the page's mode taken into account. */
   intent?: Intent;
 }
@@ -72,6 +66,7 @@ export function sessionize(events: UiEvent[], gapMs = SESSION_GAP_MS): Session[]
  */
 export function stepKey(e: Pick<UiEvent, "kind" | "action" | "label">, byLabel = false): string {
   if (e.kind === "view") return `view ${e.label}`;
+  if (e.kind === "section") return `see ${e.action}`;
   return byLabel && e.label ? `${e.action} · ${e.label}` : e.action;
 }
 

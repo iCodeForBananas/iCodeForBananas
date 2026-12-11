@@ -221,10 +221,10 @@ export default function LetterMonsterApp() {
   };
 
   return (
-    <div className={`${styles.root} h-full bg-surface-sunken text-ink-primary relative flex flex-col overflow-hidden`}>
+    <div data-track-view='letter-monster.letter-monster' className={`${styles.root} h-full bg-surface-sunken text-ink-primary relative flex flex-col overflow-hidden`}>
       <SpaceBackground />
       <StarBank score={score} onClear={() => setScore(0)} />
-      <main className='relative z-10 w-full pt-[26px] sm:pt-[34px] px-[26px] sm:px-[34px] pb-[90px] sm:pb-[106px] flex flex-col items-center flex-1 min-h-0 overflow-hidden'>
+      <main data-track-view='letter-monster.letter-monster-2' className='relative z-10 w-full pt-[26px] sm:pt-[34px] px-[26px] sm:px-[34px] pb-[90px] sm:pb-[106px] flex flex-col items-center flex-1 min-h-0 overflow-hidden'>
         <div className='w-full flex justify-between items-center mb-3 sm:mb-4 shrink-0'>
           <div className='flex items-center gap-3'>
             <Monster size={44} />

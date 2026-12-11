@@ -8,7 +8,7 @@ const SpaceMathApp = dynamic(() => import("./SpaceMathApp"), { ssr: false });
 
 export default function SpaceMathClient() {
   return (
-    <div className='flex-1 min-h-0 flex flex-col bg-[oklch(0.1468_0.007_258.37)]'>
+    <div data-track-view='space-math.page' className='flex-1 min-h-0 flex flex-col bg-[oklch(0.1468_0.007_258.37)]'>
       <SpaceMathApp />
     </div>
   );

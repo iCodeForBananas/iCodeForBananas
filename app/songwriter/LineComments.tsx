@@ -461,7 +461,7 @@ export function GeneralComments() {
   const { layout } = ctx;
   const onLines = layout.open - layout.general.filter((p) => !isResolved(p.comment)).length;
   return (
-    <section className='mt-8' data-testid='comments'>
+    <section data-track-view='songwriter.line-comments.comments' className='mt-8' data-testid='comments'>
       <div className='mb-2 flex items-center gap-2'>
         <h2 className='text-13 font-semibold text-ink-primary'>
           Comments{layout.open > 0 && ` (${layout.open} open)`}
@@ -557,7 +557,7 @@ export function CommentsReview({
           {layout.open > 0 && <span className='text-13 font-semibold'>{layout.open}</span>}
         </Button>
       </Dialog.Trigger>
-      <Dialog.Content container={portal} maxWidth='36rem'>
+      <Dialog.Content data-track-view='songwriter.line-comments.comments-2' container={portal} maxWidth='36rem'>
         <div className='flex items-center gap-2'>
           <Dialog.Title size='3' mb='0'>
             Comments

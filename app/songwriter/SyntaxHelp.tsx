@@ -145,7 +145,7 @@ export default function SyntaxHelp({ onClose }: { onClose: () => void }) {
   // Escape, the overlay and focus are Radix Dialog's.
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
-      <Dialog.Content container={portal} maxWidth="42rem" className="flex max-h-[90vh] flex-col overflow-hidden p-0">
+      <Dialog.Content data-track-view='songwriter.syntax-help.song-syntax' container={portal} maxWidth="42rem" className="flex max-h-[90vh] flex-col overflow-hidden p-0">
         {/* Header */}
         <Flex align="center" justify="between" gap="3" className="border-b border-line-subtle px-4 py-3">
           <div>
@@ -164,7 +164,7 @@ export default function SyntaxHelp({ onClose }: { onClose: () => void }) {
         {/* Entries */}
         <div className="flex-1 space-y-4 overflow-auto px-4 py-4">
           {ENTRIES.map((entry) => (
-            <section key={entry.title}>
+            <section data-track-view='songwriter.syntax-help.section' key={entry.title}>
               <h3 className="text-sm font-medium text-primary-text">{entry.title}</h3>
               <p className="mt-1 text-xs leading-relaxed text-ink-muted">{entry.blurb}</p>
               <div className="mt-2 flex items-start gap-2 rounded-md border border-line-subtle bg-surface-raised px-3 py-2">
@@ -189,7 +189,7 @@ export default function SyntaxHelp({ onClose }: { onClose: () => void }) {
           ))}
 
           {/* The tag vocabulary in one glance — the table the Help button is for. */}
-          <section>
+          <section data-track-view='songwriter.syntax-help.tag-reference'>
             <h3 className="text-sm font-medium text-primary-text">Tag reference</h3>
             <p className="mt-1 text-xs leading-relaxed text-ink-muted">
               Every tag the player understands, and what it does.
@@ -205,7 +205,7 @@ export default function SyntaxHelp({ onClose }: { onClose: () => void }) {
           </section>
 
           {/* Generated from the kit itself, so the list can never drift. */}
-          <section>
+          <section data-track-view='songwriter.syntax-help.drum-patterns'>
             <h3 className="text-sm font-medium text-primary-text">Drum patterns</h3>
             <p className="mt-1 text-xs leading-relaxed text-ink-muted">
               Names you can put on the Drums: line.
@@ -223,7 +223,7 @@ export default function SyntaxHelp({ onClose }: { onClose: () => void }) {
           </section>
 
           {/* Same trick for the accents — the roster is the list. */}
-          <section>
+          <section data-track-view='songwriter.syntax-help.shimmer-accents'>
             <h3 className="text-sm font-medium text-primary-text">Shimmer accents</h3>
             <p className="mt-1 text-xs leading-relaxed text-ink-muted">
               What the shimmer layer can play. Name one on the Drums: line, or pick it in preview.

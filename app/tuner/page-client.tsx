@@ -147,7 +147,7 @@ export default function Tuner({ embedded = false }: { embedded?: boolean }) {
   const centsLabel = reading ? `${reading.cents > 0 ? "+" : reading.cents < 0 ? "−" : ""}${Math.abs(Math.round(reading.cents))}` : "–";
 
   return (
-    <div className={cn("mx-auto flex w-full max-w-3xl flex-col items-center", embedded ? "pt-2" : "px-4 pb-8 pt-4 sm:px-6")}>
+    <div data-track-view='tuner.tuner' className={cn("mx-auto flex w-full max-w-3xl flex-col items-center", embedded ? "pt-2" : "px-4 pb-8 pt-4 sm:px-6")}>
       {!embedded && <h1 className='sr-only'>Tuner</h1>}
 
       <div className='flex w-full items-center justify-between gap-3'>

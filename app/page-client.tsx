@@ -77,9 +77,9 @@ function trackTool(href: string) {
 
 export default function Home() {
   return (
-    <main className='flex-1 bg-surface-base'>
+    <main data-track-view='home.page' className='flex-1 bg-surface-base'>
       {/* The songwriting path for a first visit, the pipeline for a returning one. */}
-      <section className='border-b border-line-subtle bg-surface-sunken'>
+      <section data-track-view='home.section' className='border-b border-line-subtle bg-surface-sunken'>
         <div className='mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12'>
           <HomeHero />
         </div>
@@ -87,7 +87,7 @@ export default function Home() {
 
       <div className='mx-auto flex max-w-6xl flex-col gap-14 px-4 py-12 sm:px-6 sm:py-16'>
         {/* Featured */}
-        <section aria-labelledby='make-heading' className='flex flex-col gap-5'>
+        <section data-track-view='home.make' aria-labelledby='make-heading' className='flex flex-col gap-5'>
           <SectionHeading id='make-heading' eyebrow='Make music' title='Write and record' />
           <div className='grid gap-4 md:grid-cols-2'>
             {FEATURED.map(({ href, title, blurb, icon: Icon, points }) => (
@@ -123,7 +123,7 @@ export default function Home() {
         </section>
 
         {/* Guitar */}
-        <section aria-labelledby='guitar-heading' className='flex flex-col gap-5'>
+        <section data-track-view='home.guitar' aria-labelledby='guitar-heading' className='flex flex-col gap-5'>
           <SectionHeading id='guitar-heading' eyebrow='Learn the guitar' title='Theory on the fretboard' />
           <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-5'>
             {GUITAR.map(({ href, title, blurb, icon: Icon }) => (
@@ -143,7 +143,7 @@ export default function Home() {
         </section>
 
         {/* For AI assistants: says plainly that the site has an MCP server. */}
-        <section aria-labelledby='mcp-heading' className='flex flex-col gap-3'>
+        <section data-track-view='home.mcp' aria-labelledby='mcp-heading' className='flex flex-col gap-3'>
           <SectionHeading id='mcp-heading' eyebrow='For AI assistants' title='MCP server' />
           <p className='text-15 text-ink-muted'>
             Connect Claude, Claude Code or Cursor to read public songs, workouts and trading stats.{" "}

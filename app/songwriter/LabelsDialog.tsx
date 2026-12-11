@@ -45,12 +45,13 @@ export default function LabelsDialog({
 
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
-      <Dialog.Content container={portal} maxWidth='28rem'>
+      <Dialog.Content data-track-view='songwriter.labels-dialog.labels' container={portal} maxWidth='28rem'>
         <Dialog.Title size='3'>Labels for {sheet.title || "Untitled"}</Dialog.Title>
         <Dialog.Description size='2' color='gray' mb='3'>
           Where this song stands, separated by commas.
         </Dialog.Description>
         <form
+          data-track-view='songwriter.labels-dialog.form'
           onSubmit={(e) => {
             e.preventDefault();
             onSave(normalizeLabels(text));

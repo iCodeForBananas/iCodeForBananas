@@ -62,7 +62,7 @@ export default function ShareMenu({
           <span className={styles.hideSm}>Share</span>
         </Button>
       </Popover.Trigger>
-      <Popover.Content container={portal} align='end' width='22rem' maxWidth='calc(100vw - 2rem)' data-testid='share-menu'>
+      <Popover.Content data-track-view='songwriter.share-menu.popover' container={portal} align='end' width='22rem' maxWidth='calc(100vw - 2rem)' data-testid='share-menu'>
         <p className='text-14 font-semibold text-ink-primary'>Share this song</p>
         <p className='mt-1 text-13 text-ink-muted'>
           {isPrivate

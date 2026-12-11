@@ -75,6 +75,7 @@ export default function DuplicateLyrics({
 
       {open && (
         <div
+          data-track-view='songwriter.duplicate-lyrics.duplicate-lyrics'
           id={listId}
           role='region'
           aria-label='Duplicate lyrics'

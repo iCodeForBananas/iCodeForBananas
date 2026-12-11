@@ -108,7 +108,7 @@ export default function TimerContent() {
   const finalStretch = remaining <= 5;
 
   return (
-    <main className='mx-auto flex w-full max-w-xl flex-1 flex-col px-4 py-6'>
+    <main data-track-view='timer.rest-timer' className='mx-auto flex w-full max-w-xl flex-1 flex-col px-4 py-6'>
       <h1 className='mb-4 font-display text-20 font-semibold text-ink-primary'>Rest timer</h1>
       <div className='grid flex-1 grid-cols-2 gap-3 sm:flex-none'>
         {PRESETS.map((s) => (

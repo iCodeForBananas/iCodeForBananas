@@ -70,7 +70,7 @@ function RequestLink({ initialError }: { initialError: string }) {
 
   return (
     <Card title='Reset your password'>
-      <form onSubmit={submit} className='space-y-4'>
+      <form data-track-view='reset-password.reset-password-form.form' onSubmit={submit} className='space-y-4'>
         {error && (
           <p role='alert' className='text-center text-13 text-danger'>
             {error}
@@ -140,7 +140,7 @@ function NewPassword({ token }: { token: string | null }) {
 
   return (
     <Card title='Set a new password'>
-      <form onSubmit={submit} className='space-y-4'>
+      <form data-track-view='reset-password.reset-password-form.form-2' onSubmit={submit} className='space-y-4'>
         {error && (
           <p role='alert' className='text-center text-13 text-danger'>
             {error}

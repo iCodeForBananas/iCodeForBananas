@@ -25,7 +25,7 @@ export interface BreadcrumbItem {
 export function Breadcrumbs({ items, className = "" }: { items: BreadcrumbItem[]; className?: string }) {
   if (items.length === 0) return null;
   return (
-    <nav aria-label='Breadcrumb' className={`flex flex-wrap items-center gap-1 text-13 text-ink-muted ${className}`}>
+    <nav data-track-view='breadcrumbs.breadcrumb' aria-label='Breadcrumb' className={`flex flex-wrap items-center gap-1 text-13 text-ink-muted ${className}`}>
       {items.map((item, i) => (
         <span key={`${item.href ?? item.label}-${i}`} className='flex items-center gap-1 min-w-0'>
           {i > 0 && <ChevronRight className='w-3.5 h-3.5 shrink-0 opacity-60' aria-hidden='true' />}

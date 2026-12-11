@@ -116,6 +116,7 @@ export default function PlayMode({
 
   return (
     <div
+      data-track-view='progressions.play-mode.play-mode'
       className='fixed inset-0 z-50 flex flex-col bg-surface-base text-ink-primary'
       role='dialog'
       aria-modal='true'

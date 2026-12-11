@@ -1,0 +1,11 @@
+{
+  "name": "@icodeforbananas/ui-tracker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Framework-free click, page and section-view tracking for the browser, driven by data-track attributes.",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "sideEffects": false,
+  "license": "UNLICENSED"
+}

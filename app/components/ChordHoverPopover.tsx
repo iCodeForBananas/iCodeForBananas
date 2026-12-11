@@ -48,7 +48,7 @@ export default function ChordHoverPopover({ chord, children }: { chord: string; 
           {children}
         </span>
       </HoverCard.Trigger>
-      <HoverCard.Content size="1" side="top" className="not-italic normal-case tracking-normal font-normal">
+      <HoverCard.Content data-track-view='chord-hover-popover.hover-card' size="1" side="top" className="not-italic normal-case tracking-normal font-normal">
         <ChordDiagram shape={shape} label={chord} tuning={tuning} />
       </HoverCard.Content>
     </HoverCard.Root>

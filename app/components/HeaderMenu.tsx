@@ -31,7 +31,7 @@ export default function HeaderMenu({
           <ChevronDown className='h-3.5 w-3.5' aria-hidden />
         </button>
       </DropdownMenu.Trigger>
-      <DropdownMenu.Content align='start' className='min-w-48'>
+      <DropdownMenu.Content data-track-view='header-menu.dropdown-menu' align='start' className='min-w-48'>
         {items.map(({ href, text }) => (
           <DropdownMenu.Item key={href} asChild>
             <Link data-track='header-menu.tool-link' href={href} aria-current={pathname === href ? "page" : undefined} className={cn(pathname === href && "font-semibold")}>

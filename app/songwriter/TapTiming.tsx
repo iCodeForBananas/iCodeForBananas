@@ -155,6 +155,7 @@ export default function TapTiming({
     // tap handler above instead of pressing whichever button got focused.
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Content
+        data-track-view='songwriter.tap-timing.tap-timing'
         container={portal}
         maxWidth="42rem"
         onOpenAutoFocus={(e) => e.preventDefault()}

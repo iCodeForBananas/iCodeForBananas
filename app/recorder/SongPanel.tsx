@@ -137,6 +137,7 @@ export function LyricsPanel({ state, songId, recording }: { state: SongState; so
 
   return (
     <section
+      data-track-view='recorder.song-panel.lyrics'
       aria-label='Lyrics'
       className='flex min-h-0 flex-col rounded-lg border border-line-subtle bg-surface-raised lg:h-full'
     >
@@ -187,7 +188,7 @@ function InlineSong({ song }: { song: Song }) {
   return (
     <div className='flex flex-col gap-6 font-mono text-17 leading-relaxed' data-testid='inline-song'>
       {song.sections.map((section, si) => (
-        <section key={si} className='flex flex-col gap-1'>
+        <section data-track-view='recorder.song-panel.section' key={si} className='flex flex-col gap-1'>
           {(section.label || section.kind !== "other") && (
             <h3 className='mb-1 font-sans text-12 font-semibold uppercase tracking-[0.14em] text-ink-muted'>
               {section.label || section.kind}

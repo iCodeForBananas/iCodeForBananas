@@ -1672,7 +1672,7 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
     <>
       {/* Print-only view: chrome-free layout that only renders when printing.
           The screen view below is hidden via print:hidden so only this prints. */}
-      <div className='hidden print:block' style={{ background: "#fff", color: "var(--ds-palette-light-foreground)" }}>
+      <div data-track-view='songwriter.preview.page' className='hidden print:block' style={{ background: "#fff", color: "var(--ds-palette-light-foreground)" }}>
         <div className='leadsheet-force-light max-w-3xl mx-auto px-2 py-4' style={{ fontSize: `${fontScale}%` }}>
           <SheetContent
             sheet={sheet}

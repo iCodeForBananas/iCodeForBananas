@@ -78,7 +78,7 @@ export default function AsciiPlayerPage() {
     frames[currentFrame]?.slice(1).join("\n") ?? "";
 
   return (
-    <div className="flex flex-1 min-h-0 flex-col items-center bg-surface-sunken p-4 text-ink-primary">
+    <div data-track-view='ascii-player.page' className="flex flex-1 min-h-0 flex-col items-center bg-surface-sunken p-4 text-ink-primary">
       <div className="flex gap-2 mb-4">
         {MOVIES.map((m) => (
           <ToggleButton data-track='ascii-player.load-movie' key={m.key} pressed={currentMovie === m.key} onClick={() => loadMovie(m.key)} className="font-mono">

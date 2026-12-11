@@ -208,7 +208,7 @@ const generateQuestions = (level: number): Question[] => {
 
 const ParentDashboard = ({ history, onClose }: { history: UserHistory[]; onClose: () => void }) => (
   <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
-    <Dialog.Content maxWidth="42rem" aria-describedby={undefined} className="flex max-h-[80vh] flex-col overflow-hidden p-0">
+    <Dialog.Content data-track-view='brainy-bloom.parent-dashboard' maxWidth="42rem" aria-describedby={undefined} className="flex max-h-[80vh] flex-col overflow-hidden p-0">
       <Flex justify="between" align="center" className="border-b border-line-subtle p-6">
         <Dialog.Title size="6" mb="0" className="flex items-center gap-2"><Settings className="w-6 h-6" /> Parent Dashboard</Dialog.Title>
         <Button data-track='brainy-bloom.close-dashboard' size="icon-lg" variant="ghost" onClick={onClose} aria-label="Close dashboard"><XCircle className="w-8 h-8" /></Button>
@@ -325,7 +325,7 @@ export default function BrainyBloomPage() {
   const q = questions[currentQuestionIdx];
 
   return (
-    <div className="min-h-screen font-sans">
+    <div data-track-view='brainy-bloom.brainy-bloom' className="min-h-screen font-sans">
       <AnimatePresence mode="wait">
         {gameState === "home" && (
           <motion.div key="home" exit={{ opacity: 0 }}>

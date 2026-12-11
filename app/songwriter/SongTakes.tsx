@@ -29,7 +29,7 @@ export function SongTakes({ songId }: { songId: string }) {
   if (takes.length === 0) return null;
 
   return (
-    <section aria-labelledby='song-takes' className='mx-auto w-full max-w-3xl px-6 pb-10 sm:px-8' data-testid='song-takes'>
+    <section data-track-view='songwriter.song-takes.song-takes' aria-labelledby='song-takes' className='mx-auto w-full max-w-3xl px-6 pb-10 sm:px-8' data-testid='song-takes'>
       <div className='flex items-center justify-between gap-3 border-t border-line-subtle pt-6 pb-3'>
         <h2 id='song-takes' className='text-15 font-semibold'>
           Takes <span className='text-ink-muted'>{takes.length}</span>

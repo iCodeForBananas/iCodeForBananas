@@ -36,7 +36,7 @@ export default function KeyChords({
   );
 
   return (
-    <section aria-labelledby='key-chords' className='rounded-lg border border-line-subtle bg-surface-raised p-4' data-testid='key-chords'>
+    <section data-track-view='circle-of-fifths.key-chords.key-chords' aria-labelledby='key-chords' className='rounded-lg border border-line-subtle bg-surface-raised p-4' data-testid='key-chords'>
       <h2 id='key-chords' className='mb-3 font-display text-17 font-semibold'>
         Chords in {rootNote} {mode}
       </h2>

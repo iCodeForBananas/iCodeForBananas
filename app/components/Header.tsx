@@ -216,6 +216,7 @@ export default function Header() {
         <ModePicker modes={user ? MODES : PUBLIC_MODES} value={shownMode} onChange={setMode} />
 
         <nav
+          data-track-view='header.nav'
           ref={navRef}
           className={cn("hidden min-w-0 flex-1 overflow-hidden lg:flex", collapsed && "invisible")}
           aria-label='Main'
@@ -320,6 +321,7 @@ export default function Header() {
             aria-hidden
           />
           <nav
+            data-track-view='header.mobile-nav'
             id='mobile-nav'
             aria-label='Main'
             className={cn(

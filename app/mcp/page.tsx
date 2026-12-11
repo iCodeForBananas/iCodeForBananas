@@ -77,7 +77,7 @@ export default function McpPage() {
   ];
 
   return (
-    <main className='mx-auto w-full max-w-3xl px-6 py-10 text-ink-primary'>
+    <main data-track-view='mcp.server-url' className='mx-auto w-full max-w-3xl px-6 py-10 text-ink-primary'>
       <script type='application/ld+json' dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLd) }} />
       <h1 className='text-3xl font-bold mb-3'>{TITLE}</h1>
       <p className='text-ink-muted mb-8'>

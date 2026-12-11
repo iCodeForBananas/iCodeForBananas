@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowDown, ChevronRight, Download, Plus, RefreshCw, RotateCcw, Trash2, X } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { ToggleButton } from "@/app/components/ui/toggle-button";
-import { clearEvents, EVENTS_KEY, loadEvents, RECORDED_EVENT } from "../_lib/clickTracking";
+import { EVENTS_KEY, tracker } from "../_lib/tracker";
 import { loadRemoteEvents, type RemoteResult } from "../_lib/remote";
 import { backendConfigured } from "@/utils/backend/config";
 import HangUps from "./HangUps";
@@ -65,17 +65,17 @@ function isAuto(key: string): boolean {
 }
 
 function useEvents(): [UiEvent[], () => void] {
-  const [events, setEvents] = useState<UiEvent[]>(() => loadEvents());
-  const reload = useCallback(() => setEvents(loadEvents()), []);
+  const [events, setEvents] = useState<UiEvent[]>(() => tracker.events());
+  const reload = useCallback(() => setEvents(tracker.events()), []);
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
       if (e.key === EVENTS_KEY) reload();
     };
     window.addEventListener("storage", onStorage);
-    window.addEventListener(RECORDED_EVENT, reload);
+    const unsubscribe = tracker.subscribe(reload);
     return () => {
       window.removeEventListener("storage", onStorage);
-      window.removeEventListener(RECORDED_EVENT, reload);
+      unsubscribe();
     };
   }, [reload]);
   return [events, reload];
@@ -118,6 +118,8 @@ export default function AnalyticsContent() {
   };
   const [range, setRange] = useState<RangeId>("7d");
   const [byLabel, setByLabel] = useState(false);
+  // Section views say what was on screen; off by default so journeys stay a chain of decisions.
+  const [withSections, setWithSections] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const since = now - (RANGES.find((r) => r.id === range)?.ms ?? Infinity);
   const [remote, refreshRemote] = useRemoteEvents(source === "everyone", since);
@@ -128,8 +130,14 @@ export default function AnalyticsContent() {
 
   const annotated = useMemo(() => annotateIntents(events), [events]);
   const filtered = useMemo(() => {
-    return annotated.filter((e) => e.t >= since && (workspace === "All" || e.workspace === workspace) && (intent === "All" || intentOf(e) === intent));
-  }, [annotated, workspace, intent, since]);
+    return annotated.filter(
+      (e) =>
+        e.t >= since &&
+        (withSections || e.kind !== "section") &&
+        (workspace === "All" || e.workspace === workspace) &&
+        (intent === "All" || intentOf(e) === intent),
+    );
+  }, [annotated, workspace, intent, since, withSections]);
 
   const sessions = useMemo(() => sessionize(filtered), [filtered]);
   const counts = useMemo(() => actionCounts(sessions, byLabel), [sessions, byLabel]);
@@ -145,7 +153,7 @@ export default function AnalyticsContent() {
   const medianLength = median(sessions.map((s) => s.end - s.start));
 
   return (
-    <div className='analytics-viz mx-auto w-full max-w-6xl px-4 py-6 text-ink-primary sm:px-6'>
+    <div data-track-view='analytics.user-journeys' className='analytics-viz mx-auto w-full max-w-6xl px-4 py-6 text-ink-primary sm:px-6'>
       <style>{INTENT_COLOR_CSS}</style>
       <div className='mb-6 flex flex-wrap items-end justify-between gap-4'>
         <div>
@@ -219,6 +227,10 @@ export default function AnalyticsContent() {
           <input data-track='analytics.split-by-label' type='checkbox' checked={byLabel} onChange={(e) => setByLabel(e.target.checked)} />
           Tell apart same control by its text
         </label>
+        <label className='flex items-center gap-2 text-13 text-ink-muted'>
+          <input data-track='analytics.with-sections' type='checkbox' checked={withSections} onChange={(e) => setWithSections(e.target.checked)} />
+          Include sections seen
+        </label>
       </div>
 
       <div className='mb-6 grid grid-cols-2 gap-3 md:grid-cols-4'>
@@ -242,7 +254,7 @@ export default function AnalyticsContent() {
         </p>
       ) : (
         <div className='flex flex-col gap-6'>
-          <section className={card} aria-labelledby='map-h'>
+          <section data-track-view='analytics.map' className={card} aria-labelledby='map-h'>
             <div className='mb-3 flex items-center gap-2'>
               <h2 id='map-h' className='font-display text-20 font-semibold'>
                 Journey map
@@ -260,7 +272,7 @@ export default function AnalyticsContent() {
               }}
             />
           </section>
-          <section className={card} aria-labelledby='hangups-h'>
+          <section data-track-view='analytics.hangups' className={card} aria-labelledby='hangups-h'>
             <div className='mb-3 flex items-center gap-2'>
               <h2 id='hangups-h' className='scroll-mt-4 font-display text-20 font-semibold'>
                 Where people get hung up
@@ -290,7 +302,7 @@ export default function AnalyticsContent() {
             byLabel={byLabel}
             onPick={pickAction}
           />
-          <section className={card} aria-labelledby='chains-h'>
+          <section data-track-view='analytics.chains' className={card} aria-labelledby='chains-h'>
             <div className='mb-3 flex items-center gap-2'>
               <h2 id='chains-h' className='font-display text-20 font-semibold'>
                 Session chains
@@ -355,7 +367,7 @@ function DataActions({ events, canClear }: { events: UiEvent[]; canClear: boolea
             size='sm'
             variant='danger'
             onClick={() => {
-              clearEvents();
+              tracker.clear();
               setConfirming(false);
             }}
           >
@@ -436,7 +448,7 @@ function FunnelSection({
   }, [sessions, steps, byLabel]);
 
   return (
-    <section className={card} aria-labelledby={`${id}-h`}>
+    <section data-track-view='analytics.funnel' className={card} aria-labelledby={`${id}-h`}>
       <div className='mb-4 flex flex-wrap items-baseline justify-between gap-3'>
         <div>
           <div className='flex items-center gap-2'>
@@ -546,7 +558,7 @@ function FunnelSection({
 function TopActions({ counts }: { counts: { key: string; count: number; sessions: number; workspace: string }[] }) {
   const max = counts[0]?.count ?? 1;
   return (
-    <section className={card} aria-labelledby='actions-h'>
+    <section data-track-view='analytics.actions' className={card} aria-labelledby='actions-h'>
       <h2 id='actions-h' className='mb-3 font-display text-20 font-semibold'>
         Most used
       </h2>
@@ -581,7 +593,7 @@ function TopActions({ counts }: { counts: { key: string; count: number; sessions
 
 function Transitions({ pairs }: { pairs: { from: string; to: string; count: number; medianMs: number | null }[] }) {
   return (
-    <section className={card} aria-labelledby='next-h'>
+    <section data-track-view='analytics.next' className={card} aria-labelledby='next-h'>
       <h2 id='next-h' className='mb-3 font-display text-20 font-semibold'>
         What comes next
       </h2>
@@ -613,7 +625,7 @@ function Transitions({ pairs }: { pairs: { from: string; to: string; count: numb
 function IntentTable({ rows }: { rows: IntentSummary[] }) {
   const max = Math.max(1, ...rows.map((r) => r.totalMs));
   return (
-    <section className={card} aria-labelledby='intent-h'>
+    <section data-track-view='analytics.intent' className={card} aria-labelledby='intent-h'>
       <div className='mb-3 flex items-center gap-2'>
         <h2 id='intent-h' className='font-display text-20 font-semibold'>
           Time by intention
@@ -663,7 +675,7 @@ function IntentTable({ rows }: { rows: IntentSummary[] }) {
 
 function IntentPaths({ paths }: { paths: IntentPath[] }) {
   return (
-    <section className={card} aria-labelledby='paths-h'>
+    <section data-track-view='analytics.paths' className={card} aria-labelledby='paths-h'>
       <div className='mb-3 flex items-center gap-2'>
         <h2 id='paths-h' className='font-display text-20 font-semibold'>
           Common journeys

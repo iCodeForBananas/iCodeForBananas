@@ -31,7 +31,7 @@ export function DeploymentMenu({ id, label, config, onChange, onOpenDetails }: D
             <MoreHorizontal className="size-4" aria-hidden />
           </Button>
         </DropdownMenu.Trigger>
-        <DropdownMenu.Content align="end" className="min-w-56">
+        <DropdownMenu.Content data-track-view='trading-leaderboard.deployment-menu.dropdown-menu' align="end" className="min-w-56">
           <DropdownMenu.Label>{label}</DropdownMenu.Label>
           <DropdownMenu.Item onSelect={onOpenDetails}>
             <LineChart className="size-3.5" aria-hidden />
@@ -68,7 +68,7 @@ export function DeploymentMenu({ id, label, config, onChange, onOpenDetails }: D
       </DropdownMenu.Root>
 
       <AlertDialog.Root open={confirmDelete} onOpenChange={setConfirmDelete}>
-        <AlertDialog.Content maxWidth="440px">
+        <AlertDialog.Content data-track-view='trading-leaderboard.deployment-menu.delete' maxWidth="440px">
           <AlertDialog.Title>Delete {label}?</AlertDialog.Title>
           <AlertDialog.Description size="2">
             It stops trading now. Its position is closed at market on the dispatcher&apos;s next run (at the next open if the market is shut),
@@ -89,7 +89,7 @@ export function DeploymentMenu({ id, label, config, onChange, onOpenDetails }: D
       </AlertDialog.Root>
 
       <AlertDialog.Root open={error !== null} onOpenChange={(open) => !open && clearError()}>
-        <AlertDialog.Content maxWidth="440px">
+        <AlertDialog.Content data-track-view='trading-leaderboard.deployment-menu.error' maxWidth="440px">
           <AlertDialog.Title>That didn&apos;t go through</AlertDialog.Title>
           <AlertDialog.Description size="2">{error}</AlertDialog.Description>
           <Flex mt="4" justify="end">

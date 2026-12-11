@@ -83,7 +83,7 @@ export default function DeployStrategyDialog({ strategy, draft, backtest, onClos
 
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
-      <Dialog.Content maxWidth="560px">
+      <Dialog.Content data-track-view='algo-backtest.deploy-strategy-dialog.deploy' maxWidth="560px">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <Dialog.Title size="5" mb="1">
@@ -114,7 +114,7 @@ export default function DeployStrategyDialog({ strategy, draft, backtest, onClos
             </Callout.Root>
           )}
 
-          <section>
+          <section data-track-view='algo-backtest.deploy-strategy-dialog.section'>
             <Text as="p" size="2" weight="bold" mb="1">
               Parameters
             </Text>
@@ -125,7 +125,7 @@ export default function DeployStrategyDialog({ strategy, draft, backtest, onClos
             </Text>
           </section>
 
-          <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <section data-track-view='algo-backtest.deploy-strategy-dialog.section-2' className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {NUMBER_FIELDS.map((k) => (
               <label key={k} className="flex flex-col gap-1">
                 <Text size="2" weight="medium">

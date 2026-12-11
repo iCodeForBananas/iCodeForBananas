@@ -1,30 +1,25 @@
 /**
- * Sends recorded UI events to the backend's ui_events table, and reads
- * everyone's back for the Analytics view (migrations/20261211000000_ui_events.sql).
- *
- * Events wait in a localStorage outbox and go out in batches, every
- * FLUSH_MS and when the tab is hidden, so a click never waits on the
- * network. A failed batch stays queued for the next try. Without a
- * configured backend all of this is a no-op. Nothing here throws.
+ * The backend side of tracking: rows for the ui_events table
+ * (migrations/20261211000000_ui_events.sql), the sender the tracker's outbox
+ * batches through (see tracker.ts), and reading everyone's events back for
+ * the Analytics view. Without a configured backend all of it is a no-op.
  */
 
 import { createClient } from "@/utils/backend/client";
 import type { UiEvent } from "./journey";
 
-export const OUTBOX_KEY = "ui-events-outbox-v1";
-/** The outbox keeps at most this many unsent events, newest last. */
-export const MAX_OUTBOX = 2000;
-const BATCH = 200;
-const FLUSH_MS = 15_000;
 /** How many rows the view reads at most, newest kept. */
 export const MAX_REMOTE_EVENTS = 50_000;
 const PAGE = 1000;
+
+/** How a section view is stored, since the table only takes click and view. */
+export const SECTION_PREFIX = "section:";
 
 /** A row as the table takes it: the recorded fields, nothing the server sets. */
 export interface UiEventRow {
   t: number;
   session: string;
-  kind: UiEvent["kind"];
+  kind: "click" | "view";
   action: string;
   label: string;
   path: string;
@@ -35,11 +30,14 @@ const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n) : s);
 
 /** Trims each field to the table's length checks, so one long label can't fail a batch. */
 export function toRow(e: UiEvent): UiEventRow {
+  // The table's kind check predates section views; they travel as views
+  // whose action carries a prefix, and fromRow turns them back.
+  const section = e.kind === "section";
   return {
     t: Math.round(e.t),
     session: clip(e.session, 100),
-    kind: e.kind,
-    action: clip(e.action, 200),
+    kind: e.kind === "click" ? "click" : "view",
+    action: clip(section ? `${SECTION_PREFIX}${e.action}` : e.action, 200),
     label: clip(e.label ?? "", 200),
     path: clip(e.path, 500),
     workspace: clip(e.workspace, 40),
@@ -47,73 +45,27 @@ export function toRow(e: UiEvent): UiEventRow {
 }
 
 export function fromRow(r: UiEventRow): UiEvent {
-  return { t: Number(r.t), session: r.session, kind: r.kind, action: r.action, label: r.label, path: r.path, workspace: r.workspace };
-}
-
-function readOutbox(): UiEvent[] {
-  try {
-    const raw = localStorage.getItem(OUTBOX_KEY);
-    const v = raw ? (JSON.parse(raw) as unknown) : [];
-    return Array.isArray(v) ? (v as UiEvent[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeOutbox(events: UiEvent[]): void {
-  try {
-    if (events.length) localStorage.setItem(OUTBOX_KEY, JSON.stringify(events.slice(-MAX_OUTBOX)));
-    else localStorage.removeItem(OUTBOX_KEY);
-  } catch {
-    // Full or blocked storage: these events stay on this device only.
-  }
-}
-
-/** Queues an event for the backend. */
-export function queueRemote(e: UiEvent): void {
-  if (typeof window === "undefined" || !createClient()) return;
-  const out = readOutbox();
-  out.push(e);
-  writeOutbox(out);
-}
-
-let flushing = false;
-
-/** Sends the oldest queued batch, then the next, until the outbox is empty or a send fails. */
-export async function flushOutbox(): Promise<void> {
-  const db = createClient();
-  if (!db || flushing) return;
-  flushing = true;
-  try {
-    for (;;) {
-      const batch = readOutbox().slice(0, BATCH);
-      if (!batch.length) return;
-      const { error } = await db.from("ui_events").insert(batch.map(toRow));
-      if (error) return;
-      // Re-read: more may have been queued while this batch was in flight.
-      writeOutbox(readOutbox().slice(batch.length));
-    }
-  } catch {
-    // Offline or the backend is down: try again on the next tick.
-  } finally {
-    flushing = false;
-  }
-}
-
-/** Starts the periodic and on-hide flushes. Returns a stop function. */
-export function startSync(): () => void {
-  if (typeof window === "undefined" || !createClient()) return () => {};
-  const flush = () => void flushOutbox();
-  const onHide = () => document.visibilityState === "hidden" && flush();
-  const timer = window.setInterval(flush, FLUSH_MS);
-  document.addEventListener("visibilitychange", onHide);
-  window.addEventListener("pagehide", flush);
-  flush();
-  return () => {
-    window.clearInterval(timer);
-    document.removeEventListener("visibilitychange", onHide);
-    window.removeEventListener("pagehide", flush);
+  const section = r.kind === "view" && r.action.startsWith(SECTION_PREFIX);
+  return {
+    t: Number(r.t),
+    session: r.session,
+    kind: section ? "section" : r.kind,
+    action: section ? r.action.slice(SECTION_PREFIX.length) : r.action,
+    label: r.label,
+    path: r.path,
+    workspace: r.workspace,
   };
+}
+
+/**
+ * The outbox's sender: one batch into ui_events. True when the backend took
+ * it; anything else leaves the batch queued for the next try.
+ */
+export async function sendBatch(batch: UiEvent[]): Promise<boolean> {
+  const db = createClient();
+  if (!db) return false;
+  const { error } = await db.from("ui_events").insert(batch.map(toRow));
+  return !error;
 }
 
 export type RemoteResult =

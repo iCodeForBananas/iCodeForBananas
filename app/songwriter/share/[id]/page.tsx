@@ -71,7 +71,7 @@ export default async function Page(props: Props) {
       )}
       <ShareLeadSheet {...props} initialSheet={song} />
       {song && indexable && (
-        <nav aria-label='Related' className='mx-auto max-w-3xl px-6 pb-12 text-sm text-ink-muted print:hidden'>
+        <nav data-track-view='songwriter.share.related' aria-label='Related' className='mx-auto max-w-3xl px-6 pb-12 text-sm text-ink-muted print:hidden'>
           <Link data-track='songwriter.share.more-public-songs' href='/songs' className='underline underline-offset-2 hover:text-ink-primary'>
             More public songs
           </Link>

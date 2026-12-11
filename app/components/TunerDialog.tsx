@@ -13,7 +13,7 @@ import Tuner from "@/app/tuner/page-client";
 export default function TunerDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
-      <Dialog.Content maxWidth='34rem' aria-describedby={undefined} data-testid='tuner-dialog'>
+      <Dialog.Content data-track-view='tuner-dialog.tuner' maxWidth='34rem' aria-describedby={undefined} data-testid='tuner-dialog'>
         <div className='flex items-center justify-between'>
           <Dialog.Title size='3' mb='0'>
             Tuner

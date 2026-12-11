@@ -2,6 +2,7 @@
 
 import { Heading } from "@radix-ui/themes";
 import { Breadcrumbs, type BreadcrumbItem } from "./Breadcrumbs";
+import { slug } from "@/packages/ui-tracker/src";
 
 interface BentoPageLayoutProps {
   title: string;
@@ -32,7 +33,7 @@ export default function BentoPageLayout({
 }: BentoPageLayoutProps) {
   return (
     <div className='flex flex-col flex-1 min-h-0'>
-      <main className='flex flex-col flex-1 min-h-0'>
+      <main data-track-view={`page.${slug(title)}`} className='flex flex-col flex-1 min-h-0'>
         <div
           className={`flex flex-col flex-1 min-h-0 rounded-none border-none bg-surface-base overflow-hidden${maxWidth ? ` ${maxWidth} mx-auto` : ""}${boxClassName ? ` ${boxClassName}` : ""}`}
         >

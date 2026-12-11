@@ -16,7 +16,7 @@ export default function InfoPopover({ label, children }: { label: string; childr
           <Info className='h-4 w-4' aria-hidden />
         </Button>
       </Popover.Trigger>
-      <Popover.Content align='start' width='22rem' maxWidth='calc(100vw - 2rem)'>
+      <Popover.Content data-track-view='analytics.info' align='start' width='22rem' maxWidth='calc(100vw - 2rem)'>
         <div className='text-13 text-ink-primary'>{children}</div>
       </Popover.Content>
     </Popover.Root>

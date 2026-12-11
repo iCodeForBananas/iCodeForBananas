@@ -50,7 +50,7 @@ export default function LoginForm() {
         <Heading as='h1' size='6' mb='5'>
           Sign In
         </Heading>
-        <form onSubmit={handleLogin} className='space-y-4'>
+        <form data-track-view='login.login-form.form' onSubmit={handleLogin} className='space-y-4'>
           {error && (
             <p role='alert' className='text-center text-13 text-danger'>
               {error}

@@ -70,7 +70,7 @@ export function ProgressReport({ summary }: { summary: ProgressSummary }) {
       </div>
 
       {(week.newlyMastered.length > 0 || week.practicingCount > 0 || week.reviewedCount > 0) && (
-        <section className='mb-6 rounded-lg border border-line-subtle bg-surface-raised p-4'>
+        <section data-track-view='space-math.progress-screen.last-7-days' className='mb-6 rounded-lg border border-line-subtle bg-surface-raised p-4'>
           <h2 className='font-bold mb-2'>Last 7 days</h2>
           {week.newlyMastered.length > 0 && (
             <p className='mb-1'>
@@ -86,7 +86,7 @@ export function ProgressReport({ summary }: { summary: ProgressSummary }) {
 
       <div className='grid md:grid-cols-2 gap-4'>
         {summary.subjects.map((subject) => (
-          <section key={subject.id} className='rounded-lg border border-line-subtle bg-surface-raised p-4'>
+          <section data-track-view='space-math.progress-screen.section' key={subject.id} className='rounded-lg border border-line-subtle bg-surface-raised p-4'>
             <div className='flex items-baseline justify-between gap-2 mb-1'>
               <h2 className='font-bold text-lg'>{subject.label}</h2>
               <span className='text-sm text-ink-muted shrink-0'>
