@@ -146,4 +146,5 @@ Every clickable element carries a `data-track` name, which feeds the
 Analytics workspace (`/analytics`, all of its code in `app/analytics/`). `scripts/tag-clicks.test.mjs` fails when a
 new button, link or `onClick` element has none: run
 `node scripts/tag-clicks.mjs` to name it, then rename it by hand if the derived
-name is vague. Events stay in the browser's localStorage.
+name is vague. Events are kept in the browser's localStorage and sent in
+batches to the `ui_events` table (`migrations/20261211000000_ui_events.sql`).

@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowDown, ChevronRight, Download, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import { ArrowDown, ChevronRight, Download, Plus, RefreshCw, RotateCcw, Trash2, X } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { ToggleButton } from "@/app/components/ui/toggle-button";
 import { clearEvents, EVENTS_KEY, loadEvents, RECORDED_EVENT } from "../_lib/clickTracking";
+import { loadRemoteEvents, type RemoteResult } from "../_lib/remote";
+import { backendConfigured } from "@/utils/backend/config";
 import {
   actionCounts,
   formatDuration,
@@ -72,18 +74,47 @@ function useEvents(): [UiEvent[], () => void] {
   return [events, reload];
 }
 
+type Source = "everyone" | "device";
+
+/** Everyone's events from the backend, reloaded when `since` changes or on refresh(). */
+function useRemoteEvents(enabled: boolean, since: number): [RemoteResult | null, () => void] {
+  const [result, setResult] = useState<RemoteResult | null>(null);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    loadRemoteEvents(since).then((r) => {
+      if (!cancelled) setResult(r);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled, since, tick]);
+  const refresh = useCallback(() => {
+    setResult(null);
+    setTick((t) => t + 1);
+  }, []);
+  return [enabled ? result : null, refresh];
+}
+
 export default function AnalyticsContent() {
-  const [events] = useEvents();
+  const [localEvents] = useEvents();
+  const [source, setSource] = useState<Source>(backendConfigured ? "everyone" : "device");
   const [workspace, setWorkspace] = useState<Workspace>("All");
   const [intent, setIntent] = useState<Intent | "All">("All");
   const [range, setRange] = useState<RangeId>("7d");
   const [byLabel, setByLabel] = useState(false);
-  const [now] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
+  const since = now - (RANGES.find((r) => r.id === range)?.ms ?? Infinity);
+  const [remote, refreshRemote] = useRemoteEvents(source === "everyone", since);
+  const events = useMemo(
+    () => (source === "device" ? localEvents : remote?.status === "ok" ? remote.events : []),
+    [source, localEvents, remote],
+  );
 
   const filtered = useMemo(() => {
-    const since = now - (RANGES.find((r) => r.id === range)?.ms ?? Infinity);
     return events.filter((e) => e.t >= since && (workspace === "All" || e.workspace === workspace) && (intent === "All" || intentOf(e) === intent));
-  }, [events, workspace, intent, range, now]);
+  }, [events, workspace, intent, since]);
 
   const sessions = useMemo(() => sessionize(filtered), [filtered]);
   const counts = useMemo(() => actionCounts(sessions, byLabel), [sessions, byLabel]);
@@ -102,13 +133,40 @@ export default function AnalyticsContent() {
         <div>
           <h1 className='font-display text-24 font-semibold sm:text-32'>User Journeys</h1>
           <p className='text-13 text-ink-muted'>
-            Every click and page view in this browser, start to finish. Kept on this device only; nothing is sent anywhere.
+            {source === "everyone"
+              ? `Every click and page view from every visitor, signed in or not, start to finish.${remote?.status === "ok" && remote.truncated ? " Showing the newest 50,000 events; pick a shorter range to see all of it." : ""}`
+              : "Every click and page view in this browser, start to finish."}
           </p>
         </div>
-        <DataActions events={events} />
+        <DataActions events={events} canClear={source === "device"} />
       </div>
 
       <div className='mb-6 flex flex-wrap items-center gap-3'>
+        {backendConfigured && (
+          <div className='flex items-center gap-1' role='group' aria-label='Whose events'>
+            <ToggleButton data-track='analytics.source-everyone' size='sm' pressed={source === "everyone"} onClick={() => setSource("everyone")}>
+              Everyone
+            </ToggleButton>
+            <ToggleButton data-track='analytics.source-device' size='sm' pressed={source === "device"} onClick={() => setSource("device")}>
+              This browser
+            </ToggleButton>
+            {source === "everyone" && (
+              <Button
+                data-track='analytics.refresh'
+                size='icon-sm'
+                variant='ghost'
+                aria-label='Reload events'
+                title='Reload events'
+                onClick={() => {
+                  setNow(Date.now());
+                  refreshRemote();
+                }}
+              >
+                <RefreshCw className='h-4 w-4' aria-hidden />
+              </Button>
+            )}
+          </div>
+        )}
         <label className='flex items-center gap-2 text-13 text-ink-muted'>
           Workspace
           <select data-track='analytics.workspace' className={selectClass} value={workspace} onChange={(e) => setWorkspace(e.target.value as Workspace)}>
@@ -150,7 +208,15 @@ export default function AnalyticsContent() {
         <Stat label='Clicks on tagged controls' value={clicks.length ? pct(tagged / clicks.length) : "–"} />
       </div>
 
-      {!events.length ? (
+      {source === "everyone" && remote?.status !== "ok" ? (
+        <p className={cn(card, "text-ink-muted")} role='status'>
+          {!remote
+            ? "Loading everyone's events…"
+            : remote.status === "not-viewer"
+              ? "Your account isn't an analytics viewer, so it can't see other visitors' events. Add it to analytics_viewers, or switch to This browser."
+              : `Couldn't load events: ${remote.message}`}
+        </p>
+      ) : !events.length ? (
         <p className={cn(card, "text-ink-muted")}>
           Nothing recorded yet. Use any tool in Music, Trading, Workout or Education and its clicks show up here as journeys.
         </p>
@@ -196,7 +262,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function DataActions({ events }: { events: UiEvent[] }) {
+function DataActions({ events, canClear }: { events: UiEvent[]; canClear: boolean }) {
   const [confirming, setConfirming] = useState(false);
   const exportJson = () => {
     const blob = new Blob([JSON.stringify(events, null, 2)], { type: "application/json" });
@@ -212,7 +278,7 @@ function DataActions({ events }: { events: UiEvent[] }) {
       <Button data-track='analytics.export' size='sm' onClick={exportJson} disabled={!events.length}>
         <Download className='h-4 w-4' aria-hidden /> Export JSON
       </Button>
-      {confirming ? (
+      {!canClear ? null : confirming ? (
         <>
           <Button
             data-track='analytics.clear-confirm'

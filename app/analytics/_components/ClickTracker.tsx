@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { actionOf, INTERACTIVE_SELECTOR, labelOf, recordEvent } from "../_lib/clickTracking";
+import { startSync } from "../_lib/remote";
 import { LINKS } from "@/app/components/Header";
 
 /** The Analytics workspace doesn't record itself, so its own clicks don't swamp the funnel. */
@@ -20,6 +21,9 @@ export function workspaceOf(pathname: string): string {
  */
 export default function ClickTracker() {
   const pathname = usePathname();
+
+  // Sends queued events to the backend in batches.
+  useEffect(() => startSync(), []);
 
   useEffect(() => {
     if (IGNORED.test(pathname)) return;

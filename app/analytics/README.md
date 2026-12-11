@@ -9,6 +9,9 @@ Everything for click tracking and the User Journeys view lives here.
 - `_components/AnalyticsContent.tsx`: the view (intentions, funnels, journeys, sessions).
 - `_lib/clickTracking.ts`: naming clicked controls and storing events in localStorage.
 - `_lib/journey.ts`: pure functions from events to sessions, funnels and intentions.
+- `_lib/remote.ts`: batches events to the backend's `ui_events` table and reads
+  everyone's back. Schema and access rules: `migrations/20261211000000_ui_events.sql`.
+  Anyone can add events; only accounts in `analytics_viewers` can read them.
 
 Outside this folder: the `Analytics` mode and link in `app/components/Header.tsx`,
 the `data-track` names on controls across the app, and `scripts/tag-clicks.mjs`,

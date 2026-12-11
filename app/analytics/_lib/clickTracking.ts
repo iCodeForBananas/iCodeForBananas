@@ -5,12 +5,14 @@
  * count, under a name derived from their role and text, so nothing the
  * person clicks goes missing between tagging passes.
  *
- * Events live in localStorage, newest last, capped at MAX_EVENTS. Nothing is
- * sent anywhere. Nothing here throws: recording must never break the page.
+ * Events live in localStorage, newest last, capped at MAX_EVENTS, and are
+ * also queued for the backend (see remote.ts) so the view can show every
+ * visitor's journeys. Nothing here throws: recording must never break the page.
  */
 
 import type { UiEvent } from "./journey";
 import { SESSION_GAP_MS } from "./journey";
+import { queueRemote } from "./remote";
 
 export const EVENTS_KEY = "ui-events-v1";
 const SESSION_KEY = "ui-events-session";
@@ -156,8 +158,10 @@ export function recordEvent(e: Omit<UiEvent, "session">): void {
   if (typeof window === "undefined") return;
   try {
     const events = loadEvents();
-    events.push({ ...e, session: currentSession(e.t) });
+    const full: UiEvent = { ...e, session: currentSession(e.t) };
+    events.push(full);
     localStorage.setItem(EVENTS_KEY, JSON.stringify(capEvents(events)));
+    queueRemote(full);
     window.dispatchEvent(new Event(RECORDED_EVENT));
   } catch {
     // Full or blocked storage: drop the event rather than the page.
