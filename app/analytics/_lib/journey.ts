@@ -19,6 +19,8 @@ export interface UiEvent {
   path: string;
   /** Header workspace the page belongs to (Music, Trading, Workout, Education, Analytics) or "Other". */
   workspace: string;
+  /** Set by annotateIntents: what the person was doing, with the page's mode taken into account. */
+  intent?: Intent;
 }
 
 export interface Session {
@@ -223,8 +225,9 @@ export function suggestFunnel(sessions: Session[], n = 4, byLabel = false): stri
  */
 export const INTENTS = [
   "Signing in",
-  "Editing a song",
   "Viewing a song",
+  "Editing lines",
+  "Editing freeform",
   "Browsing songs",
   "Viewing workouts",
   "Trading",
@@ -235,10 +238,16 @@ export const INTENTS = [
 ] as const;
 export type Intent = (typeof INTENTS)[number];
 
-export function intentOf(e: Pick<UiEvent, "path" | "workspace">): Intent {
+/** The intention annotateIntents gave the event, else the one its page implies. */
+export function intentOf(e: Pick<UiEvent, "path" | "workspace" | "intent">): Intent {
+  return e.intent ?? pathIntent(e);
+}
+
+/** The intention a page implies on its own, before any mode switch on it. */
+export function pathIntent(e: Pick<UiEvent, "path" | "workspace">): Intent {
   const p = e.path.replace(/\/+$/, "") || "/";
   if (/^\/(login|register|reset-password|auth)(\/|$)/.test(p)) return "Signing in";
-  if (/^\/songwriter\/[^/]+\/edit$/.test(p)) return "Editing a song";
+  if (/^\/songwriter\/[^/]+\/edit$/.test(p)) return "Editing freeform";
   if (/^\/songwriter\/share\/[^/]+$/.test(p) || /^\/songwriter\/[^/]+\/preview$/.test(p) || /^\/songs\/[^/]+/.test(p)) return "Viewing a song";
   if (p === "/songwriter" || p === "/songs") return "Browsing songs";
   if (/^\/workout-tracker(\/|$)/.test(p)) return "Viewing workouts";
@@ -390,4 +399,213 @@ export function intentPaths(sessions: Session[], limit = 8): IntentPath[] {
     .map(({ path, gaps, sessions }) => ({ path, sessions, medianMs: gaps.map(median) }))
     .sort((a, b) => b.sessions - a.sessions || a.path.length - b.path.length)
     .slice(0, limit);
+}
+
+/** The songwriter's Play / Edit lines / Freeform switch, and Edit lines' Done button. */
+const MODE_SWITCH = "songwriter.top-bar.mode-change";
+const EDIT_DONE = "songwriter.preview.done";
+const SONG_PAGE = /^\/songwriter\/[^/]+\/preview\/?$/;
+
+/**
+ * Copies of the events with `intent` set. The song page opens in Play and
+ * switches to Edit lines in place, without a new URL, so its intention
+ * follows the mode switch: from the click on "Edit lines" until "Play",
+ * "Done" or leaving the page, the person is editing lines. The switching
+ * click counts toward the new mode, so time spent before it stays with the old.
+ */
+export function annotateIntents(events: UiEvent[]): UiEvent[] {
+  const editing = new Map<string, boolean>();
+  return [...events]
+    .sort((a, b) => a.t - b.t)
+    .map((e) => {
+      let on = editing.get(e.session) ?? false;
+      if (e.kind === "view") on = false;
+      else if (e.action === MODE_SWITCH) on = /edit lines/i.test(e.label) ? true : /play/i.test(e.label) ? false : on;
+      else if (e.action === EDIT_DONE) on = false;
+      editing.set(e.session, on);
+      const base = pathIntent(e);
+      return { ...e, intent: on && SONG_PAGE.test(e.path) ? "Editing lines" : base };
+    });
+}
+
+/* ---------- Chains: one session as a sequence of steps ---------- */
+
+export interface ChainStep {
+  /** "single": one action. "repeat": the same action n times running. "toggle": two actions alternating. */
+  kind: "single" | "repeat" | "toggle";
+  /** The step key, or for a toggle both keys. */
+  keys: string[];
+  /** How many events the step folds together. */
+  count: number;
+  start: number;
+  /** When the next step started (or the session's last event). The step's dwell is end - start. */
+  end: number;
+  intent: Intent;
+  /** The events folded into this step. */
+  events: UiEvent[];
+}
+
+/** Runs of at least this many events fold into one repeat or toggle step. */
+export const LOOP_MIN = 3;
+
+/**
+ * A session as a chain: consecutive repeats of one action fold into a
+ * "repeat" step (opening and closing the drums over and over), and A, B, A, B
+ * runs into a "toggle" step, so busywork shows as one loud step instead of
+ * burying the chain. Each step lasts until the next one starts.
+ */
+export function chainOf(session: Session, byLabel = false): ChainStep[] {
+  const ev = session.events;
+  const keys = ev.map((e) => stepKey(e, byLabel));
+  const out: ChainStep[] = [];
+  let i = 0;
+  while (i < ev.length) {
+    let j = i + 1;
+    while (j < ev.length && keys[j] === keys[i]) j++;
+    let kind: ChainStep["kind"] = j - i >= 2 ? "repeat" : "single";
+    let stepKeys = [keys[i]];
+    if (j - i === 1 && i + 1 < ev.length && keys[i + 1] !== keys[i]) {
+      // Alternation: a, b, a, b...
+      let k = i + 2;
+      while (k < ev.length && keys[k] === keys[k - 2]) k++;
+      if (k - i >= Math.max(LOOP_MIN, 4)) {
+        kind = "toggle";
+        stepKeys = [keys[i], keys[i + 1]];
+        j = k;
+      }
+    }
+    const events = ev.slice(i, j);
+    out.push({ kind, keys: stepKeys, count: events.length, start: events[0].t, end: j < ev.length ? ev[j].t : events[events.length - 1].t, intent: intentOf(events[0]), events });
+    i = j;
+  }
+  return out;
+}
+
+/** True for a repeat or toggle step long enough to count as a loop. */
+export function isLoop(step: ChainStep): boolean {
+  return step.kind !== "single" && step.count >= LOOP_MIN;
+}
+
+export interface Bottleneck {
+  key: string;
+  intent: Intent;
+  /** Times the action happened. */
+  count: number;
+  sessions: number;
+  /** Time from this action to the next one, over the times something came next. */
+  medianMs: number | null;
+  p90Ms: number | null;
+  totalMs: number;
+  /** Sessions in which this action was part of a repeat or toggle loop. */
+  loopSessions: number;
+  /** Sessions in which this was the last thing done. */
+  exits: number;
+}
+
+export function quantile(xs: number[], q: number): number | null {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  const pos = (s.length - 1) * q;
+  const lo = Math.floor(pos);
+  const hi = Math.ceil(pos);
+  return s[lo] + (s[hi] - s[lo]) * (pos - lo);
+}
+
+/**
+ * Where time goes: for every action, how long people sat after it before
+ * doing anything else, how often it was part of a loop, and how often it was
+ * the last thing they did. Most total time first.
+ */
+export function bottlenecks(sessions: Session[], byLabel = false): Bottleneck[] {
+  const map = new Map<string, { gaps: number[]; count: number; sessions: Set<string>; loops: Set<string>; exits: number; intents: Map<Intent, number> }>();
+  const entry = (k: string) => {
+    let v = map.get(k);
+    if (!v) map.set(k, (v = { gaps: [], count: 0, sessions: new Set(), loops: new Set(), exits: 0, intents: new Map() }));
+    return v;
+  };
+  for (const s of sessions) {
+    s.events.forEach((e, i) => {
+      const v = entry(stepKey(e, byLabel));
+      v.count++;
+      v.sessions.add(s.id);
+      const intent = intentOf(e);
+      v.intents.set(intent, (v.intents.get(intent) ?? 0) + 1);
+      if (i + 1 < s.events.length) v.gaps.push(s.events[i + 1].t - e.t);
+      else v.exits++;
+    });
+    for (const step of chainOf(s, byLabel)) if (isLoop(step)) for (const k of step.keys) entry(k).loops.add(s.id);
+  }
+  return [...map.entries()]
+    .map(([key, v]) => ({
+      key,
+      intent: [...v.intents.entries()].sort((a, b) => b[1] - a[1])[0][0],
+      count: v.count,
+      sessions: v.sessions.size,
+      medianMs: median(v.gaps),
+      p90Ms: quantile(v.gaps, 0.9),
+      totalMs: v.gaps.reduce((a, b) => a + b, 0),
+      loopSessions: v.loops.size,
+      exits: v.exits,
+    }))
+    .sort((a, b) => b.totalMs - a.totalMs || b.count - a.count);
+}
+
+/* ---------- Journey map: intentions step by step, across sessions ---------- */
+
+export interface FlowNode {
+  /** Step number, from 0. */
+  col: number;
+  intent: Intent;
+  sessions: number;
+  /** Median time spent at this stop. */
+  medianMs: number | null;
+  /** Sessions that ended here. */
+  ended: number;
+}
+
+export interface FlowLink {
+  col: number;
+  from: Intent;
+  to: Intent;
+  sessions: number;
+}
+
+/**
+ * Every session's run of intentions, lined up by step: who started where,
+ * where they went next and how long each stop took, up to `depth` stops.
+ * Sessions longer than that are cut off, not dropped.
+ */
+export function intentFlow(sessions: Session[], depth = 6): { nodes: FlowNode[]; links: FlowLink[] } {
+  const visits = intentVisits(sessions);
+  const bySession = new Map<string, IntentVisit[]>();
+  for (const v of visits) {
+    const list = bySession.get(v.session);
+    if (list) list.push(v);
+    else bySession.set(v.session, [v]);
+  }
+  const nodes = new Map<string, { col: number; intent: Intent; times: number[]; ended: number }>();
+  const links = new Map<string, FlowLink>();
+  for (const list of bySession.values()) {
+    const path = list.slice(0, depth);
+    path.forEach((v, col) => {
+      const k = `${col}|${v.intent}`;
+      const n = nodes.get(k) ?? { col, intent: v.intent, times: [], ended: 0 };
+      n.times.push(v.end - v.start);
+      if (col === list.length - 1) n.ended++;
+      nodes.set(k, n);
+      const next = path[col + 1];
+      if (next) {
+        const lk = `${col}|${v.intent}|${next.intent}`;
+        const l = links.get(lk) ?? { col, from: v.intent, to: next.intent, sessions: 0 };
+        l.sessions++;
+        links.set(lk, l);
+      }
+    });
+  }
+  return {
+    nodes: [...nodes.values()]
+      .map((n) => ({ col: n.col, intent: n.intent, sessions: n.times.length, medianMs: median(n.times), ended: n.ended }))
+      .sort((a, b) => a.col - b.col || b.sessions - a.sessions || a.intent.localeCompare(b.intent)),
+    links: [...links.values()].sort((a, b) => a.col - b.col || b.sessions - a.sessions),
+  };
 }

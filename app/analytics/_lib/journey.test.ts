@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   actionCounts,
+  annotateIntents,
+  bottlenecks,
+  chainOf,
   formatDuration,
+  intentFlow,
+  isLoop,
   funnel,
   intentOf,
   intentPaths,
@@ -138,7 +143,7 @@ describe("intentions", () => {
   it("reads the intention off the page", () => {
     expect(intentOf({ path: "/login", workspace: "Other" })).toBe("Signing in");
     expect(intentOf({ path: "/reset-password", workspace: "Other" })).toBe("Signing in");
-    expect(intentOf({ path: "/songwriter/abc/edit", workspace: "Music" })).toBe("Editing a song");
+    expect(intentOf({ path: "/songwriter/abc/edit", workspace: "Music" })).toBe("Editing freeform");
     expect(intentOf({ path: "/songwriter/abc/preview", workspace: "Music" })).toBe("Viewing a song");
     expect(intentOf({ path: "/songwriter/share/abc", workspace: "Music" })).toBe("Viewing a song");
     expect(intentOf({ path: "/songwriter", workspace: "Music" })).toBe("Browsing songs");
@@ -162,8 +167,8 @@ describe("intentions", () => {
   it("splits sessions into visits and times each until the next intention", () => {
     const visits = intentVisits(sessions).filter((v) => v.session === "a");
     expect(visits.map((v) => [v.intent, v.end - v.start, v.next])).toEqual([
-      ["Signing in", 90_000, "Editing a song"],
-      ["Editing a song", 70_000, null],
+      ["Signing in", 90_000, "Editing freeform"],
+      ["Editing freeform", 70_000, null],
     ]);
   });
 
@@ -174,11 +179,11 @@ describe("intentions", () => {
     expect(signIn.totalMs).toBe(120_000);
     expect(signIn.firstClickMs).toBe(20_000);
     expect(signIn.exitRate).toBe(0);
-    expect(signIn.topNext).toBe("Editing a song");
+    expect(signIn.topNext).toBe("Editing freeform");
   });
 
   it("feeds the funnel one step per intention", () => {
-    const steps = funnel(intentSessions(sessions), ["Signing in", "Editing a song"]);
+    const steps = funnel(intentSessions(sessions), ["Signing in", "Editing freeform"]);
     expect(steps.map((s) => s.reached)).toEqual([2, 1]);
     expect(steps[1].medianMs).toBe(90_000);
   });
@@ -187,5 +192,96 @@ describe("intentions", () => {
     const paths = intentPaths(sessions);
     expect(paths).toHaveLength(2);
     expect(paths.find((p) => p.path.includes("Viewing workouts"))!.medianMs).toEqual([30_000, 10_000]);
+  });
+});
+
+describe("annotateIntents", () => {
+  const e = (t: number, kind: UiEvent["kind"], action: string, label: string, path = "/songwriter/s1/preview"): UiEvent => ({
+    session: "a",
+    t,
+    kind,
+    action,
+    label,
+    path,
+    workspace: "Music",
+  });
+
+  it("follows the song page's mode switch", () => {
+    const out = annotateIntents([
+      e(0, "view", "page", "/songwriter/s1/preview"),
+      e(10, "click", "songwriter.top-bar.mode-change", "Edit lines"),
+      e(20, "click", "x", "Bold"),
+      e(30, "click", "songwriter.preview.done", "Done"),
+      e(40, "click", "y", "Next"),
+      e(50, "click", "songwriter.top-bar.mode-change", "Edit lines"),
+      e(60, "view", "page", "/songwriter/s1/preview"),
+    ]);
+    expect(out.map((x) => x.intent)).toEqual([
+      "Viewing a song",
+      "Editing lines",
+      "Editing lines",
+      "Viewing a song",
+      "Viewing a song",
+      "Editing lines",
+      "Viewing a song",
+    ]);
+  });
+
+  it("calls the freeform page Editing freeform", () => {
+    expect(annotateIntents([e(0, "view", "page", "/x", "/songwriter/s1/edit")])[0].intent).toBe("Editing freeform");
+  });
+});
+
+describe("chains", () => {
+  const s = (keys: string[], gap = 1000) =>
+    sessionize(keys.map((k, i) => ev("a", i * gap, k)))[0];
+
+  it("folds repeats and toggles into one step each", () => {
+    const chain = chainOf(s(["open", "drums", "drums", "drums", "drums", "a", "b", "a", "b", "save"]));
+    expect(chain.map((c) => [c.kind, c.keys.join("/"), c.count])).toEqual([
+      ["single", "open", 1],
+      ["repeat", "drums", 4],
+      ["toggle", "a/b", 4],
+      ["single", "save", 1],
+    ]);
+    expect(chain[1].end - chain[1].start).toBe(4000);
+    expect(isLoop(chain[1])).toBe(true);
+    expect(isLoop(chain[0])).toBe(false);
+  });
+
+  it("does not call a short back-and-forth a toggle", () => {
+    expect(chainOf(s(["a", "b", "a", "c"])).map((c) => c.kind)).toEqual(["single", "single", "single", "single"]);
+  });
+
+  it("ranks actions by the time spent after them, and counts loops", () => {
+    const sessions = [s(["open", "drums", "drums", "drums", "save"], 2000)];
+    const rows = bottlenecks(sessions);
+    const drums = rows.find((r) => r.key === "drums")!;
+    expect(drums.count).toBe(3);
+    expect(drums.totalMs).toBe(6000);
+    expect(drums.loopSessions).toBe(1);
+    expect(rows[0].key).toBe("drums");
+    expect(rows.find((r) => r.key === "save")!.exits).toBe(1);
+  });
+});
+
+describe("intentFlow", () => {
+  it("lines intentions up by step with links between them", () => {
+    const at = (session: string, t: number, path: string): UiEvent => ({ session, t, path, kind: "view", action: "page", label: path, workspace: "Other" });
+    const sessions = sessionize([
+      at("a", 0, "/login"),
+      at("a", 5000, "/songwriter/s/edit"),
+      at("b", 0, "/login"),
+      at("b", 9000, "/workout-tracker"),
+      at("c", 0, "/login"),
+    ]);
+    const { nodes, links } = intentFlow(sessions);
+    expect(nodes.find((n) => n.col === 0)).toMatchObject({ intent: "Signing in", sessions: 3, ended: 1 });
+    expect(links.map((l) => [l.from, l.to, l.sessions])).toEqual(
+      expect.arrayContaining([
+        ["Signing in", "Editing freeform", 1],
+        ["Signing in", "Viewing workouts", 1],
+      ]),
+    );
   });
 });

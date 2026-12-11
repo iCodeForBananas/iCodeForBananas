@@ -6,7 +6,11 @@ Everything for click tracking and the User Journeys view lives here.
   signed-out visitors get a sign-in prompt and never load the view's code.
 - `_components/ClickTracker.tsx`: mounted once in `app/layout.tsx`; records a page
   view per route change and every click on an interactive control.
-- `_components/AnalyticsContent.tsx`: the view (intentions, funnels, journeys, sessions).
+- `_components/AnalyticsContent.tsx`: the view. It lays out:
+  - `JourneyMap.tsx`: every session's intentions step by step, as a flow.
+  - `Bottlenecks.tsx`: time waited after each action, loops and exits.
+  - `SessionChains.tsx`: each session as a strip of steps sized by time, opening to the full chain.
+  - `intentColors.ts`: one validated color per intention, light and dark.
 - `_lib/clickTracking.ts`: naming clicked controls and storing events in localStorage.
 - `_lib/journey.ts`: pure functions from events to sessions, funnels and intentions.
 - `_lib/remote.ts`: batches events to the backend's `ui_events` table and reads
