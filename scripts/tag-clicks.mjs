@@ -1,6 +1,6 @@
 /**
  * Adds a `data-track` name to every clickable element in the app's JSX, for
- * the Analytics workspace's click recorder (app/components/ClickTracker.tsx).
+ * the Analytics workspace's click recorder (app/analytics/_components/ClickTracker.tsx).
  *
  *   node scripts/tag-clicks.mjs          tag everything untagged
  *   node scripts/tag-clicks.mjs --check  list untagged elements, exit 1 if any

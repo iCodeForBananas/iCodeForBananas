@@ -2,8 +2,8 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { actionOf, INTERACTIVE_SELECTOR, labelOf, recordEvent } from "@/app/lib/clickTracking";
-import { LINKS } from "./Header";
+import { actionOf, INTERACTIVE_SELECTOR, labelOf, recordEvent } from "../_lib/clickTracking";
+import { LINKS } from "@/app/components/Header";
 
 /** The Analytics workspace doesn't record itself, so its own clicks don't swamp the funnel. */
 const IGNORED = /^\/analytics(\/|$)/;

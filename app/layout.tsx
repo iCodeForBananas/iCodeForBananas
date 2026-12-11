@@ -16,7 +16,7 @@ import AuthLinkHandler from "./components/AuthLinkHandler";
 import InstallPrompt from "./components/InstallPrompt";
 import UpdateAvailable from "./components/UpdateAvailable";
 import ToolEngagement from "./components/ToolEngagement";
-import ClickTracker from "./components/ClickTracker";
+import ClickTracker from "./analytics/_components/ClickTracker";
 
 /**
  * Every face on the site — UI chrome, song titles, library headers, all of

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowDown, ChevronRight, Download, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { ToggleButton } from "@/app/components/ui/toggle-button";
-import { clearEvents, EVENTS_KEY, loadEvents, RECORDED_EVENT } from "@/app/lib/clickTracking";
+import { clearEvents, EVENTS_KEY, loadEvents, RECORDED_EVENT } from "../_lib/clickTracking";
 import {
   actionCounts,
   formatDuration,
@@ -25,7 +25,7 @@ import {
   type IntentSummary,
   type Session,
   type UiEvent,
-} from "@/app/lib/journey";
+} from "../_lib/journey";
 import { cn } from "@/app/lib/utils";
 
 const WORKSPACES = ["All", "Home", "Music", "Trading", "Workout", "Education", "Other"] as const;

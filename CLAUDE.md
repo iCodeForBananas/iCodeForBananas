@@ -143,7 +143,7 @@ temporary route, verify, then delete the route before committing.
 ## Click tracking
 
 Every clickable element carries a `data-track` name, which feeds the
-Analytics workspace (`/analytics`). `scripts/tag-clicks.test.mjs` fails when a
+Analytics workspace (`/analytics`, all of its code in `app/analytics/`). `scripts/tag-clicks.test.mjs` fails when a
 new button, link or `onClick` element has none: run
 `node scripts/tag-clicks.mjs` to name it, then rename it by hand if the derived
 name is vague. Events stay in the browser's localStorage.

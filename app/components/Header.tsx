@@ -30,6 +30,8 @@ const CATEGORIES: Category[] = ["Music", "Guitar", "Trading", "Tools", "Educatio
 export type Mode = "Music" | "Trading" | "Workout" | "Education" | "Analytics";
 
 const MODES: Mode[] = ["Music", "Trading", "Workout", "Education", "Analytics"];
+/** Analytics is for signed-in people only; its one page is behind sign-in too. */
+const PUBLIC_MODES: Mode[] = MODES.filter((m) => m !== "Analytics");
 const MODE_KEY = "header-mode";
 
 
@@ -61,7 +63,7 @@ export const LINKS: {
   { href: "/space-math", mode: "Education", text: "Space Math", category: "Education", topLevel: true },
   { href: "/letter-monster", mode: "Education", text: "Letter Monster", category: "Education", topLevel: true },
   { href: "/learning-progress", mode: "Education", text: "Learning Progress", category: "Education", topLevel: true },
-  { href: "/analytics", mode: "Analytics", text: "User Journeys", category: "Tools", topLevel: true },
+  { href: "/analytics", mode: "Analytics", text: "User Journeys", category: "Tools", topLevel: true, auth: true },
   // Experiments
 ];
 
@@ -167,7 +169,9 @@ export default function Header() {
     return () => ro.disconnect();
   }, []);
 
-  const visible = LINKS.filter((link) => link.mode === mode && (!link.auth || !!user));
+  // Signed out (or signed out since), Analytics isn't offered: fall back to Music.
+  const shownMode: Mode = !user && mode === "Analytics" ? "Music" : mode;
+  const visible = LINKS.filter((link) => link.mode === shownMode && (!link.auth || !!user));
   const topLinks = visible.filter((link) => link.topLevel);
   const groups = CATEGORIES.map((category) => ({
     category,
@@ -209,7 +213,7 @@ export default function Header() {
           <span className='sm:hidden'>iCFB</span>
         </Link>
 
-        <ModePicker modes={MODES} value={mode} onChange={setMode} />
+        <ModePicker modes={user ? MODES : PUBLIC_MODES} value={shownMode} onChange={setMode} />
 
         <nav
           ref={navRef}
