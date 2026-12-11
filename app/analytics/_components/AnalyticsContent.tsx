@@ -7,8 +7,14 @@ import { ToggleButton } from "@/app/components/ui/toggle-button";
 import { clearEvents, EVENTS_KEY, loadEvents, RECORDED_EVENT } from "../_lib/clickTracking";
 import { loadRemoteEvents, type RemoteResult } from "../_lib/remote";
 import { backendConfigured } from "@/utils/backend/config";
+import Bottlenecks from "./Bottlenecks";
+import { INTENT_COLOR_CSS } from "./intentColors";
+import JourneyMap from "./JourneyMap";
+import SessionChains from "./SessionChains";
 import {
   actionCounts,
+  annotateIntents,
+  bottlenecks,
   formatDuration,
   funnel,
   intentOf,
@@ -112,9 +118,10 @@ export default function AnalyticsContent() {
     [source, localEvents, remote],
   );
 
+  const annotated = useMemo(() => annotateIntents(events), [events]);
   const filtered = useMemo(() => {
-    return events.filter((e) => e.t >= since && (workspace === "All" || e.workspace === workspace) && (intent === "All" || intentOf(e) === intent));
-  }, [events, workspace, intent, since]);
+    return annotated.filter((e) => e.t >= since && (workspace === "All" || e.workspace === workspace) && (intent === "All" || intentOf(e) === intent));
+  }, [annotated, workspace, intent, since]);
 
   const sessions = useMemo(() => sessionize(filtered), [filtered]);
   const counts = useMemo(() => actionCounts(sessions, byLabel), [sessions, byLabel]);
@@ -122,13 +129,16 @@ export default function AnalyticsContent() {
   const intentLevel = useMemo(() => intentSessions(sessions), [sessions]);
   const intentRows = useMemo(() => intentSummary(intentVisits(sessions)), [sessions]);
   const paths = useMemo(() => intentPaths(sessions), [sessions]);
+  const waits = useMemo(() => bottlenecks(sessions, byLabel), [sessions, byLabel]);
+  const slowAfter = useMemo(() => new Map(waits.flatMap((w) => (w.p90Ms == null ? [] : [[w.key, w.p90Ms] as const]))), [waits]);
 
   const clicks = filtered.filter((e) => e.kind === "click");
   const tagged = clicks.filter((e) => !isAuto(e.action)).length;
   const medianLength = median(sessions.map((s) => s.end - s.start));
 
   return (
-    <div className='mx-auto w-full max-w-6xl px-4 py-6 text-ink-primary sm:px-6'>
+    <div className='analytics-viz mx-auto w-full max-w-6xl px-4 py-6 text-ink-primary sm:px-6'>
+      <style>{INTENT_COLOR_CSS}</style>
       <div className='mb-6 flex flex-wrap items-end justify-between gap-4'>
         <div>
           <h1 className='font-display text-24 font-semibold sm:text-32'>User Journeys</h1>
@@ -222,6 +232,31 @@ export default function AnalyticsContent() {
         </p>
       ) : (
         <div className='flex flex-col gap-6'>
+          <section className={card} aria-labelledby='map-h'>
+            <h2 id='map-h' className='font-display text-20 font-semibold'>
+              Journey map
+            </h2>
+            <p className='mb-3 text-13 text-ink-muted'>
+              Every session as a chain of intentions, step by step. Bar height is sessions; ribbons are where they went next; height with no ribbon out is sessions that ended there.
+            </p>
+            <JourneyMap sessions={sessions} />
+          </section>
+          <section className={card} aria-labelledby='waits-h'>
+            <h2 id='waits-h' className='font-display text-20 font-semibold'>
+              Where time goes
+            </h2>
+            <p className='mb-3 text-13 text-ink-muted'>
+              How long people waited after each action before the next one. Long waits on a song being played are the point; long waits while signing in or editing are friction. A loop is the same control clicked over and over.
+            </p>
+            <Bottlenecks rows={waits.slice(0, 20)} />
+          </section>
+          <section className={card} aria-labelledby='chains-h'>
+            <h2 id='chains-h' className='font-display text-20 font-semibold'>
+              Session chains
+            </h2>
+            <p className='mb-3 text-13 text-ink-muted'>Each visit as the chain of actions it took. Open one to see every step and how long it took; ⚠ marks a wait slower than 90% of waits after the same action.</p>
+            <SessionChains sessions={sessions} byLabel={byLabel} slowAfter={slowAfter} />
+          </section>
           <IntentTable rows={intentRows} />
           <div className='grid gap-6 lg:grid-cols-2'>
             <FunnelSection
@@ -246,7 +281,6 @@ export default function AnalyticsContent() {
             <TopActions counts={counts.slice(0, 15)} />
             <Transitions pairs={pairs} />
           </div>
-          <RecentSessions sessions={sessions.slice(0, 25)} byLabel={byLabel} />
         </div>
       )}
     </div>
@@ -514,57 +548,6 @@ function Transitions({ pairs }: { pairs: { from: string; to: string; count: numb
           ))}
         </tbody>
       </table>
-    </section>
-  );
-}
-
-function RecentSessions({ sessions, byLabel }: { sessions: Session[]; byLabel: boolean }) {
-  const [open, setOpen] = useState<string | null>(sessions[0]?.id ?? null);
-  return (
-    <section className={card} aria-labelledby='sessions-h'>
-      <h2 id='sessions-h' className='mb-3 font-display text-20 font-semibold'>
-        Recent sessions
-      </h2>
-      <ul className='flex flex-col divide-y divide-line-subtle'>
-        {sessions.map((s) => {
-          const isOpen = open === s.id;
-          const workspaces = [...new Set(s.events.map((e) => intentOf(e)))].join(" → ");
-          return (
-            <li key={s.id}>
-              <button
-                data-track='analytics.session-toggle'
-                type='button'
-                aria-expanded={isOpen}
-                onClick={() => setOpen(isOpen ? null : s.id)}
-                className='flex w-full items-center gap-2 rounded-sm py-2 text-left text-13 hover:bg-surface-overlay focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-focus'
-              >
-                <ChevronRight className={cn("h-4 w-4 shrink-0 transition-transform motion-reduce:transition-none", isOpen && "rotate-90")} aria-hidden />
-                <span className='tabular-nums'>{new Date(s.start).toLocaleString()}</span>
-                <span className='text-ink-muted'>
-                  · {s.events.length} events · {formatDuration(s.end - s.start)} · {workspaces}
-                </span>
-              </button>
-              {isOpen && (
-                <ol className='mb-3 ml-6 flex flex-col border-l border-line-subtle pl-4'>
-                  {s.events.map((e, i) => (
-                    <li key={`${e.t}-${i}`} className='relative py-1 text-13'>
-                      <span className='absolute -left-[1.3rem] top-2.5 h-2 w-2 rounded-full bg-primary-solid' aria-hidden />
-                      <span className='mr-2 inline-block w-14 text-right tabular-nums text-ink-muted'>
-                        {i === 0 ? "start" : `+${formatDuration(e.t - s.events[i - 1].t)}`}
-                      </span>
-                      <span className={cn("font-mono", isAuto(e.action) && "text-ink-muted")}>{stepKey(e, byLabel)}</span>
-                      {e.kind === "click" && e.label && !byLabel && <span className='ml-2 text-ink-muted'>“{e.label}”</span>}
-                      <span className='ml-2 text-12 text-ink-muted'>
-                        {intentOf(e)} · {e.path}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </li>
-          );
-        })}
-      </ul>
     </section>
   );
 }
