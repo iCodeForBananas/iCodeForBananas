@@ -3,41 +3,47 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
+import { offsetAt, placeCaret, useChordDrag } from "./chordDragDom";
 
 /**
- * One line of the song, edited where it sits on the sheet. No modal: the
- * input takes the line's place in edit mode, so nothing moves when it is
- * tapped and the keyboard comes up over the line you were reading.
+ * One line of the song, edited where it sits on the sheet. No modal and no
+ * box: the editor is laid exactly over the line, in the same type at the same
+ * place, so opening it moves nothing. The caret goes where the line was
+ * clicked.
  *
  * It edits the line as *stored*: brackets, cue tags and @0:12 markers come
  * through untouched unless they're typed over.
  *
- * - Leaving the input (blur) saves it, if it changed.
+ * - Leaving it (blur) saves it, if it changed.
  * - Enter saves it and opens a new line underneath, so a verse gets typed in
  *   one go.
  * - Escape puts the text back the way it was.
- * - The bin on the right deletes the line outright.
+ * - The bin past the end of the line deletes the line outright.
+ * - A chord can be dragged along the line: press on its [..], move, let go.
  *
  * The parent keys each instance by the stored text, so when a save lands the
- * input starts over from what the song now says.
+ * editor starts over from what the song now says.
  */
 export default function InlineLineInput({
   value,
   label,
   autoFocus = false,
+  large = false,
   onFocused,
   onCommit,
   onDelete,
   onClose,
   leading,
-  className = "flex min-w-0 flex-1 items-stretch gap-1",
+  className = "relative",
 }: {
   /** The line as stored. Empty for a blank line, or a new one not in the song yet. */
   value: string;
-  /** Read out for the input and its delete button, e.g. "Chorus, line 3". */
+  /** Read out for the editor and its delete button, e.g. "Chorus, line 3". */
   label: string;
-  /** Takes focus (caret at the end) when it mounts. */
+  /** Takes focus when it mounts: where `openLineAt` said, else at the end. */
   autoFocus?: boolean;
+  /** The sheet's large (fullscreen) type, to match the line it's laid over. */
+  large?: boolean;
   /** Called once focus has been taken, so the parent can stop asking. */
   onFocused?: () => void;
   /** `andAnother` asks for a fresh line underneath once this one is stored. */
@@ -47,92 +53,172 @@ export default function InlineLineInput({
    * so the parent can refuse if a save that landed first already moved it.
    */
   onDelete: (expected: string) => void;
-  /** Called once focus leaves the input, after any save. */
+  /** Called once focus leaves the editor, after any save. */
   onClose?: () => void;
-  /** Shown before the input: the line's drag grip. */
+  /** Shown before the line, in the margin: the line's drag grip. */
   leading?: ReactNode;
-  /** The row's own classes, to lay it over the line it edits. */
+  /** Where the editor sits: laid over the line it edits. */
   className?: string;
 }) {
   const [text, setText] = useState(value);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const editRef = useRef<HTMLDivElement>(null);
+  /** The text as the element last reported it (the chord drag reads it). */
+  const emitted = useRef<string | null>(value);
   // What was last handed to the parent, so the blur that follows an Enter
   // doesn't save the same text a second time.
   const committed = useRef(value);
+  const drag = useChordDrag(editRef, emitted, setText);
+  /** Focus is taken once, even where an effect runs twice (React's dev check). */
+  const opened = useRef(false);
 
   useEffect(() => {
-    if (!autoFocus) return;
-    const el = inputRef.current;
+    const el = editRef.current;
     if (!el) return;
-    el.focus();
-    el.setSelectionRange(el.value.length, el.value.length);
+    if (!opened.current) el.textContent = value;
+    if (!autoFocus || opened.current) return;
+    opened.current = true;
+    const at = takePendingOpen();
+    if (!(at?.pointerId !== undefined && drag.start(at.x, at.y, at.pointerId))) {
+      placeCaret(el, at ? (offsetAt(el, at.x, at.y) ?? value.length) : value.length);
+    }
     onFocused?.();
     // Mount only: focusing again on a later render would steal the caret.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const remove = () => {
-    // On a phone the tap on the bin can blur the input first, and a blur that
+    // On a phone the tap on the bin can blur the editor first, and a blur that
     // saved an emptied line has already deleted it.
     if (committed.current !== value && committed.current.trim() === "") return;
     onDelete(committed.current);
   };
 
   const commit = (andAnother: boolean) => {
-    if (!andAnother && text === committed.current) return;
-    committed.current = text;
-    onCommit(text, andAnother);
+    const now = emitted.current ?? text;
+    if (!andAnother && now === committed.current) return;
+    committed.current = now;
+    onCommit(now, andAnother);
   };
+
+  const size = large ? "text-[1.5em]" : "text-[1em]";
+  // The same type as ChordLyricLine draws the line in, so nothing shifts. On a
+  // touch screen 16px is the floor: iOS zooms into anything editable set smaller.
+  const doc = `leadsheet-doc whitespace-pre-wrap break-words leading-relaxed ${size} [@media(pointer:coarse)]:text-[max(1em,16px)]`;
 
   return (
     <div className={className}>
-      {leading}
-      <input
-        data-track='songwriter.inline-line-input'
-        ref={inputRef}
-        type='text'
-        value={text}
-        aria-label={label}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={() => {
-          commit(false);
-          onClose?.();
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            commit(true);
-          } else if (e.key === "Escape") {
-            e.preventDefault();
-            setText(committed.current);
-            // Blur after the revert has rendered, so blur sees nothing to save.
-            requestAnimationFrame(() => inputRef.current?.blur());
-          }
-        }}
-        spellCheck
-        autoCapitalize='sentences'
-        autoComplete='off'
-        enterKeyHint='next'
-        // 16px floor: iOS zooms the page into any input set smaller than that.
-        // No border or fill at rest: the input reads as the sheet itself, so
-        // the eye stays on the words. Only the line being typed in shows a ring.
-        className='leadsheet-doc min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-3 py-2 text-[max(1em,16px)] leading-normal text-ink-primary outline-none focus:ring-2 focus:ring-focus/40'
-      />
+      {leading && <div className='absolute right-full top-0 flex h-full min-h-8 items-stretch'>{leading}</div>}
+      <div className='relative'>
+        {/* What shows: the line inked as the sheet inks it. */}
+        <p aria-hidden className={`${doc} pointer-events-none`}>
+          {inked(text)}
+        </p>
+        {/* What's typed in: the same text, unpainted, laid over it. */}
+        <div
+          ref={editRef}
+          data-track='songwriter.inline-line-input'
+          role='textbox'
+          aria-label={label}
+          contentEditable='plaintext-only'
+          suppressContentEditableWarning
+          spellCheck={false}
+          autoCapitalize='sentences'
+          enterKeyHint='next'
+          onPointerDown={drag.onPointerDown}
+          onPointerMove={drag.onHover}
+          onPointerLeave={drag.onLeave}
+          onInput={(e) => {
+            const el = e.currentTarget;
+            let now = el.textContent ?? "";
+            if (/[\r\n]/.test(now)) {
+              // One line: a pasted break becomes a space.
+              const sel = window.getSelection();
+              let caret = now.length;
+              if (sel?.focusNode && el.contains(sel.focusNode)) {
+                const r = document.createRange();
+                r.setStart(el, 0);
+                r.setEnd(sel.focusNode, sel.focusOffset);
+                caret = r.toString().length;
+              }
+              now = now.replace(/\r\n?|\n/g, " ");
+              el.textContent = now;
+              placeCaret(el, Math.min(caret, now.length));
+            }
+            emitted.current = now;
+            setText(now);
+          }}
+          onBlur={() => {
+            commit(false);
+            onClose?.();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              commit(true);
+            } else if (e.key === "Escape") {
+              e.preventDefault();
+              const el = e.currentTarget;
+              el.textContent = committed.current;
+              emitted.current = committed.current;
+              setText(committed.current);
+              el.blur();
+            }
+          }}
+          className={`${doc} absolute inset-0 text-transparent outline-none`}
+          style={{ caretColor: "var(--ds-color-text-primary)" }}
+        />
+      </div>
       <Button
         data-track='songwriter.inline-line-input.delete'
         type='button'
         variant='ghost'
-        size='icon-lg'
-        // Pointer-down would blur the input first and save what's in it; the
+        size='icon'
+        // Pointer-down would blur the editor first and save what's in it; the
         // delete should win, so keep focus where it is until the click lands.
         onMouseDown={(e) => e.preventDefault()}
         onClick={remove}
         aria-label={`Delete ${label}`}
         title='Delete this line'
-        className='m-0 shrink-0 !h-auto self-stretch'
+        className='absolute left-full top-0 m-0 ml-1 h-full min-h-8 shrink-0'
       >
         <Trash2 className='h-4 w-4' />
       </Button>
+      {drag.overlay}
     </div>
   );
+}
+
+/** The line as the sheet inks it: every [..] in the chord colour, the rest as lyric. */
+function inked(line: string): ReactNode {
+  if (!line) return "\u00A0";
+  return line.split(/(\[[^\]]*\])/g).map((part, i) =>
+    part.startsWith("[") && part.endsWith("]") ? (
+      <span key={i} className='leadsheet-chord font-semibold text-primary-text'>
+        {part}
+      </span>
+    ) : (
+      <span key={i} className='leadsheet-lyric text-ink-primary'>
+        {part}
+      </span>
+    ),
+  );
+}
+
+// --- Opening at a point ------------------------------------------------------
+
+type PendingOpen = { x: number; y: number; pointerId?: number; at: number };
+let pendingOpen: PendingOpen | null = null;
+
+/**
+ * Says where the line about to open was pressed, so the editor can put the
+ * caret there, or, given the press's pointer, carry on with it as a chord drag.
+ */
+export function openLineAt(x: number, y: number, pointerId?: number) {
+  pendingOpen = { x, y, pointerId, at: Date.now() };
+}
+
+function takePendingOpen(): PendingOpen | null {
+  const p = pendingOpen;
+  pendingOpen = null;
+  return p && Date.now() - p.at < 1000 ? p : null;
 }

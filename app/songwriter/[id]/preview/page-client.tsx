@@ -26,7 +26,7 @@ import { useCommands } from "@/app/components/ui/command-palette";
 import { SongTakes } from "../../SongTakes";
 import { PrintChords } from "../../PrintChords";
 import { sheetToSong } from "../../song";
-import InlineLineInput from "../../InlineLineInput";
+import InlineLineInput, { openLineAt } from "../../InlineLineInput";
 import SectionEditor from "../../SectionEditor";
 import { asSectionHeader } from "../../songText";
 import {
@@ -433,11 +433,12 @@ const SheetContent = memo(function SheetContent({
                   // isn't one of the sortable rows until it's saved.
                   const draftRow = (lineIndex: number) =>
                     editing && samePos(editing.draft, sectionIndex, lineIndex) ? (
-                      <div key={`draft:${lineIndex}`} className='rounded-md'>
+                      <div key={`draft:${lineIndex}`} className='rounded-md px-2'>
                         <InlineLineInput
                           value=''
                           label={`${sectionName}, new line`}
                           autoFocus
+                          large={fullscreen}
                           onCommit={(text, another) =>
                             editing.onCommit({ sectionIndex, lineIndex }, text, true, another)
                           }
@@ -492,7 +493,22 @@ const SheetContent = memo(function SheetContent({
                           role='button'
                           tabIndex={0}
                           aria-label={`Edit ${sectionName}, line ${i + 1}`}
-                          onClick={() => editing.onOpen(pos)}
+                          onPointerDown={(e) => {
+                            // A press on a chord picks it up: the line opens
+                            // under the pointer and the drag carries on there.
+                            if (open || e.button !== 0 || e.pointerType === "touch") return;
+                            if (!(e.target as Element).closest(".leadsheet-chord")) return;
+                            e.preventDefault();
+                            // Let the line that's open save before this one opens.
+                            (document.activeElement as HTMLElement | null)?.blur();
+                            openLineAt(e.clientX, e.clientY, e.pointerId);
+                            editing.onOpen(pos);
+                          }}
+                          onClick={(e) => {
+                            if (open) return;
+                            openLineAt(e.clientX, e.clientY);
+                            editing.onOpen(pos);
+                          }}
                           onKeyDown={(e) => {
                             if (e.key === "Enter" || e.key === " ") {
                               e.preventDefault();
@@ -511,12 +527,15 @@ const SheetContent = memo(function SheetContent({
                             value={line}
                             label={`${sectionName}, line ${i + 1}`}
                             autoFocus
+                            large={fullscreen}
                             onFocused={editing.onFocused}
                             onClose={editing.onClose}
                             onCommit={(text, another) => editing.onCommit(pos, text, false, another)}
                             onDelete={(expected) => editing.onDelete(pos, expected)}
                             leading={onMoveLine ? grip : null}
-                            className='absolute -inset-x-1 top-1/2 z-20 flex h-full min-h-11 -translate-y-1/2 items-stretch gap-1 rounded-md bg-surface-overlay shadow-lg ring-1 ring-line-subtle'
+                            // Exactly over the line's own text, so opening it moves nothing.
+                            // A blank line has no text to cover, so it gets a backing.
+                            className={`absolute inset-x-2 top-0 z-20 ${blank ? "rounded-sm bg-surface-base" : ""}`}
                           />
                         )}
                       </>
