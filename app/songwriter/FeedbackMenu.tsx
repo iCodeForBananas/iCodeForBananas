@@ -33,6 +33,11 @@ const FEEDBACK_OPTIONS: { label: string; prompt: string }[] = [
       "Give me comprehensive feedback on this song as a complete piece — lyrics, chord progression, structure, hook, and overall feel. I'm going for something catchy and memorable.",
   },
   {
+    label: "Specificity check",
+    prompt:
+      "Audit this song for generic, cliché, or placeholder language. I want every part to feel like it comes from a specific person's life: real moments, places, objects, and details rather than stock phrases that could be in any song. Do NOT give me ideas, rewrites, or replacement lines. Only diagnose.\n\nFor each section, in order:\n1. Give it a genericness rating from 1 to 5 (1 = vivid and specific to one life, 5 = could be in any song).\n2. Quote the exact words or lines that read as generic, cliché, or placeholder, and say in a few words why (stock image, abstract emotion word, overused phrase, vague setting, no concrete moment).\n3. Say whether the section is anchored to a specific moment or place, or is floating in general statements.\n\nEnd with an overall rating and the sections that most need work, ranked from most to least generic. Be blunt; I don't want to release anything generic.",
+  },
+  {
     label: "Line rewrite suggestions",
     prompt:
       "Go through this song line by line and suggest at least 2–3 alternative versions for any lines that could be punchier, more vivid, or more singable.",
