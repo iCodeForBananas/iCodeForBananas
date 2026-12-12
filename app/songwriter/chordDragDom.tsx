@@ -8,6 +8,7 @@
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { chordSpanAt, dropOffset, moveChord, type ChordSpan } from "./chordDrag";
+export type { ChordSpan };
 import { useSongbookPortal } from "./portal";
 
 const DRAG_PX = 4;
@@ -17,6 +18,12 @@ const HIGHLIGHT_CSS =
 
 type Point = { x: number; y: number };
 type Marker = { left: number; top: number; height: number };
+
+export interface ChordOutside {
+  marker: (x: number, y: number) => Marker | null;
+  /** True when it was taken: the chord has gone, and the text is the caller's to settle. */
+  drop: (x: number, y: number, text: string, span: ChordSpan) => boolean;
+}
 
 /** Highlights a range of the text by name, where the browser can (CSS Custom Highlights). */
 function highlight(name: string, range: Range | null) {
@@ -101,6 +108,8 @@ export function useChordDrag(
   textRef: React.RefObject<HTMLElement | null>,
   emittedRef: React.MutableRefObject<string | null>,
   onChange: (text: string) => void,
+  /** Somewhere a chord can go outside the element: the bar to show there, and the drop. */
+  outside?: ChordOutside,
 ) {
   const [ghost, setGhost] = useState<{ chord: string; at: Point } | null>(null);
   const [marker, setMarker] = useState<Marker | null>(null);
@@ -166,7 +175,7 @@ export function useChordDrag(
       const off = offsetAt(el, ev.clientX, ev.clientY);
       to = off === null ? null : dropOffset(text, off);
       if (to === null || (to >= span.start && to <= span.end)) {
-        setMarker(null);
+        setMarker(to === null && outside ? outside.marker(ev.clientX, ev.clientY) : null);
         return;
       }
       const rect = rangeOf(el, to, to).getBoundingClientRect();
@@ -184,6 +193,7 @@ export function useChordDrag(
       highlight("chord-drag", null);
       setGhost(null);
       setMarker(null);
+      if (dragging && ev.type === "pointerup" && to === null && outside?.drop(ev.clientX, ev.clientY, text, span)) return;
       let caret = span.start;
       if (!dragging) {
         caret = offsetAt(el, ev.clientX, ev.clientY) ?? span.start;

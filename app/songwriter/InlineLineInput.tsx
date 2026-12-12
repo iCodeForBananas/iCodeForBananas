@@ -19,7 +19,7 @@ import { offsetAt, placeCaret, useChordDrag } from "./chordDragDom";
  *   one go.
  * - Escape puts the text back the way it was.
  * - The bin past the end of the line deletes the line outright.
- * - A chord can be dragged along the line: press on its [..], move, let go.
+ * - A chord can be dragged along the line, or off it onto another one.
  *
  * The parent keys each instance by the stored text, so when a save lands the
  * editor starts over from what the song now says.
@@ -34,6 +34,7 @@ export default function InlineLineInput({
   onDelete,
   onClose,
   leading,
+  chordOut,
   className = "relative",
 }: {
   /** The line as stored. Empty for a blank line, or a new one not in the song yet. */
@@ -57,6 +58,15 @@ export default function InlineLineInput({
   onClose?: () => void;
   /** Shown before the line, in the margin: the line's drag grip. */
   leading?: ReactNode;
+  /**
+   * Somewhere else a chord dragged out of this line can go (another line of
+   * the song): the bar to show at a point, and the drop, given the line as
+   * typed less the chord. True when the drop was taken.
+   */
+  chordOut?: {
+    marker: (x: number, y: number) => { left: number; top: number; height: number } | null;
+    drop: (rest: string, chord: string, x: number, y: number) => boolean;
+  };
   /** Where the editor sits: laid over the line it edits. */
   className?: string;
 }) {
@@ -67,7 +77,26 @@ export default function InlineLineInput({
   // What was last handed to the parent, so the blur that follows an Enter
   // doesn't save the same text a second time.
   const committed = useRef(value);
-  const drag = useChordDrag(editRef, emitted, setText);
+  const drag = useChordDrag(
+    editRef,
+    emitted,
+    setText,
+    chordOut && {
+      marker: chordOut.marker,
+      drop: (x, y, now, span) => {
+        const rest = now.slice(0, span.start) + now.slice(span.end);
+        if (!chordOut.drop(rest, now.slice(span.start, span.end), x, y)) return false;
+        // Saved along with the drop: nothing left for leaving the line to save.
+        const el = editRef.current;
+        if (el) el.textContent = rest;
+        emitted.current = rest;
+        committed.current = rest;
+        setText(rest);
+        el?.blur();
+        return true;
+      },
+    },
+  );
   /** Focus is taken once, even where an effect runs twice (React's dev check). */
   const opened = useRef(false);
 
@@ -78,9 +107,7 @@ export default function InlineLineInput({
     if (!autoFocus || opened.current) return;
     opened.current = true;
     const at = takePendingOpen();
-    if (!(at?.pointerId !== undefined && drag.start(at.x, at.y, at.pointerId))) {
-      placeCaret(el, at ? (offsetAt(el, at.x, at.y) ?? value.length) : value.length);
-    }
+    placeCaret(el, at ? (offsetAt(el, at.x, at.y) ?? value.length) : value.length);
     onFocused?.();
     // Mount only: focusing again on a later render would steal the caret.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -206,15 +233,12 @@ function inked(line: string): ReactNode {
 
 // --- Opening at a point ------------------------------------------------------
 
-type PendingOpen = { x: number; y: number; pointerId?: number; at: number };
+type PendingOpen = { x: number; y: number; at: number };
 let pendingOpen: PendingOpen | null = null;
 
-/**
- * Says where the line about to open was pressed, so the editor can put the
- * caret there, or, given the press's pointer, carry on with it as a chord drag.
- */
-export function openLineAt(x: number, y: number, pointerId?: number) {
-  pendingOpen = { x, y, pointerId, at: Date.now() };
+/** Says where the line about to open was clicked, so the editor can put the caret there. */
+export function openLineAt(x: number, y: number) {
+  pendingOpen = { x, y, at: Date.now() };
 }
 
 function takePendingOpen(): PendingOpen | null {

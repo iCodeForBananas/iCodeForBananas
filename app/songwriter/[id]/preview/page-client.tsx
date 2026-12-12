@@ -27,6 +27,8 @@ import { SongTakes } from "../../SongTakes";
 import { PrintChords } from "../../PrintChords";
 import { sheetToSong } from "../../song";
 import InlineLineInput, { openLineAt } from "../../InlineLineInput";
+import { LINE_POS_ATTR, readLineDrop, useSheetChordDrag, type LineDrop } from "../../SheetChordDrag";
+import { moveChordBetweenLines, placeChordFromText, storedDropOffset } from "../../chordMove";
 import SectionEditor from "../../SectionEditor";
 import { asSectionHeader } from "../../songText";
 import {
@@ -158,6 +160,12 @@ interface LineEditing {
   onCommit: (pos: LinePos, text: string, insert: boolean, andAnother: boolean) => void;
   onDelete: (pos: LinePos, expected: string) => void;
   onDraft: (pos: LinePos) => void;
+  /**
+   * A chord dragged to `drop`: the `index`th chord shown on a line, or one
+   * dragged out of the line open for typing, which is saved as `text` (what
+   * was typed there, less the chord).
+   */
+  onMoveChord: (from: LinePos, chord: { index: number } | { text: string; token: string }, drop: LineDrop) => void;
   onDiscardDraft: () => void;
 }
 
@@ -257,8 +265,10 @@ const SheetContent = memo(function SheetContent({
 }) {
   const beatTempo = bpm ?? sheet.tempo ?? DEFAULT_BPM;
   const columnsActive = !!(columnCount || columnWidthVw);
+  const chordDrag = useSheetChordDrag();
   return (
     <div>
+      {chordDrag.overlay}
       {/* The song's bar: the full width of the sheet, whatever the columns
           below are doing. Title, then the capo with the song's notes beside
           it, then tempo and pattern. Key doesn't get a chip of its own: the
@@ -493,19 +503,16 @@ const SheetContent = memo(function SheetContent({
                           role='button'
                           tabIndex={0}
                           aria-label={`Edit ${sectionName}, line ${i + 1}`}
+                          {...{ [LINE_POS_ATTR]: `${sectionIndex}:${i}` }}
                           onPointerDown={(e) => {
-                            // A press on a chord picks it up: the line opens
-                            // under the pointer and the drag carries on there.
-                            if (open || e.button !== 0 || e.pointerType === "touch") return;
-                            if (!(e.target as Element).closest(".leadsheet-chord")) return;
-                            e.preventDefault();
-                            // Let the line that's open save before this one opens.
-                            (document.activeElement as HTMLElement | null)?.blur();
-                            openLineAt(e.clientX, e.clientY, e.pointerId);
-                            editing.onOpen(pos);
+                            // A press on a chord picks it up, to go anywhere in the song.
+                            if (open || e.pointerType === "touch") return;
+                            chordDrag.begin(e, pos, {
+                              drop: (from, index, drop) => editing.onMoveChord(from, { index }, drop),
+                            });
                           }}
                           onClick={(e) => {
-                            if (open) return;
+                            if (open || chordDrag.justDropped()) return;
                             openLineAt(e.clientX, e.clientY);
                             editing.onOpen(pos);
                           }}
@@ -533,6 +540,15 @@ const SheetContent = memo(function SheetContent({
                             onCommit={(text, another) => editing.onCommit(pos, text, false, another)}
                             onDelete={(expected) => editing.onDelete(pos, expected)}
                             leading={onMoveLine ? grip : null}
+                            chordOut={{
+                              marker: (x, y) => readLineDrop(x, y)?.marker ?? null,
+                              drop: (text, token, x, y) => {
+                                const drop = readLineDrop(x, y);
+                                if (!drop) return false;
+                                editing.onMoveChord(pos, { text, token }, drop);
+                                return true;
+                              },
+                            }}
                             // Exactly over the line's own text, so opening it moves nothing.
                             // A blank line has no text to cover, so it gets a backing.
                             className={`absolute inset-x-2 top-0 z-20 ${blank ? "rounded-sm bg-surface-base" : ""}`}
@@ -1204,6 +1220,17 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
     },
     onDraft: (pos) => setLineDraft(pos),
     onDiscardDraft: () => setLineDraft(null),
+    onMoveChord: (from, chord, drop) => {
+      const offsetIn = (line: string) => storedDropOffset(line, drop.lyric, drop.lyricBefore, drop.chordsBefore);
+      applySheetEdit((sections) => {
+        const contents = sections.map((s) => s.content ?? "");
+        const next =
+          "index" in chord
+            ? moveChordBetweenLines(contents, from, chord.index, drop.pos, offsetIn)
+            : placeChordFromText(contents, from, chord.text, chord.token, drop.pos, offsetIn);
+        return next ? sections.map((s, i) => (next[i] === contents[i] ? s : { ...s, content: next[i] })) : null;
+      }, "Couldn't move that chord — check your connection and try again.");
+    },
   };
 
   const songEditing: SongEditing = {
