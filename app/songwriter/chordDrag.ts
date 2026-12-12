@@ -5,6 +5,7 @@
 // like [Chorus] is not), and what the text reads like once one has moved.
 
 import { asSectionHeader, isChordName } from "./songText";
+import { moveChordSpaced } from "./chordSpacing";
 
 /** An inline chord in the text: its [..] runs from `start` up to `end`. */
 export interface ChordSpan {
@@ -56,8 +57,5 @@ export function dropOffset(text: string, offset: number): number {
 export function moveChord(text: string, span: ChordSpan, to: number): { text: string; caret: number } | null {
   const at = dropOffset(text, to);
   if (at >= span.start && at <= span.end) return null;
-  const token = text.slice(span.start, span.end);
-  const without = text.slice(0, span.start) + text.slice(span.end);
-  const p = at > span.end ? at - token.length : at;
-  return { text: without.slice(0, p) + token + without.slice(p), caret: p + token.length };
+  return moveChordSpaced(text, span.start, span.end, at);
 }

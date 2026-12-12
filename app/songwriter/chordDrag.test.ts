@@ -36,8 +36,8 @@ describe("moveChord", () => {
 
   it("moves a chord later, counting from the text before the move", () => {
     const g = chordSpans(text)[0];
-    expect(moveChord(text, g, text.indexOf("darling"))?.text).toBe("Hello [C][G]darling");
-    expect(moveChord(text, g, text.length)?.text).toBe("Hello [C]darling[G]");
+    expect(moveChord(text, g, text.indexOf("darling"))?.text).toBe("Hello [C] [G] darling");
+    expect(moveChord(text, g, text.length)?.text).toBe("Hello [C]darling [G]");
   });
 
   it("moves a chord to another line", () => {
@@ -54,14 +54,13 @@ describe("moveChord", () => {
 
   it("never lands inside another bracket", () => {
     expect(dropOffset(text, 1)).toBe(3);
-    expect(moveChord(text, c, 1)?.text).toBe("[G][C]Hello darling");
+    expect(moveChord(text, c, 1)?.text).toBe("[G] [C] Hello darling");
     const head = "[Chorus]\nla";
     expect(dropOffset(head, 3)).toBe(8);
   });
 
   it("keeps every other character", () => {
     const r = moveChord(SONG, chordSpans(SONG)[3], 0)!;
-    expect(r.text.replace("[D7]", "")).toBe(SONG.replace("[D7]", ""));
-    expect(r.text.startsWith("[D7]")).toBe(true);
+    expect(r.text).toBe("[D7] [Verse]\n[G]Hello [C]darling\nso [Am]long\n[Chorus]\nla la");
   });
 });

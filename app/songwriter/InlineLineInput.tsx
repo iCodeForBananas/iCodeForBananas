@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { offsetAt, placeCaret, useChordDrag } from "./chordDragDom";
+import { removeChordSpaced } from "./chordSpacing";
 
 /**
  * One line of the song, edited where it sits on the sheet. No modal and no
@@ -84,7 +85,7 @@ export default function InlineLineInput({
     chordOut && {
       marker: chordOut.marker,
       drop: (x, y, now, span) => {
-        const rest = now.slice(0, span.start) + now.slice(span.end);
+        const rest = removeChordSpaced(now, span.start, span.end).text;
         if (!chordOut.drop(rest, now.slice(span.start, span.end), x, y)) return false;
         // Saved along with the drop: nothing left for leaving the line to save.
         const el = editRef.current;

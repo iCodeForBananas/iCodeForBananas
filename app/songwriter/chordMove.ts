@@ -8,6 +8,7 @@
 
 import { stripCueMarkers } from "./cues";
 import { stripTimeMarker } from "./timing";
+import { insertChordSpaced, moveChordSpaced, removeChordSpaced } from "./chordSpacing";
 
 const BRACKETS = /\[[^\[\]\n]*\]/g;
 
@@ -97,14 +98,12 @@ export function moveChordBetweenLines(
     // Read the drop off the line with the chord still in it, then take it out.
     const at = offsetIn(source);
     if (at >= span.start && at <= span.end) return null;
-    const without = source.slice(0, span.start) + source.slice(span.end);
-    const p = at > span.end ? at - token.length : at;
-    lines[from.sectionIndex][from.lineIndex] = without.slice(0, p) + token + without.slice(p);
+    lines[from.sectionIndex][from.lineIndex] = moveChordSpaced(source, span.start, span.end, at).text;
   } else {
-    lines[from.sectionIndex][from.lineIndex] = source.slice(0, span.start) + source.slice(span.end);
+    lines[from.sectionIndex][from.lineIndex] = removeChordSpaced(source, span.start, span.end).text;
     const target = lines[to.sectionIndex][to.lineIndex];
     const p = Math.max(0, Math.min(target.length, offsetIn(target)));
-    lines[to.sectionIndex][to.lineIndex] = target.slice(0, p) + token + target.slice(p);
+    lines[to.sectionIndex][to.lineIndex] = insertChordSpaced(target, p, token).text;
   }
   return lines.map((l) => l.join("\n"));
 }
@@ -128,6 +127,6 @@ export function placeChordFromText(
   lines[from.sectionIndex][from.lineIndex] = sourceText;
   const target = lines[to.sectionIndex][to.lineIndex];
   const p = Math.max(0, Math.min(target.length, offsetIn(target)));
-  lines[to.sectionIndex][to.lineIndex] = target.slice(0, p) + token + target.slice(p);
+  lines[to.sectionIndex][to.lineIndex] = insertChordSpaced(target, p, token).text;
   return lines.map((l) => l.join("\n"));
 }

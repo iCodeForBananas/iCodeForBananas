@@ -42,18 +42,18 @@ describe("moveChordBetweenLines", () => {
 
   it("moves a chord to another line of the same section", () => {
     const out = moveChordBetweenLines(song, { sectionIndex: 0, lineIndex: 0 }, 1, { sectionIndex: 0, lineIndex: 1 }, at("long"))!;
-    expect(out[0]).toBe("[G]Hello darling\nso [Am][C]long");
+    expect(out[0]).toBe("[G]Hello darling\nso [Am] [C] long");
     expect(out[1]).toBe(song[1]);
   });
 
   it("moves a chord into another section", () => {
     const out = moveChordBetweenLines(song, { sectionIndex: 1, lineIndex: 0 }, 0, { sectionIndex: 0, lineIndex: 0 }, at("darling"))!;
-    expect(out).toEqual(["[G]Hello [C][D7]darling\nso [Am]long", "la la"]);
+    expect(out).toEqual(["[G]Hello [C] [D7] darling\nso [Am]long", "la la"]);
   });
 
   it("moves a chord along its own line, read off the line before it left", () => {
     const out = moveChordBetweenLines(song, { sectionIndex: 0, lineIndex: 0 }, 0, { sectionIndex: 0, lineIndex: 0 }, at("darling"))!;
-    expect(out[0].split("\n")[0]).toBe("Hello [C][G]darling");
+    expect(out[0].split("\n")[0]).toBe("Hello [C] [G] darling");
   });
 
   it("puts a chord on a blank line", () => {
@@ -71,6 +71,6 @@ describe("moveChordBetweenLines", () => {
 describe("placeChordFromText", () => {
   it("saves the open line as typed, less the chord, and drops the chord elsewhere", () => {
     const out = placeChordFromText(["[G]la la\nmore", "x"], { sectionIndex: 0, lineIndex: 0 }, "la la la", "[Em]", { sectionIndex: 1, lineIndex: 0 }, () => 0)!;
-    expect(out).toEqual(["la la la\nmore", "[Em]x"]);
+    expect(out).toEqual(["la la la\nmore", "[Em] x"]);
   });
 });
