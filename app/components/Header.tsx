@@ -8,17 +8,16 @@ import { Button } from "@/app/components/ui/button";
 import { useAuth } from "@/app/hooks/useAuth";
 import { cn } from "@/app/lib/utils";
 import ModePicker from "./ModePicker";
+import { isWindowTool } from "./toolWindow/tools";
 import { ANALYTICS_TABS } from "@/app/analytics/_lib/tabs";
 
 type HeaderMenuModule = typeof import("./HeaderMenu");
 /** The dropdown loads on first use; hovering a trigger starts it early. */
 const loadHeaderMenu = (): Promise<HeaderMenuModule> => import("./HeaderMenu");
 
-type TunerDialogModule = typeof import("./TunerDialog");
-/** Likewise the tuner's dialog. */
-const loadTunerDialog = (): Promise<TunerDialogModule> => import("./TunerDialog");
-/** Opens over the current page from the header rather than navigating to it. */
-const TUNER = "/tuner";
+type ToolWindowsModule = typeof import("./toolWindow/ToolWindows");
+/** Likewise the tool windows (see WINDOW_TOOLS). */
+const loadToolWindows = (): Promise<ToolWindowsModule> => import("./toolWindow/ToolWindows");
 
 export type Category = "Music" | "Guitar" | "Trading" | "Tools" | "Education" | "Experiments";
 
@@ -52,6 +51,7 @@ export const LINKS: {
   { href: "/recorder", mode: "Music", text: "Recorder", category: "Music", topLevel: true },
   { href: "/progressions", mode: "Music", text: "Progressions", category: "Guitar", topLevel: true },
   { href: "/circle-of-fifths", mode: "Music", text: "Circle of Fifths", category: "Guitar", topLevel: true },
+  { href: "/chord-chart", mode: "Music", text: "Chord Chart", category: "Guitar", topLevel: true },
   { href: "/chord-finder", mode: "Music", text: "Chord Finder", category: "Guitar", topLevel: true },
   { href: "/scale-tool", mode: "Music", text: "Scales", category: "Guitar", topLevel: true },
   { href: "/tuner", mode: "Music", text: "Tuner", category: "Guitar", topLevel: true },
@@ -85,26 +85,29 @@ export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [MenuComponent, setMenuComponent] = useState<HeaderMenuModule["default"] | null>(null);
   const [firstOpen, setFirstOpen] = useState<Category | null>(null);
-  const [tunerOpen, setTunerOpen] = useState(false);
-  const [TunerDialog, setTunerDialog] = useState<TunerDialogModule["default"] | null>(null);
+  /** The tool windows open, in stacking order: the last is in front. */
+  const [windows, setWindows] = useState<string[]>([]);
+  const [ToolWindows, setToolWindows] = useState<ToolWindowsModule["default"] | null>(null);
+  const toFront = (href: string) => setWindows((w) => (w[w.length - 1] === href ? w : [...w.filter((h) => h !== href), href]));
 
   /**
-   * The Tuner link opens the tuner over the page that is already up, so a
-   * song stays where it was. It is still a real link: a modified or middle
-   * click, or a click on the tuner's own page, goes to /tuner as before.
+   * A music tool's link opens it in a window over the page that is already up
+   * (see WINDOW_TOOLS), so a song stays where it was, and can be dragged out
+   * of the way. It is still a real link: a modified or middle click, or a
+   * click on the tool's own page, goes to the page.
    */
   const linkProps = (href: string) =>
-    href !== TUNER
+    !isWindowTool(href)
       ? {}
       : {
           "aria-haspopup": "dialog" as const,
-          onPointerEnter: () => void loadTunerDialog(),
+          onPointerEnter: () => void loadToolWindows(),
           onClick: (e: React.MouseEvent) => {
             setMenuOpen(false);
-            if (pathname === TUNER || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            if (pathname === href || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
             e.preventDefault();
-            setTunerOpen(true);
-            void loadTunerDialog().then((m) => setTunerDialog(() => m.default));
+            toFront(href);
+            void loadToolWindows().then((m) => setToolWindows(() => m.default));
           },
         };
 
@@ -202,7 +205,13 @@ export default function Header() {
     );
 
   return (
-    <header className='relative z-40 shrink-0 border-b border-line-subtle bg-surface-sunken text-ink-primary print:hidden'>
+    // Above any tool window while its menu panel is open, so the panel can be used.
+    <header
+      className={cn(
+        "relative shrink-0 border-b border-line-subtle bg-surface-sunken text-ink-primary print:hidden",
+        menuOpen ? "z-[200]" : "z-40"
+      )}
+    >
       <div className='flex h-12 items-center gap-2 px-3 sm:px-4'>
         <Link
           data-track='header.logo'
@@ -387,7 +396,9 @@ export default function Header() {
         </>
       )}
 
-      {tunerOpen && TunerDialog && <TunerDialog onClose={() => setTunerOpen(false)} />}
+      {ToolWindows && windows.length > 0 && (
+        <ToolWindows open={windows} onFocus={toFront} onClose={(href) => setWindows((w) => w.filter((h) => h !== href))} />
+      )}
     </header>
   );
 }

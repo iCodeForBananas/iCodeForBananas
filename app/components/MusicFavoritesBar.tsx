@@ -6,7 +6,7 @@ import FavoriteChordsBar from "./FavoriteChordsBar";
 const MUSIC_ROUTES = [
   "/chord-progressions", "/chord-diagrams",
   "/chord-voicings", "/chord-inversions",
-  "/progressions", "/circle-of-fifths", "/chord-finder", "/scale-tool", "/tuner", "/voice-range",
+  "/progressions", "/circle-of-fifths", "/chord-chart", "/chord-finder", "/scale-tool", "/tuner", "/voice-range",
   "/fretboard-explorer", "/blues-practice", "/inversion-picker",
 ];
 

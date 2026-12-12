@@ -8,6 +8,7 @@ import { Bento } from "@/app/components/ui/bento";
 import { Button } from "@/app/components/ui/button";
 import ClientOnly from "@/app/lib/ClientOnly";
 import { cn } from "@/app/lib/utils";
+import { useInToolWindow } from "@/app/components/toolWindow/tools";
 import { updateGuitarSettings } from "@/app/lib/guitarSettings";
 import { detectPitch, median, midiName } from "@/app/lib/pitch";
 import { strum } from "@/app/lib/strum";
@@ -369,6 +370,8 @@ function Results({ result, onAgain }: { result: Result; onAgain: () => void }) {
  * melody lands there, which is the part a songwriter came for.
  */
 function VoiceRangeTester() {
+  // In a tool window the window's title bar names it, so the heading goes.
+  const inWindow = useInToolWindow();
   const [initial] = useState(readSaved);
   const [result, setResult] = useState<Result | null>(initial);
   const [step, setStep] = useState<Step>(initial ? "result" : "intro");
@@ -574,8 +577,8 @@ function VoiceRangeTester() {
   const lastCents = matchCents[matchIndex];
 
   return (
-    <div className='flex w-full flex-1 flex-col gap-4 p-4 sm:p-6'>
-      <h1 className='font-display text-20 font-semibold text-ink-primary'>Voice Range Tester</h1>
+    <div className={cn("flex w-full flex-1 flex-col gap-4 p-4", !inWindow && "sm:p-6")}>
+      {!inWindow && <h1 className='font-display text-20 font-semibold text-ink-primary'>Voice Range Tester</h1>}
 
       {/* The test's card takes the rest of the page, with its content in the middle. */}
       {step === "intro" && (

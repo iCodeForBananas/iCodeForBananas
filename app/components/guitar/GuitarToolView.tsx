@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { useGuitarSettings } from "@/app/lib/guitarSettings";
 import GuitarSettingsPanel from "./GuitarSettingsPanel";
+import { useInToolWindow } from "@/app/components/toolWindow/tools";
 
 /**
  * One guitar tool on its own page: a heading, the shared settings, then the tool.
@@ -29,16 +30,22 @@ export default function GuitarToolView({
   children: ReactNode;
 }) {
   const { ready } = useGuitarSettings();
+  // In a tool window the window's title bar names it, so the heading goes.
+  const inWindow = useInToolWindow();
   if (!ready) return null;
 
   return (
-    <div className={`flex flex-col gap-4 p-4 sm:p-6 ${fill ? "w-full flex-1" : ""}`}>
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h1 className="font-display text-20 font-semibold text-ink-primary" title={tooltip}>
-          {title}
-        </h1>
-        {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
-      </header>
+    <div className={`flex flex-col gap-4 ${inWindow ? "p-4" : "p-4 sm:p-6"} ${fill ? "w-full flex-1" : ""}`}>
+      {(!inWindow || actions) && (
+        <header className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {!inWindow && (
+            <h1 className="font-display text-20 font-semibold text-ink-primary" title={tooltip}>
+              {title}
+            </h1>
+          )}
+          {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
+        </header>
+      )}
       <GuitarSettingsPanel />
       {children}
     </div>

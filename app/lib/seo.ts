@@ -113,6 +113,15 @@ export const TOOL_PAGES: ToolPage[] = [
     category: "MusicApplication",
   },
   {
+    path: "/chord-chart",
+    name: "Chord Chart",
+    title: "Guitar Chord Chart: Every Voicing",
+    description:
+      "A guitar chord chart with every common voicing of a chord, from the open shape up the neck. Type a chord like Cmaj7 or pick a root and type, and tap to hear it.",
+    keywords: ["guitar chord chart", "chord voicings", "how to play cmaj7", "guitar chord shapes", "barre chords", "open chords"],
+    category: "MusicApplication",
+  },
+  {
     path: "/tuner",
     name: "Tuner",
     title: "Online Guitar Tuner",
