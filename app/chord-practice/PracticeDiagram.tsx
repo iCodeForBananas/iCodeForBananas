@@ -28,8 +28,9 @@ export default function PracticeDiagram({ shape, maxFret, size = 1 }: { shape: C
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      width={width * size}
-      height={height * size}
+      // Fills its box, up to its full size, so a narrow screen shrinks it rather than overflowing.
+      width='100%'
+      style={{ maxWidth: width * size }}
       role='img'
       aria-label={`Chord grip ${shape.frets.map((f) => (f < 0 ? "x" : f)).join(" ")}`}
       className='text-ink-primary'
