@@ -212,7 +212,7 @@ export default function ScaleTool({
             Frets: {numFrets}
           </span>
           <Slider
-            min={12}
+            min={3}
             max={24}
             value={[numFrets]}
             onValueChange={([v]) => {
