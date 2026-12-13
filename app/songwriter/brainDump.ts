@@ -45,3 +45,32 @@ export function addToBrainDump(text: string, phrase: string): string {
   if (lines.length === 0) lines.push("Untitled");
   return [...lines, "", `[${DUMP_LABEL}]`, line].join("\n");
 }
+
+/** The parts of a song as the song view holds them: just what this needs. */
+interface DumpSection {
+  id: string;
+  type: string;
+  label: string;
+  content: string;
+  notes: string;
+}
+
+/**
+ * The same, for a song held as sections (the song view's Edit lines): the
+ * phrase goes at the end of the Brain Dump section, which is made as the
+ * song's first section the first time something is said.
+ */
+export function addToBrainDumpSections<S extends DumpSection>(sections: S[], phrase: string, newId: () => string): S[] {
+  const line = tidyPhrase(phrase);
+  if (!line) return sections;
+  const at = sections.findIndex((s) => s.label.trim().toLowerCase() === DUMP_LABEL.toLowerCase());
+  if (at >= 0) {
+    return sections.map((s, i) => {
+      if (i !== at) return s;
+      const content = (s.content ?? "").replace(/\s+$/, "");
+      return { ...s, content: content ? `${content}\n${line}` : line };
+    });
+  }
+  const dump = { id: newId(), type: "other", label: DUMP_LABEL, content: line, notes: "" } as S;
+  return [dump, ...sections];
+}

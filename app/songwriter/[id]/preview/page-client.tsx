@@ -7,6 +7,8 @@ import { createClient } from "@/utils/backend/client";
 import { useAuth } from "@/app/hooks/useAuth";
 import { History, Minimize2, Pencil, Plus, Replace, Tag, Trash2 } from "lucide-react";
 import ReplaceChordBar from "../../ReplaceChordBar";
+import VoiceDump from "../../VoiceDump";
+import { addToBrainDumpSections, DUMP_LABEL } from "../../brainDump";
 import { replaceChord } from "../../chordReplace";
 import { Button } from "@/app/components/ui/button";
 import {
@@ -998,6 +1000,23 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
       "Couldn't replace that chord — check your connection and try again."
     );
 
+  // Voice mode: each spoken phrase goes to the end of the Brain Dump section.
+  // Making that section puts a new first section in, which moves every other
+  // section down one, so a line open for typing is closed rather than left
+  // pointing at the wrong section.
+  const handlePhrase = (phrase: string) => {
+    const hasDump = latestSheet.current?.sections.some((s) => s.label.trim().toLowerCase() === DUMP_LABEL.toLowerCase());
+    if (!hasDump) {
+      setLineFocus(null);
+      setLineDraft(null);
+      setLineActive(null);
+    }
+    applySheetEdit(
+      (sections) => addToBrainDumpSections(sections, phrase, () => crypto.randomUUID()),
+      "Couldn't save what you said — check your connection and try again."
+    );
+  };
+
   // Taking a part out of the song. A section with lines in it asks first,
   // since its lyrics go with it; an empty one just goes.
   const deleteSection = (index: number) => {
@@ -1678,6 +1697,9 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
               A+
             </Button>
           </div>
+        ) : isOwner ? (
+          // Edit lines: talk, and it lands in the song's Brain Dump section.
+          <VoiceDump onPhrase={handlePhrase} floating />
         ) : undefined
       }
       drumsOpen={drumsOpen}

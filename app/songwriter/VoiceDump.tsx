@@ -56,7 +56,14 @@ function useWakeLock(on: boolean) {
  * speech recognizer does the listening; it stops on its own after a pause,
  * so it is started again for as long as the mode is on.
  */
-export default function VoiceDump({ onPhrase }: { onPhrase: (phrase: string) => void }) {
+export default function VoiceDump({
+  onPhrase,
+  floating = false,
+}: {
+  onPhrase: (phrase: string) => void;
+  /** Float the listening strip at the screen's bottom-left, for a button that sits in a toolbar row with no room under it. */
+  floating?: boolean;
+}) {
   const [listening, setListening] = useState(false);
   const [heard, setHeard] = useState("");
   const [count, setCount] = useState(0);
@@ -143,6 +150,7 @@ export default function VoiceDump({ onPhrase }: { onPhrase: (phrase: string) => 
       <Button
         data-track='songwriter.voice-dump.voice'
         variant={listening ? "danger" : "secondary"}
+        size={floating ? "lg" : undefined}
         onClick={listening ? stop : start}
         disabled={!Recognizer}
         aria-pressed={listening}
@@ -162,7 +170,11 @@ export default function VoiceDump({ onPhrase }: { onPhrase: (phrase: string) => 
           data-track-view='songwriter.voice-dump.banner'
           role='status'
           aria-live='polite'
-          className='basis-full flex items-center gap-3 rounded-lg border border-line-subtle bg-surface-raised px-4 py-3'
+          className={
+            floating
+              ? "fixed bottom-6 left-6 z-[60] flex w-[min(32rem,calc(100vw-3rem))] items-center gap-3 rounded-full border border-line-subtle bg-surface-overlay px-4 py-2 shadow-lg print:hidden max-sm:bottom-20"
+              : "basis-full flex items-center gap-3 rounded-lg border border-line-subtle bg-surface-raised px-4 py-3"
+          }
         >
           {error ? (
             <span className='text-danger'>{error}</span>

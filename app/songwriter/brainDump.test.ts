@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addToBrainDump, tidyPhrase } from "./brainDump";
+import { addToBrainDump, addToBrainDumpSections, tidyPhrase } from "./brainDump";
 
 describe("tidyPhrase", () => {
   it("trims, single-spaces and capitalises", () => {
@@ -40,5 +40,26 @@ describe("addToBrainDump", () => {
   it("does not take a chord line for a section", () => {
     const song = "Song\n[G]\n[Verse]\nx";
     expect(addToBrainDump(song, "hi")).toBe("Song\n[G]\n[Brain Dump]\nHi\n\n[Verse]\nx");
+  });
+});
+
+describe("addToBrainDumpSections", () => {
+  const verse = { id: "v", type: "verse", label: "Verse 1", content: "[G]Hello", notes: "" };
+  const id = () => "new";
+
+  it("makes the section first in the song", () => {
+    expect(addToBrainDumpSections([verse], "first thought", id)).toEqual([
+      { id: "new", type: "other", label: "Brain Dump", content: "First thought", notes: "" },
+      verse,
+    ]);
+  });
+
+  it("adds under what's already there, wherever the section sits", () => {
+    const dump = { id: "d", type: "other", label: "brain dump", content: "One\n\n", notes: "" };
+    expect(addToBrainDumpSections([verse, dump], "two", id)[1].content).toBe("One\nTwo");
+  });
+
+  it("ignores silence", () => {
+    expect(addToBrainDumpSections([verse], " ", id)).toEqual([verse]);
   });
 });
