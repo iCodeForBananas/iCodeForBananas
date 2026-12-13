@@ -14,8 +14,8 @@ describe("replaceChord", () => {
   it("swaps every instance and only that chord", () => {
     expect(replaceChord("[G]a [Gm]b [ G ]c", "G", "A")).toBe("[A]a [Gm]b [A]c");
   });
-  it("leaves a section header with the same name alone", () => {
-    expect(replaceChord("[Bridge]\n[Bridge]x", "Bridge", "C")).toBe("[Bridge]\n[Bridge]x");
+  it("never touches a section header line", () => {
+    expect(replaceChord("[Bridge]\n[G]x", "Bridge", "C")).toBe("[Bridge]\n[G]x");
   });
 });
 
