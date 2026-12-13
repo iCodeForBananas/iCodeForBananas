@@ -661,7 +661,6 @@ export default function ProgressionsTool() {
                   role="option"
                   aria-selected={active}
                   onClick={() => setSelectedProgressionName(p.name)}
-                  title={p.description}
                   className={`flex w-full items-start gap-2 border-l-2 px-3 py-2 text-left transition-colors ${
                     active
                       ? "border-primary-solid bg-primary-solid/20"
@@ -712,7 +711,6 @@ export default function ProgressionsTool() {
               <span aria-hidden>·</span>
               <span>{selectedProgressionDef.style}</span>
             </p>
-            <p className="text-sm text-ink-muted">{selectedProgressionDef.description}</p>
             {/* Song examples — only the popular shortlist carries these; see
                 the sourcing note in progressionCatalog.ts. Titles only. */}
             {selectedProgressionDef.songs && selectedProgressionDef.songs.length > 0 && (
