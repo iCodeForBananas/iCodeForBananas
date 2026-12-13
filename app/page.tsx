@@ -6,15 +6,15 @@ import { PUBLISHER } from "./lib/seo";
 
 // What search results show for the site. The root page's title is not run
 // through the layout's "%s | iCodeForBananas" template, so it names the site itself.
-const TITLE = `${SITE_NAME}: Fast Online Store Setup for Small Businesses`;
+const TITLE = `${SITE_NAME}: Chord Progressions & Chord Chart Maker`;
 const DESCRIPTION =
-  "Freelance online store building for local businesses, artists and small businesses. Set up fast, handed over so you can run it yourself, with hourly consultation afterward.";
+  "Free songwriting tools: find chord progressions by mood, hear them in your key, and write chord charts with chords over lyrics. Plus guitar chord charts, a tuner and more.";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
   title: { absolute: TITLE },
   description: DESCRIPTION,
-  keywords: ["online store setup", "ecommerce freelancer", "small business store", "store building", "local business website", "artist store"],
+  keywords: ["chord progressions", "chord chart maker", "songwriting tools", "lead sheet maker", "guitar chords", "progressions by mood"],
   openGraph: {
     title: TITLE,
     description: DESCRIPTION,
@@ -45,21 +45,10 @@ const ORG_JSON_LD = {
   sameAs: ["https://github.com/iCodeForBananas"],
 };
 
-/** What the front page offers. */
-const SERVICE_JSON_LD = {
-  "@context": "https://schema.org",
-  "@type": "ProfessionalService",
-  name: `${SITE_NAME} store building`,
-  description: DESCRIPTION,
-  url: SITE_URL + "/",
-  provider: { "@id": SITE_URL + "/#org" },
-  serviceType: "Online store setup",
-};
-
 export default function Page() {
   return (
     <>
-      <script type='application/ld+json' dangerouslySetInnerHTML={{ __html: jsonLdString([WEBSITE_JSON_LD, ORG_JSON_LD, SERVICE_JSON_LD]) }} />
+      <script type='application/ld+json' dangerouslySetInnerHTML={{ __html: jsonLdString([WEBSITE_JSON_LD, ORG_JSON_LD]) }} />
       <Home />
     </>
   );
