@@ -12,7 +12,17 @@ const TOP = 22;
  * is drawn from the nut, so where a grip sits is part of what is learned;
  * higher grips get a five-fret window marked with the fret it starts on.
  */
-export default function PracticeDiagram({ shape, maxFret, size = 1 }: { shape: ChordShape; maxFret: number; size?: number }) {
+export default function PracticeDiagram({
+  shape,
+  maxFret,
+  size = 1,
+  className = "",
+}: {
+  shape: ChordShape;
+  maxFret: number;
+  size?: number;
+  className?: string;
+}) {
   const fretted = shape.frets.filter((f) => f > 0);
   const top = fretted.length ? Math.max(...fretted) : 0;
   const low = fretted.length ? Math.min(...fretted) : 1;
@@ -33,7 +43,7 @@ export default function PracticeDiagram({ shape, maxFret, size = 1 }: { shape: C
       style={{ maxWidth: width * size }}
       role='img'
       aria-label={`Chord grip ${shape.frets.map((f) => (f < 0 ? "x" : f)).join(" ")}`}
-      className='text-ink-primary'
+      className={`text-ink-primary ${className}`}
     >
       {/* Frets: the nut is thick when the window starts at it. */}
       {Array.from({ length: rows + 1 }, (_, r) => (

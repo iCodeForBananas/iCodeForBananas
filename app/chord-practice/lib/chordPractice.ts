@@ -17,14 +17,17 @@ export const ROOTS = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb"
 export const CHORD_GROUPS = [
   { id: "triads", label: "Major & minor", types: ["Major", "Minor"] },
   { id: "sevenths", label: "7th chords", types: ["7", "m7", "Maj7"] },
-  { id: "sus", label: "Sus & add9", types: ["Sus2", "Sus4", "Add9"] },
+  { id: "sus", label: "Sus chords", types: ["Sus2", "Sus4"] },
+  { id: "add9", label: "Add9", types: ["Add9"] },
   { id: "power", label: "Power chords", types: ["5"] },
-  { id: "extended", label: "Extended", types: ["6", "m6", "9", "m9", "Maj9", "13"] },
+  { id: "sixths", label: "6th chords", types: ["6", "m6"] },
+  { id: "ninths", label: "9th chords", types: ["9", "m9", "Maj9"] },
+  { id: "elevenths", label: "11th & 13th", types: ["m11", "13", "Maj13"] },
 ] as const;
 export type GroupId = (typeof CHORD_GROUPS)[number]["id"];
 
 /** What a new player starts with: the chords songs are mostly made of. */
-export const DEFAULT_GROUPS: GroupId[] = ["triads", "sevenths", "sus", "power"];
+export const DEFAULT_GROUPS: GroupId[] = ["triads", "sevenths", "sus", "add9", "power"];
 
 /** How a chord is written over a lyric: C, Am, C7, Cmaj7, Csus4, C5. */
 const SUFFIX: Record<string, string> = { Major: "", Minor: "m", Maj7: "maj7", Maj9: "maj9", Sus2: "sus2", Sus4: "sus4", Add9: "add9" };

@@ -35,9 +35,10 @@ const loadSettings = (): Settings => {
   try {
     const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "null");
     const range = FRET_RANGES.find((r) => r === raw?.range) ?? DEFAULT_SETTINGS.range;
-    const groups = Array.isArray(raw?.groups)
-      ? CHORD_GROUPS.map((g) => g.id).filter((id) => raw.groups.includes(id))
-      : DEFAULT_SETTINGS.groups;
+    // Saves from before version 2 had add9 inside "sus".
+    const migrate = raw?.v !== 2 && Array.isArray(raw?.groups) && raw.groups.includes("sus");
+    const saved: string[] | null = Array.isArray(raw?.groups) ? [...raw.groups, ...(migrate ? ["add9"] : [])] : null;
+    const groups = saved ? CHORD_GROUPS.map((g) => g.id).filter((id) => saved.includes(id)) : DEFAULT_SETTINGS.groups;
     return { range, groups };
   } catch {
     return DEFAULT_SETTINGS;
@@ -61,7 +62,7 @@ export default function ChordPractice() {
   const update = (next: Settings) => {
     setSettings(next);
     try {
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...next, v: 2 }));
     } catch {
       // Private mode: the choice still holds for this visit.
     }
@@ -72,8 +73,8 @@ export default function ChordPractice() {
 
   return (
     <BentoPageLayout title='Chord Practice'>
-      <div className='flex-1 min-h-0 overflow-y-auto px-4 pb-10 sm:px-6'>
-        <div className='mx-auto max-w-5xl'>
+      <div className='flex-1 min-h-0 overflow-y-auto px-4 pb-6 sm:px-8'>
+        <div className='min-h-full flex flex-col'>
           {phase.name === "setup" && <Setup settings={settings} onChange={update} pool={pool} onStart={start} />}
           {phase.name === "play" && (
             <Round
@@ -147,7 +148,7 @@ function Setup({ settings, onChange, pool, onStart }: { settings: Settings; onCh
         {byGroup.map((g) => (
           <div key={g.id}>
             <h2 className='text-lg font-semibold mb-3'>{g.label}</h2>
-            <div className='grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-5'>
+            <div className='grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 2xl:grid-cols-8'>
               {g.chords.map((c) => (
                 <button
                   data-track='chord-practice.study-chord'
@@ -158,7 +159,7 @@ function Setup({ settings, onChange, pool, onStart }: { settings: Settings; onCh
                   className='flex flex-col items-center gap-1 rounded-lg border border-line-subtle bg-surface-raised p-3 hover:border-line-strong focus-visible:outline-2 focus-visible:outline-focus'
                 >
                   <span className='text-xl font-semibold'>{c.name}</span>
-                  <PracticeDiagram shape={c.shape} maxFret={settings.range} size={1.2} />
+                  <PracticeDiagram shape={c.shape} maxFret={settings.range} size={1.8} />
                 </button>
               ))}
             </div>
@@ -222,7 +223,7 @@ function Round({
   };
 
   return (
-    <section data-track-view='chord-practice.round' className='flex flex-col gap-8'>
+    <section data-track-view='chord-practice.round' className='flex-1 flex flex-col gap-6'>
       <div className='flex items-center justify-between text-lg text-ink-muted'>
         <span>
           Question {number} of {total}
@@ -236,16 +237,16 @@ function Round({
         <div className='h-full bg-primary-solid' style={{ width: `${((number - 1) / total) * 100}%` }} />
       </div>
 
-      <div className='flex flex-col items-center gap-3'>
+      <div className='flex-1 flex flex-col items-center justify-center gap-4'>
         {kind === "name-it" ? (
           <>
-            <p className='text-2xl'>What chord is this?</p>
-            <PracticeDiagram shape={chord.shape} maxFret={maxFret} size={2.2} />
+            <p className='text-3xl'>What chord is this?</p>
+            <PracticeDiagram shape={chord.shape} maxFret={maxFret} size={3.2} className='max-h-[40vh]' />
           </>
         ) : (
           <>
-            <p className='text-2xl'>Which grip is</p>
-            <p className='text-7xl font-bold'>{chord.name}</p>
+            <p className='text-3xl'>Which grip is</p>
+            <p className='text-8xl font-bold'>{chord.name}</p>
           </>
         )}
       </div>
@@ -254,14 +255,14 @@ function Round({
         {options.map((o, i) => (
           <button data-track='chord-practice.option' key={o.id} type='button' disabled={answered} onClick={() => choose(i)} className={optionClass(i)}>
             <span className='text-sm text-ink-muted'>{i + 1}</span>
-            {kind === "name-it" ? <span className='text-4xl font-semibold py-6'>{o.name}</span> : <PracticeDiagram shape={o.shape} maxFret={maxFret} size={1.5} />}
+            {kind === "name-it" ? <span className='text-5xl font-semibold py-10'>{o.name}</span> : <PracticeDiagram shape={o.shape} maxFret={maxFret} size={2.4} className='max-h-[32vh]' />}
             {answered && kind === "find-it" && <span className='text-xl font-semibold'>{o.name}</span>}
           </button>
         ))}
       </div>
 
       {answered && (
-        <div className='flex flex-wrap items-center justify-between gap-3'>
+        <div className='flex flex-wrap items-center justify-between gap-3 min-h-16'>
           <p className={pick === answer ? "text-2xl text-success font-semibold" : "text-2xl text-danger font-semibold"}>
             {pick === answer ? "Right!" : `That's ${chord.name}.`}{" "}
             <span className='font-normal text-ink-muted'>({chord.label})</span>
@@ -319,7 +320,7 @@ function Results({
       {toReview.length > 0 && (
         <div>
           <h2 className='text-lg font-semibold mb-3'>Review these</h2>
-          <div className='grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-5'>
+          <div className='grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 2xl:grid-cols-8'>
             {toReview.map((c) => (
               <button
                 data-track='chord-practice.review-chord'
@@ -330,7 +331,7 @@ function Results({
                 className='flex flex-col items-center gap-1 rounded-lg border border-line-subtle bg-surface-raised p-3 hover:border-line-strong'
               >
                 <span className='text-xl font-semibold'>{c.name}</span>
-                <PracticeDiagram shape={c.shape} maxFret={maxFret} size={1.2} />
+                <PracticeDiagram shape={c.shape} maxFret={maxFret} size={1.8} />
               </button>
             ))}
           </div>
