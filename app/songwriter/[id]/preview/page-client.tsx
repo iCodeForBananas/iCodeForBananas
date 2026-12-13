@@ -60,7 +60,7 @@ import { KitPlayer } from "../../KitPlayer";
 import styles from "../../songwriter.module.css";
 import TopBar from "../../TopBar";
 import ShareMenu from "../../ShareMenu";
-import FeedbackMenu from "../../FeedbackMenu";
+import FeedbackButton from "../../FeedbackButton";
 import { CommentsReview } from "../../LineComments";
 import { useSongComments } from "../../useSongComments";
 import { useAutoFit } from "../../useAutoFit";
@@ -1667,7 +1667,7 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
               <span className={styles.hideSm}>Revisions</span>
             </Button>
           )}
-          {isOwner && <FeedbackMenu song={sheet} />}
+          {isOwner && <FeedbackButton song={sheet} />}
           <ShareMenu
             url={shareUrl}
             isPrivate={isPrivate}
