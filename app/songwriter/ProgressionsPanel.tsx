@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Select } from "@radix-ui/themes";
 import { Pin, PinOff, Search, X } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { Input, InputSlot } from "@/app/components/ui/input";
@@ -27,11 +28,14 @@ import {
   togglePin,
   type ResolvedKey,
 } from "./pinnedProgressions";
+import { useSongbookPortal } from "./portal";
 import styles from "./songwriter.module.css";
 
-const FILTERS: { id: FeelingFilter; label: string }[] = [
-  { id: null, label: "All" },
-  { id: "popular", label: "Popular" },
+/** The dropdown's choices. Radix Select can't hold a null value, so "all" stands in for it. */
+const ALL = "all";
+const FILTERS: { id: string; label: string }[] = [
+  { id: ALL, label: "All feelings" },
+  { id: "popular", label: "Most popular" },
   ...FEELINGS.map((f) => ({ id: f.id, label: f.label })),
 ];
 
@@ -51,6 +55,7 @@ export interface ProgressionsPanelProps {
  * Pins ride on the sheet, so they come back wherever the song is opened.
  */
 export default function ProgressionsPanel({ onClose, songKey, transposeSteps, pinned, onPinnedChange }: ProgressionsPanelProps) {
+  const portal = useSongbookPortal();
   const [query, setQuery] = useState("");
   const [feeling, setFeeling] = useState<FeelingFilter>(null);
 
@@ -60,7 +65,8 @@ export default function ProgressionsPanel({ onClose, songKey, transposeSteps, pi
   const song = picked ?? parseSongKey(songKey, transposeSteps) ?? { tonic: "C", mode: "major" };
   const pinnedList = resolvePinned(pinned);
   // Numerals search the pattern from its first chord ("v-" finds what opens on
-  // a minor v); anything else searches names, styles and descriptions.
+  // a minor v); anything else searches names, styles and descriptions, and any
+  // word for a feeling ("uplifting", "mad") finds that feeling's progressions.
   const numerals = numeralQuery(query);
   const list = numerals
     ? filterProgressions(PROGRESSIONS, { feeling }).filter((p) => startsWithNumerals(p.pattern, numerals))
@@ -116,7 +122,7 @@ export default function ProgressionsPanel({ onClose, songKey, transposeSteps, pi
         <section data-track-view='songwriter.progressions-panel.all-progressions' className={styles.group} aria-label='All progressions'>
           <Input
             size='3'
-            placeholder='Search name, style, numerals…'
+            placeholder='Search a feeling: uplifting, angry, gospel…'
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             aria-label='Search progressions'
@@ -132,19 +138,16 @@ export default function ProgressionsPanel({ onClose, songKey, transposeSteps, pi
               </InputSlot>
             )}
           </Input>
-          <div className={styles.progFilters} role='group' aria-label='Feeling'>
-            {FILTERS.map((f) => (
-              <ToggleButton
-                data-track='songwriter.progressions.feeling'
-                key={f.label}
-                size='sm'
-                pressed={feeling === f.id}
-                onClick={() => setFeeling(f.id)}
-              >
-                {f.label}
-              </ToggleButton>
-            ))}
-          </div>
+          <Select.Root size='3' value={feeling ?? ALL} onValueChange={(v) => setFeeling(v === ALL ? null : (v as FeelingFilter))}>
+            <Select.Trigger data-track='songwriter.progressions.feeling' aria-label='Feeling' className='w-full' />
+            <Select.Content data-track-view='songwriter.progressions-panel.feeling-menu' position='popper' container={portal}>
+              {FILTERS.map((f) => (
+                <Select.Item key={f.id} value={f.id}>
+                  {f.label}
+                </Select.Item>
+              ))}
+            </Select.Content>
+          </Select.Root>
           {list.length === 0 ? (
             <p className={styles.progEmpty}>Nothing matches that.</p>
           ) : (

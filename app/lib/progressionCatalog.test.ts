@@ -6,6 +6,7 @@ import {
   PROGRESSIONS,
   PROGRESSION_GROUPS,
   feelingCounts,
+  feelingsForWord,
   filterProgressions,
   groupByFeeling,
 } from "./progressionCatalog";
@@ -144,5 +145,42 @@ describe("feelingCounts", () => {
       expect(counts[feeling.id]).toBe(filterProgressions(PROGRESSIONS, { ...f, feeling: feeling.id }).length);
     }
     expect(counts.popular).toBe(filterProgressions(PROGRESSIONS, { ...f, feeling: "popular" }).length);
+  });
+});
+
+describe("searching by feeling words", () => {
+  it("maps everyday words to a feeling by their stem", () => {
+    expect(feelingsForWord("uplifting")).toContain("hopeful");
+    expect(feelingsForWord("hopefulness")).toContain("hopeful");
+    expect(feelingsForWord("depression")).toContain("sad");
+    expect(feelingsForWord("happiness")).toContain("happy");
+    expect(feelingsForWord("mad")).toContain("angry");
+    expect(feelingsForWord("energetic")).toContain("energetic");
+    expect(feelingsForWord("gospel")).toContain("hopeful");
+    expect(feelingsForWord("uplif")).toContain("hopeful");
+    expect(feelingsForWord("xyz")).toEqual([]);
+    expect(feelingsForWord("a")).toEqual([]);
+  });
+
+  it("finds a feeling's progressions from a word the list never shows", () => {
+    for (const [word, feeling] of [
+      ["uplifting", "hopeful"],
+      ["depression", "sad"],
+      ["furious", "angry"],
+      ["chill", "calm"],
+    ] as const) {
+      const hits = filterProgressions(PROGRESSIONS, { query: word });
+      const filed = filterProgressions(PROGRESSIONS, { feeling });
+      expect(hits.length, word).toBeGreaterThan(0);
+      for (const p of filed) expect(hits, `${word} finds ${p.name}`).toContain(p);
+    }
+  });
+
+  it("still narrows with every word", () => {
+    const both = filterProgressions(PROGRESSIONS, { query: "sad jazz" });
+    for (const p of both) {
+      expect(p.feelings).toContain("sad");
+      expect(`${p.name} ${p.styles.join(" ")} ${p.description}`.toLowerCase()).toContain("jazz");
+    }
   });
 });

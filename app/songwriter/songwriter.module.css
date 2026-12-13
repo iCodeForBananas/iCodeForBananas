@@ -181,12 +181,6 @@
   gap: var(--ds-space-4);
 }
 
-.progFilters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ds-space-4);
-}
-
 .progList {
   list-style: none;
   margin: 0;

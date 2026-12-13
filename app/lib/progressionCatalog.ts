@@ -532,6 +532,32 @@ export interface ProgressionFilter {
 
 const ENERGY_ORDER: Record<Energy, number> = { low: 0, medium: 1, high: 2 };
 
+/**
+ * The words people reach for when they describe a feeling, never shown, only
+ * searched: typing "uplifting", "depression" or "mad" finds the progressions
+ * filed under that feeling. Each is a word stem, so "hope", "hopeful" and
+ * "hopefulness" all land on it.
+ */
+const FEELING_WORDS: Record<FeelingId, string[]> = {
+  happy: ["happ", "joy", "cheer", "glad", "bright", "sunny", "sunshine", "upbeat", "fun", "carefree", "playful", "celebrat", "party", "positiv", "delight", "elat", "feelgood", "summer", "bounc"],
+  hopeful: ["hope", "uplift", "inspir", "triumph", "anthem", "epic", "gospel", "worship", "spirit", "faith", "church", "hymn", "victor", "optimis", "soar", "heroic", "empower", "motivat", "encourag", "grand", "majest", "redempt", "praise"],
+  romantic: ["roman", "love", "tender", "warm", "intima", "sensual", "sultry", "sexy", "sweet", "wedding", "crush", "passion", "affection", "smooth", "devot"],
+  calm: ["calm", "peace", "relax", "chill", "mellow", "dream", "gentle", "quiet", "serene", "still", "sooth", "lullab", "ambient", "meditat", "lazy", "lofi", "lo-fi", "tranquil", "float"],
+  sad: ["sad", "depress", "melanchol", "heartbr", "heartache", "grief", "griev", "mourn", "lonel", "alone", "longing", "nostalg", "cry", "tear", "loss", "sorrow", "miss", "regret", "gloom", "hurt", "pain", "breakup", "bittersweet", "wistful", "somber", "sombre", "unhapp", "despair", "empty"],
+  dark: ["dark", "myster", "tense", "tension", "ominous", "eerie", "creep", "haunt", "sinister", "brood", "suspense", "spook", "scary", "fear", "anxi", "restless", "horror", "menac", "evil", "villain", "noir", "moody", "gothic"],
+  angry: ["angr", "anger", "mad", "rage", "fury", "furious", "aggress", "rebel", "defian", "hate", "frustrat", "heavy", "fight", "reveng", "bitter", "pissed", "annoy", "violent"],
+  energetic: ["energ", "drive", "driving", "groov", "danc", "pump", "hype", "fast", "workout", "shuffle", "excit", "power", "lively", "intense"],
+};
+
+/** The feelings a search word points at, by its stem: "uplifting" → hopeful. */
+export const feelingsForWord = (word: string): FeelingId[] => {
+  const w = word.toLowerCase();
+  if (w.length < 3) return [];
+  return (Object.keys(FEELING_WORDS) as FeelingId[]).filter((id) =>
+    FEELING_WORDS[id].some((stem) => w.startsWith(stem) || (w.length >= 4 && stem.startsWith(w))),
+  );
+};
+
 export const matchesProgression = (p: FeelingProgression, f: ProgressionFilter): boolean => {
   if (f.mode && progressionKeyMode(p.pattern) !== f.mode) return false;
   if (f.feeling === "popular" ? !p.popular : f.feeling && !p.feelings.includes(f.feeling)) return false;
@@ -541,7 +567,9 @@ export const matchesProgression = (p: FeelingProgression, f: ProgressionFilter):
     const haystack = [p.name, ...p.styles, ...p.feelings.map((id) => feelingById(id).label), p.description, p.pattern]
       .join(" ")
       .toLowerCase();
-    if (!q.split(/\s+/).every((word) => haystack.includes(word))) return false;
+    // Each word has to be in the text, or be a way of saying one of its feelings.
+    const fits = (word: string) => haystack.includes(word) || feelingsForWord(word).some((id) => p.feelings.includes(id));
+    if (!q.split(/\s+/).every(fits)) return false;
   }
   return true;
 };
