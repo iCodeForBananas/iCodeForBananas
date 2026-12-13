@@ -53,6 +53,7 @@ export const LINKS: {
   { href: "/circle-of-fifths", mode: "Music", text: "Circle of Fifths", category: "Guitar", topLevel: true },
   { href: "/chord-chart", mode: "Music", text: "Chord Chart", category: "Guitar", topLevel: true },
   { href: "/chord-finder", mode: "Music", text: "Chord Finder", category: "Guitar", topLevel: true },
+  { href: "/chord-drill", mode: "Music", text: "Chord Drill", category: "Guitar", topLevel: true },
   { href: "/scale-tool", mode: "Music", text: "Scales", category: "Guitar", topLevel: true },
   { href: "/tuner", mode: "Music", text: "Tuner", category: "Guitar", topLevel: true },
   { href: "/voice-range", mode: "Music", text: "Voice Range", category: "Guitar", topLevel: true },

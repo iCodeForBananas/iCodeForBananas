@@ -1,0 +1,155 @@
+// Chord Drill: a 20-question quiz on the chords that live inside the first N
+// frets of the neck. Everything here is a pure function of its arguments (the
+// random source included), so the pool and the questions can be tested.
+
+import type { ChordShape } from "@/app/lib/chordShapes";
+import { getNeckVoicings, getPowerChordVoicings } from "@/app/lib/chordVoicings";
+
+/** The fret ranges a session can be set to: "everything up to fret N". */
+export const FRET_RANGES = [3, 5, 7, 12] as const;
+export type FretRange = (typeof FRET_RANGES)[number];
+
+export const ROUNDS = 20;
+
+/** One root per pitch, spelled the way a guitarist usually reads it. */
+export const ROOTS = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+
+export const CHORD_GROUPS = [
+  { id: "triads", label: "Major & minor", types: ["Major", "Minor"] },
+  { id: "sevenths", label: "7th chords", types: ["7", "m7", "Maj7"] },
+  { id: "sus", label: "Sus & add9", types: ["Sus2", "Sus4", "Add9"] },
+  { id: "power", label: "Power chords", types: ["5"] },
+  { id: "extended", label: "Extended", types: ["6", "m6", "9", "m9", "Maj9", "13"] },
+] as const;
+export type GroupId = (typeof CHORD_GROUPS)[number]["id"];
+
+/** What a new player starts with: the chords songs are mostly made of. */
+export const DEFAULT_GROUPS: GroupId[] = ["triads", "sevenths", "sus", "power"];
+
+/** How a chord is written over a lyric: C, Am, C7, Cmaj7, Csus4, C5. */
+const SUFFIX: Record<string, string> = { Major: "", Minor: "m", Maj7: "maj7", Maj9: "maj9", Sus2: "sus2", Sus4: "sus4", Add9: "add9" };
+export const chordName = (root: string, type: string) => `${root}${SUFFIX[type] ?? type}`;
+
+export interface DrillChord {
+  /** Name and grip together: the same chord can be played more than one way. */
+  id: string;
+  name: string;
+  root: string;
+  type: string;
+  group: GroupId;
+  /** How the grip is known: "Open / Standard", "E-Shape Barre", ... */
+  label: string;
+  shape: ChordShape;
+  /** The highest fret the grip asks for. */
+  highestFret: number;
+}
+
+export const fretsKey = (shape: ChordShape) => shape.frets.join(",");
+
+export const highestFret = (shape: ChordShape) => Math.max(0, ...shape.frets);
+
+/**
+ * Every grip of every chord in the chosen groups whose fingers all stay at or
+ * below `maxFret`. Open strings count as inside any range.
+ */
+export const buildPool = (maxFret: number, groups: readonly GroupId[]): DrillChord[] => {
+  const pool: DrillChord[] = [];
+  const seen = new Set<string>();
+  for (const group of CHORD_GROUPS) {
+    if (!groups.includes(group.id)) continue;
+    for (const root of ROOTS) {
+      for (const type of group.types) {
+        const voicings = type === "5" ? getPowerChordVoicings(root) : getNeckVoicings(root, type);
+        const name = chordName(root, type);
+        for (const v of voicings) {
+          const top = highestFret(v.shape);
+          // A shape with nothing sounded, or one that reaches past the range, is out.
+          if (top > maxFret || v.shape.frets.every((f) => f < 0)) continue;
+          const id = `${name}@${fretsKey(v.shape)}`;
+          if (seen.has(id)) continue;
+          seen.add(id);
+          pool.push({ id, name, root, type, group: group.id, label: v.label, shape: v.shape, highestFret: top });
+        }
+      }
+    }
+  }
+  return pool;
+};
+
+export type QuestionKind = "name-it" | "find-it";
+
+export interface Question {
+  kind: QuestionKind;
+  chord: DrillChord;
+  /** name-it: chord names to choose from. find-it: grips to choose from. */
+  options: DrillChord[];
+  /** Index into options of the right answer. */
+  answer: number;
+}
+
+export type Rng = () => number;
+
+const shuffle = <T>(items: T[], rng: Rng): T[] => {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+};
+
+/** Nearby wrong answers teach more than random ones: same root or same quality first. */
+const closeness = (a: DrillChord, b: DrillChord) => (a.root === b.root ? 2 : 0) + (a.type === b.type ? 1 : 0);
+
+const pickDistractors = (target: DrillChord, candidates: DrillChord[], count: number, rng: Rng): DrillChord[] => {
+  const ranked = shuffle(candidates, rng).sort((a, b) => closeness(target, b) - closeness(target, a));
+  // Half the slots go to close calls, the rest to anything, so it doesn't turn into "spot the odd root".
+  const close = ranked.slice(0, Math.ceil(count / 2));
+  const rest = shuffle(ranked.slice(close.length), rng).slice(0, count - close.length);
+  return [...close, ...rest];
+};
+
+export const OPTION_COUNT = 4;
+
+export const makeQuestion = (chord: DrillChord, kind: QuestionKind, pool: DrillChord[], rng: Rng): Question => {
+  // Names that this exact grip also answers to (one shape can be two chords):
+  // none of them may be offered as a wrong answer.
+  const sameGrip = new Set(pool.filter((c) => fretsKey(c.shape) === fretsKey(chord.shape)).map((c) => c.name));
+  // Grips this chord name can be played with: none may be offered as a wrong grip.
+  const sameName = new Set(pool.filter((c) => c.name === chord.name).map((c) => fretsKey(c.shape)));
+
+  const candidates: DrillChord[] = [];
+  const used = new Set<string>();
+  for (const c of pool) {
+    if (kind === "name-it") {
+      if (sameGrip.has(c.name) || used.has(c.name)) continue;
+      used.add(c.name);
+    } else {
+      const key = fretsKey(c.shape);
+      if (sameName.has(key) || sameGrip.has(c.name) || used.has(key)) continue;
+      used.add(key);
+    }
+    candidates.push(c);
+  }
+
+  const options = shuffle([chord, ...pickDistractors(chord, candidates, OPTION_COUNT - 1, rng)], rng);
+  return { kind, chord, options, answer: options.indexOf(chord) };
+};
+
+/**
+ * A session's questions: every chord in the pool comes up before any repeats,
+ * and no chord comes up twice in a row.
+ */
+export const makeSession = (pool: DrillChord[], rng: Rng = Math.random, rounds = ROUNDS): Question[] => {
+  if (pool.length === 0) return [];
+  const order: DrillChord[] = [];
+  while (order.length < rounds) {
+    let deck = shuffle(pool, rng);
+    const prev = order[order.length - 1];
+    if (prev && deck.length > 1 && deck[0].id === prev.id) deck = [...deck.slice(1), deck[0]];
+    order.push(...deck);
+  }
+  return order
+    .slice(0, rounds)
+    .map((chord) => makeQuestion(chord, rng() < 0.5 ? "name-it" : "find-it", pool, rng));
+};
