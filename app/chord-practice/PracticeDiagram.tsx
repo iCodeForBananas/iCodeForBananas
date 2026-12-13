@@ -12,7 +12,7 @@ const TOP = 22;
  * is drawn from the nut, so where a grip sits is part of what is learned;
  * higher grips get a five-fret window marked with the fret it starts on.
  */
-export default function DrillDiagram({ shape, maxFret, size = 1 }: { shape: ChordShape; maxFret: number; size?: number }) {
+export default function PracticeDiagram({ shape, maxFret, size = 1 }: { shape: ChordShape; maxFret: number; size?: number }) {
   const fretted = shape.frets.filter((f) => f > 0);
   const top = fretted.length ? Math.max(...fretted) : 0;
   const low = fretted.length ? Math.min(...fretted) : 1;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPool, CHORD_GROUPS, chordName, DEFAULT_GROUPS, fretsKey, makeQuestion, makeSession, ROUNDS } from "./chordDrill";
+import { buildPool, CHORD_GROUPS, chordName, DEFAULT_GROUPS, fretsKey, makeQuestion, makeSession, ROUNDS } from "./chordPractice";
 
 /** A seeded random source, so a session is the same every run. */
 const seeded = (seed: number) => () => {

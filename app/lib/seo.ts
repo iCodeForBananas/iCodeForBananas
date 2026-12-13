@@ -95,8 +95,8 @@ export const TOOL_PAGES: ToolPage[] = [
     category: "MusicApplication",
   },
   {
-    path: "/chord-drill",
-    name: "Chord Drill",
+    path: "/chord-practice",
+    name: "Chord Practice",
     title: "Guitar Chord Quiz: Master the First Frets",
     description:
       "A 20-question guitar chord quiz for the frets you choose. Start with every chord in the first 3 frets, name each grip and find each shape, then move up.",

@@ -32,6 +32,8 @@ const nextConfig: NextConfig = {
       { source: "/guitar/settings", destination: "/chord-finder", permanent: true },
       // The Fretboard Quiz was removed.
       { source: "/fretboard-quiz", destination: "/scale-tool", permanent: true },
+      // Chord Drill was renamed.
+      { source: "/chord-drill", destination: "/chord-practice", permanent: true },
       // The guitar tools moved from /guitar/<tool> to /<tool>.
       { source: "/guitar", destination: "/", permanent: true },
       // /guitar/<tool>: app/guitar/[...tool]/route.ts, for the same reason.

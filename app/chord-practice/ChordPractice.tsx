@@ -8,7 +8,7 @@ import { ToggleButton } from "@/app/components/ui/toggle-button";
 import { shapeMidi, strum } from "@/app/lib/strum";
 import { STANDARD_TUNING } from "@/app/lib/tunings";
 import type { ChordShape } from "@/app/lib/chordShapes";
-import DrillDiagram from "./DrillDiagram";
+import PracticeDiagram from "./PracticeDiagram";
 import {
   buildPool,
   CHORD_GROUPS,
@@ -16,13 +16,13 @@ import {
   FRET_RANGES,
   makeSession,
   ROUNDS,
-  type DrillChord,
+  type PracticeChord,
   type FretRange,
   type GroupId,
   type Question,
-} from "./lib/chordDrill";
+} from "./lib/chordPractice";
 
-const SETTINGS_KEY = "chord-drill-settings";
+const SETTINGS_KEY = "chord-practice-settings";
 
 interface Settings {
   range: FretRange;
@@ -49,12 +49,12 @@ const play = (shape: ChordShape) => strum(shapeMidi(shape.frets, STANDARD_TUNING
 type Phase = { name: "setup" } | { name: "play"; questions: Question[]; index: number; picks: number[] } | { name: "done"; questions: Question[]; picks: number[] };
 
 /**
- * Chord Drill: pick how far up the neck to go, then twenty questions on the
+ * Chord Practice: pick how far up the neck to go, then twenty questions on the
  * chords that live there and nowhere past it. Half show a grip and ask its
  * name, half name a chord and ask for its grip. Rendered client-only (see
- * ChordDrillClient), since the saved range is read while it renders.
+ * ChordPracticeClient), since the saved range is read while it renders.
  */
-export default function ChordDrill() {
+export default function ChordPractice() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [phase, setPhase] = useState<Phase>({ name: "setup" });
 
@@ -71,7 +71,7 @@ export default function ChordDrill() {
   const start = () => setPhase({ name: "play", questions: makeSession(pool), index: 0, picks: [] });
 
   return (
-    <BentoPageLayout title='Chord Drill'>
+    <BentoPageLayout title='Chord Practice'>
       <div className='flex-1 min-h-0 overflow-y-auto px-4 pb-10 sm:px-6'>
         <div className='mx-auto max-w-3xl'>
           {phase.name === "setup" && <Setup settings={settings} onChange={update} pool={pool} onStart={start} />}
@@ -100,14 +100,14 @@ export default function ChordDrill() {
   );
 }
 
-function Setup({ settings, onChange, pool, onStart }: { settings: Settings; onChange: (s: Settings) => void; pool: DrillChord[]; onStart: () => void }) {
+function Setup({ settings, onChange, pool, onStart }: { settings: Settings; onChange: (s: Settings) => void; pool: PracticeChord[]; onStart: () => void }) {
   const toggleGroup = (id: GroupId) =>
     onChange({ ...settings, groups: settings.groups.includes(id) ? settings.groups.filter((g) => g !== id) : [...settings.groups, id] });
 
   const byGroup = CHORD_GROUPS.map((g) => ({ ...g, chords: pool.filter((c) => c.group === g.id) })).filter((g) => g.chords.length);
 
   return (
-    <section data-track-view='chord-drill.setup' className='flex flex-col gap-6'>
+    <section data-track-view='chord-practice.setup' className='flex flex-col gap-6'>
       <p className='text-ink-muted'>
         Pick how far up the neck to go. Every question stays inside those frets, so you can master one zone before moving up.
       </p>
@@ -116,7 +116,7 @@ function Setup({ settings, onChange, pool, onStart }: { settings: Settings; onCh
         <p className='text-xs font-semibold text-ink-muted uppercase tracking-wider mb-2'>Up to fret</p>
         <div className='flex flex-wrap gap-2'>
           {FRET_RANGES.map((r) => (
-            <ToggleButton data-track='chord-drill.range' key={r} pressed={settings.range === r} onClick={() => onChange({ ...settings, range: r })}>
+            <ToggleButton data-track='chord-practice.range' key={r} pressed={settings.range === r} onClick={() => onChange({ ...settings, range: r })}>
               {r}
             </ToggleButton>
           ))}
@@ -127,7 +127,7 @@ function Setup({ settings, onChange, pool, onStart }: { settings: Settings; onCh
         <p className='text-xs font-semibold text-ink-muted uppercase tracking-wider mb-2'>Chords</p>
         <div className='flex flex-wrap gap-2'>
           {CHORD_GROUPS.map((g) => (
-            <ToggleButton data-track='chord-drill.group' key={g.id} size='sm' pressed={settings.groups.includes(g.id)} onClick={() => toggleGroup(g.id)}>
+            <ToggleButton data-track='chord-practice.group' key={g.id} size='sm' pressed={settings.groups.includes(g.id)} onClick={() => toggleGroup(g.id)}>
               {g.label}
             </ToggleButton>
           ))}
@@ -135,7 +135,7 @@ function Setup({ settings, onChange, pool, onStart }: { settings: Settings; onCh
       </div>
 
       <div className='flex items-center gap-4'>
-        <Button data-track='chord-drill.start' variant='primary' size='lg' disabled={pool.length < 4} onClick={onStart}>
+        <Button data-track='chord-practice.start' variant='primary' size='lg' disabled={pool.length < 4} onClick={onStart}>
           Start {ROUNDS} questions
         </Button>
         <span className='text-sm text-ink-muted'>
@@ -143,14 +143,14 @@ function Setup({ settings, onChange, pool, onStart }: { settings: Settings; onCh
         </span>
       </div>
 
-      <section data-track-view='chord-drill.study-sheet' aria-label='Chords in this range' className='flex flex-col gap-6 pt-2'>
+      <section data-track-view='chord-practice.study-sheet' aria-label='Chords in this range' className='flex flex-col gap-6 pt-2'>
         {byGroup.map((g) => (
           <div key={g.id}>
             <h2 className='text-sm font-semibold mb-3'>{g.label}</h2>
             <div className='grid grid-cols-3 gap-3 sm:grid-cols-5 md:grid-cols-6'>
               {g.chords.map((c) => (
                 <button
-                  data-track='chord-drill.study-chord'
+                  data-track='chord-practice.study-chord'
                   key={c.id}
                   type='button'
                   onClick={() => play(c.shape)}
@@ -158,7 +158,7 @@ function Setup({ settings, onChange, pool, onStart }: { settings: Settings; onCh
                   className='flex flex-col items-center gap-1 rounded-lg border border-line-subtle bg-surface-raised p-2 hover:border-line-strong focus-visible:outline-2 focus-visible:outline-focus'
                 >
                   <span className='font-semibold'>{c.name}</span>
-                  <DrillDiagram shape={c.shape} maxFret={settings.range} size={0.75} />
+                  <PracticeDiagram shape={c.shape} maxFret={settings.range} size={0.75} />
                 </button>
               ))}
             </div>
@@ -222,13 +222,13 @@ function Round({
   };
 
   return (
-    <section data-track-view='chord-drill.round' className='flex flex-col gap-5'>
+    <section data-track-view='chord-practice.round' className='flex flex-col gap-5'>
       <div className='flex items-center justify-between text-sm text-ink-muted'>
         <span>
           Question {number} of {total}
         </span>
         <span>{correct} right</span>
-        <Button data-track='chord-drill.quit' variant='ghost' size='sm' onClick={onQuit}>
+        <Button data-track='chord-practice.quit' variant='ghost' size='sm' onClick={onQuit}>
           Quit
         </Button>
       </div>
@@ -240,7 +240,7 @@ function Round({
         {kind === "name-it" ? (
           <>
             <p className='text-lg'>What chord is this?</p>
-            <DrillDiagram shape={chord.shape} maxFret={maxFret} size={1.4} />
+            <PracticeDiagram shape={chord.shape} maxFret={maxFret} size={1.4} />
           </>
         ) : (
           <>
@@ -252,9 +252,9 @@ function Round({
 
       <div className='grid grid-cols-2 gap-3 sm:grid-cols-4'>
         {options.map((o, i) => (
-          <button data-track='chord-drill.option' key={o.id} type='button' disabled={answered} onClick={() => choose(i)} className={optionClass(i)}>
+          <button data-track='chord-practice.option' key={o.id} type='button' disabled={answered} onClick={() => choose(i)} className={optionClass(i)}>
             <span className='text-xs text-ink-muted'>{i + 1}</span>
-            {kind === "name-it" ? <span className='text-2xl font-semibold py-3'>{o.name}</span> : <DrillDiagram shape={o.shape} maxFret={maxFret} />}
+            {kind === "name-it" ? <span className='text-2xl font-semibold py-3'>{o.name}</span> : <PracticeDiagram shape={o.shape} maxFret={maxFret} />}
             {answered && kind === "find-it" && <span className='text-sm font-semibold'>{o.name}</span>}
           </button>
         ))}
@@ -267,10 +267,10 @@ function Round({
             <span className='font-normal text-ink-muted'>({chord.label})</span>
           </p>
           <div className='flex gap-2'>
-            <Button data-track='chord-drill.hear-it' variant='secondary' onClick={() => play(chord.shape)} aria-label='Hear it again'>
+            <Button data-track='chord-practice.hear-it' variant='secondary' onClick={() => play(chord.shape)} aria-label='Hear it again'>
               <Volume2 className='w-4 h-4' /> Hear it
             </Button>
-            <Button data-track='chord-drill.next' variant='primary' onClick={() => onNext(pick)} autoFocus>
+            <Button data-track='chord-practice.next' variant='primary' onClick={() => onNext(pick)} autoFocus>
               {number === total ? "See results" : "Next"}
             </Button>
           </div>
@@ -299,7 +299,7 @@ function Results({
   const toReview = [...new Map(missed.map((q) => [q.chord.id, q.chord])).values()];
 
   return (
-    <section data-track-view='chord-drill.results' className='flex flex-col gap-6'>
+    <section data-track-view='chord-practice.results' className='flex flex-col gap-6'>
       <div className='flex flex-col items-center gap-2 pt-4'>
         <p className='text-6xl font-bold'>
           {score}/{questions.length}
@@ -309,10 +309,10 @@ function Results({
         </p>
       </div>
       <div className='flex justify-center gap-3'>
-        <Button data-track='chord-drill.play-again' variant='primary' size='lg' onClick={onAgain}>
+        <Button data-track='chord-practice.play-again' variant='primary' size='lg' onClick={onAgain}>
           Play again
         </Button>
-        <Button data-track='chord-drill.change-range' variant='secondary' size='lg' onClick={onSetup}>
+        <Button data-track='chord-practice.change-range' variant='secondary' size='lg' onClick={onSetup}>
           Change range
         </Button>
       </div>
@@ -322,7 +322,7 @@ function Results({
           <div className='grid grid-cols-3 gap-3 sm:grid-cols-5'>
             {toReview.map((c) => (
               <button
-                data-track='chord-drill.review-chord'
+                data-track='chord-practice.review-chord'
                 key={c.id}
                 type='button'
                 onClick={() => play(c.shape)}
@@ -330,7 +330,7 @@ function Results({
                 className='flex flex-col items-center gap-1 rounded-lg border border-line-subtle bg-surface-raised p-2 hover:border-line-strong'
               >
                 <span className='font-semibold'>{c.name}</span>
-                <DrillDiagram shape={c.shape} maxFret={maxFret} size={0.75} />
+                <PracticeDiagram shape={c.shape} maxFret={maxFret} size={0.75} />
               </button>
             ))}
           </div>
