@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useRef, use } from "react";
+import { useState, useEffect, useMemo, useRef, use, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/backend/client";
 import { useAuth } from "@/app/hooks/useAuth";
@@ -50,6 +50,8 @@ import TapTiming from "../../TapTiming";
 import SyntaxHelp from "../../SyntaxHelp";
 import FreeformColumns from "../../FreeformColumns";
 import DuplicateLyrics from "../../DuplicateLyrics";
+import VoiceDump from "../../VoiceDump";
+import { addToBrainDump } from "../../brainDump";
 import type { SearchableSong } from "../../lyricSearch";
 import { useSongbookPortal } from "../../portal";
 import { track } from "@/app/lib/analytics";
@@ -615,6 +617,13 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
     setDirty(true);
   }
 
+  // A spoken phrase, from Voice mode. Built on the latest text rather than
+  // this render's, since phrases can arrive faster than renders.
+  const handlePhrase = useCallback((phrase: string) => {
+    setRawText((text) => addToBrainDump(text, phrase));
+    setDirty(true);
+  }, []);
+
   // The reference's Title field edits the song's own first line directly —
   // there's no second, separate title to drift out of sync with it.
   function handleTitleChange(value: string) {
@@ -810,6 +819,8 @@ export default function EditLeadSheet({ params }: { params: Promise<{ id: string
               </div>
 
               <DuplicateLyrics text={rawText} excludeId={sheetId ?? undefined} loadSongs={loadOtherSongs} />
+
+              <VoiceDump onPhrase={handlePhrase} />
 
               {offline && <OfflineBadge />}
               {/* One line, whichever of these is true — saving, a clean save,
