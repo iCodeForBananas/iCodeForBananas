@@ -10,15 +10,17 @@ import { STANDARD_TUNING } from "@/app/lib/tunings";
 import type { ChordShape } from "@/app/lib/chordShapes";
 import PracticeDiagram from "./PracticeDiagram";
 import {
+  ALL_TYPES,
   buildPool,
-  CHORD_GROUPS,
-  DEFAULT_GROUPS,
+  DEFAULT_TYPES,
   FRET_RANGES,
   makeSession,
+  ROOTS,
   ROUNDS,
+  rowOf,
+  TYPE_ROWS,
   type PracticeChord,
   type FretRange,
-  type GroupId,
   type Question,
 } from "./lib/chordPractice";
 
@@ -26,24 +28,32 @@ const SETTINGS_KEY = "chord-practice-settings";
 
 interface Settings {
   range: FretRange;
-  groups: GroupId[];
+  roots: string[];
+  types: string[];
 }
 
-const DEFAULT_SETTINGS: Settings = { range: 3, groups: DEFAULT_GROUPS };
+const DEFAULT_SETTINGS: Settings = { range: 3, roots: ROOTS, types: DEFAULT_TYPES };
+
+/** Keeps the saved values that are still offered, in the order they are offered. */
+const known = (saved: unknown, offered: string[], fallback: string[]) =>
+  Array.isArray(saved) ? offered.filter((x) => saved.includes(x)) : fallback;
 
 const loadSettings = (): Settings => {
   try {
     const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "null");
-    const range = FRET_RANGES.find((r) => r === raw?.range) ?? DEFAULT_SETTINGS.range;
-    // Saves from before version 2 had add9 inside "sus".
-    const migrate = raw?.v !== 2 && Array.isArray(raw?.groups) && raw.groups.includes("sus");
-    const saved: string[] | null = Array.isArray(raw?.groups) ? [...raw.groups, ...(migrate ? ["add9"] : [])] : null;
-    const groups = saved ? CHORD_GROUPS.map((g) => g.id).filter((id) => saved.includes(id)) : DEFAULT_SETTINGS.groups;
-    return { range, groups };
+    return {
+      range: FRET_RANGES.find((r) => r === raw?.range) ?? DEFAULT_SETTINGS.range,
+      roots: known(raw?.roots, ROOTS, DEFAULT_SETTINGS.roots),
+      types: known(raw?.types, ALL_TYPES, DEFAULT_SETTINGS.types),
+    };
   } catch {
     return DEFAULT_SETTINGS;
   }
 };
+
+/** Adds or removes one item, keeping the offered order. */
+const toggle = (list: string[], item: string, offered: string[]) =>
+  list.includes(item) ? list.filter((x) => x !== item) : offered.filter((x) => x === item || list.includes(x));
 
 const play = (shape: ChordShape) => strum(shapeMidi(shape.frets, STANDARD_TUNING.midi));
 
@@ -62,14 +72,16 @@ export default function ChordPractice() {
   const update = (next: Settings) => {
     setSettings(next);
     try {
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...next, v: 2 }));
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
     } catch {
       // Private mode: the choice still holds for this visit.
     }
   };
 
-  const pool = useMemo(() => buildPool(settings.range, settings.groups), [settings]);
-  const start = () => setPhase({ name: "play", questions: makeSession(pool), index: 0, picks: [] });
+  const pool = useMemo(() => buildPool(settings.range, settings.roots, settings.types), [settings]);
+  // Everything within the frets: where wrong answers come from when the picks alone are too few.
+  const range = useMemo(() => buildPool(settings.range), [settings.range]);
+  const start = () => setPhase({ name: "play", questions: makeSession(pool, Math.random, ROUNDS, range), index: 0, picks: [] });
 
   return (
     <BentoPageLayout title='Chord Practice'>
@@ -102,10 +114,8 @@ export default function ChordPractice() {
 }
 
 function Setup({ settings, onChange, pool, onStart }: { settings: Settings; onChange: (s: Settings) => void; pool: PracticeChord[]; onStart: () => void }) {
-  const toggleGroup = (id: GroupId) =>
-    onChange({ ...settings, groups: settings.groups.includes(id) ? settings.groups.filter((g) => g !== id) : [...settings.groups, id] });
-
-  const byGroup = CHORD_GROUPS.map((g) => ({ ...g, chords: pool.filter((c) => c.group === g.id) })).filter((g) => g.chords.length);
+  const byRow = TYPE_ROWS.map((g) => ({ label: g.label, chords: pool.filter((c) => rowOf(c.type) === g.label) })).filter((g) => g.chords.length);
+  const allRoots = settings.roots.length === ROOTS.length;
 
   return (
     <section data-track-view='chord-practice.setup' className='flex flex-col gap-8'>
@@ -125,28 +135,61 @@ function Setup({ settings, onChange, pool, onStart }: { settings: Settings; onCh
       </div>
 
       <div>
-        <p className='text-sm font-semibold text-ink-muted uppercase tracking-wider mb-3'>Chords</p>
-        <div className='flex flex-wrap gap-2'>
-          {CHORD_GROUPS.map((g) => (
-            <ToggleButton data-track='chord-practice.group' key={g.id} size='lg' pressed={settings.groups.includes(g.id)} onClick={() => toggleGroup(g.id)}>
-              {g.label}
+        <div className='flex items-center gap-3 mb-3'>
+          <p className='text-sm font-semibold text-ink-muted uppercase tracking-wider'>Roots</p>
+          <Button data-track='chord-practice.all-roots' variant='ghost' size='sm' onClick={() => onChange({ ...settings, roots: allRoots ? [] : ROOTS })}>
+            {allRoots ? "Clear" : "All"}
+          </Button>
+        </div>
+        <div className='grid grid-cols-6 gap-2'>
+          {ROOTS.map((r) => (
+            <ToggleButton
+              data-track='chord-practice.root'
+              key={r}
+              size='lg'
+              className='w-full'
+              pressed={settings.roots.includes(r)}
+              onClick={() => onChange({ ...settings, roots: toggle(settings.roots, r, ROOTS) })}
+            >
+              {r}
             </ToggleButton>
           ))}
         </div>
       </div>
 
+      <div>
+        <p className='text-sm font-semibold text-ink-muted uppercase tracking-wider mb-3'>Chord types</p>
+        <div className='flex flex-col gap-2'>
+          {TYPE_ROWS.map((row) => (
+            <div key={row.label} className='flex flex-wrap gap-2' role='group' aria-label={row.label}>
+              {row.types.map((t) => (
+                <ToggleButton
+                  data-track='chord-practice.type'
+                  key={t}
+                  size='lg'
+                  pressed={settings.types.includes(t)}
+                  onClick={() => onChange({ ...settings, types: toggle(settings.types, t, ALL_TYPES) })}
+                >
+                  {t}
+                </ToggleButton>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+
       <div className='flex items-center gap-4'>
-        <Button data-track='chord-practice.start' variant='primary' size='xl' disabled={pool.length < 4} onClick={onStart}>
+        <Button data-track='chord-practice.start' variant='primary' size='xl' disabled={pool.length === 0} onClick={onStart}>
           Start {ROUNDS} questions
         </Button>
         <span className='text-base text-ink-muted'>
-          {pool.length < 4 ? "Pick more chords to start." : `${pool.length} grips in frets 0–${settings.range}`}
+          {pool.length === 0 ? "No chords in these frets. Pick more roots or types, or go higher." : `${pool.length} ${pool.length === 1 ? "grip" : "grips"} in frets 0–${settings.range}`}
         </span>
       </div>
 
       <section data-track-view='chord-practice.study-sheet' aria-label='Chords in this range' className='flex flex-col gap-6 pt-2'>
-        {byGroup.map((g) => (
-          <div key={g.id}>
+        {byRow.map((g) => (
+          <div key={g.label}>
             <h2 className='text-lg font-semibold mb-3'>{g.label}</h2>
             <div className='grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 2xl:grid-cols-8'>
               {g.chords.map((c) => (
