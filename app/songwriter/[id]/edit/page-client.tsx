@@ -21,7 +21,6 @@ import {
 import {
   asSectionHeader,
   hasRetiredSettings,
-  isChordName,
   stripRetiredSettings,
 } from "../../songText";
 import { serializeSheet } from "../../serialize";
@@ -54,40 +53,12 @@ import VoiceDump from "../../VoiceDump";
 import { addToBrainDump } from "../../brainDump";
 import type { SearchableSong } from "../../lyricSearch";
 import { useSongbookPortal } from "../../portal";
+import { collectChords, replaceChord } from "../../chordReplace";
 import { track } from "@/app/lib/analytics";
 
 // ─── Text ↔ LeadSheet ─────────────────────────────────────────────────────────
 
-// ─── Bulk chord replace ───────────────────────────────────────────────────────
-
-// Every inline [X] that reads as a chord, with how often it appears. Section
-// headers ([Chorus]) are skipped so they can never be renamed by a replace.
-function collectChords(text: string): { chord: string; count: number }[] {
-  const counts = new Map<string, number>();
-  for (const line of text.split("\n")) {
-    if (asSectionHeader(line) !== null) continue;
-    for (const m of line.matchAll(/\[([^\[\]]*)\]/g)) {
-      const inner = m[1].trim();
-      if (!isChordName(inner)) continue;
-      counts.set(inner, (counts.get(inner) ?? 0) + 1);
-    }
-  }
-  return [...counts.entries()]
-    .map(([chord, count]) => ({ chord, count }))
-    .sort((a, b) => a.chord.localeCompare(b.chord));
-}
-
-function replaceChord(text: string, from: string, to: string): string {
-  return text
-    .split("\n")
-    .map((line) => {
-      if (asSectionHeader(line) !== null) return line;
-      return line.replace(/\[([^\[\]]*)\]/g, (full, inner) =>
-        inner.trim() === from ? `[${to}]` : full
-      );
-    })
-    .join("\n");
-}
+// ─── Bulk chord replace: see ../../chordReplace ──────────────────────────────
 
 function parseText(text: string): Partial<LeadSheet> {
   const lines = text.split("\n");

@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { createClient } from "@/utils/backend/client";
 import { useAuth } from "@/app/hooks/useAuth";
-import { History, Minimize2, Pencil, Plus, Tag, Trash2 } from "lucide-react";
+import { History, Minimize2, Pencil, Plus, Replace, Tag, Trash2 } from "lucide-react";
+import ReplaceChordBar from "../../ReplaceChordBar";
+import { replaceChord } from "../../chordReplace";
 import { Button } from "@/app/components/ui/button";
 import {
   type LeadSheet,
@@ -229,6 +231,7 @@ const SheetContent = memo(function SheetContent({
   onMoveLine,
   onAddSection,
   onEditSection,
+  onDeleteSection,
   songEditing,
   bpm,
   kit,
@@ -258,6 +261,8 @@ const SheetContent = memo(function SheetContent({
   onAddSection?: (afterIndex: number) => void;
   /** Present in edit mode — makes a section's badge the way to rename it. */
   onEditSection?: (sectionIndex: number) => void;
+  /** Present in edit mode — puts a delete button on each section's heading row. */
+  onDeleteSection?: (sectionIndex: number) => void;
   /** Present in edit mode — turns the title and the capo chip into fields. */
   songEditing?: SongEditing;
   /** Tempo the song's beat markers are read at — the live one, not the saved one. */
@@ -428,6 +433,19 @@ const SheetContent = memo(function SheetContent({
                       >
                         <Plus className='w-3.5 h-3.5' />
                         Section
+                      </Button>
+                    )}
+                    {onDeleteSection && (
+                      <Button
+                        data-track='songwriter.preview.delete-section'
+                        type='button'
+                        variant='ghost'
+                        size='sm'
+                        onClick={() => onDeleteSection(sectionIndex)}
+                        aria-label={`Delete ${section.label || section.type}`}
+                        title='Delete this section and its lines'
+                      >
+                        <Trash2 className='w-3.5 h-3.5' />
                       </Button>
                     )}
                   </div>
@@ -970,6 +988,33 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
     // The new section already has one empty line, so the caret goes there
     // rather than into a second blank one under it.
     setLineFocus({ sectionIndex: at, lineIndex: 0 });
+  };
+
+  // Replace Chord: every [from] in the song made [to], as one edit.
+  const [replaceOpen, setReplaceOpen] = useState(false);
+  const replaceAll = (from: string, to: string) =>
+    applySheetEdit(
+      (sections) => sections.map((s) => ({ ...s, content: replaceChord(s.content ?? "", from, to) })),
+      "Couldn't replace that chord — check your connection and try again."
+    );
+
+  // Taking a part out of the song. A section with lines in it asks first,
+  // since its lyrics go with it; an empty one just goes.
+  const deleteSection = (index: number) => {
+    const section = latestSheet.current?.sections[index];
+    if (!section) return;
+    const name = section.label || section.type;
+    if ((section.content ?? "").trim() && !window.confirm(`Delete ${name} and its lines?`)) return;
+    // Anything pointing at a section by its place would point at the wrong one now.
+    setLineFocus(null);
+    setLineDraft(null);
+    setLineActive(null);
+    setSectionEdit(null);
+    setSectionAfter(null);
+    applySheetEdit(
+      (sections) => sections.filter((_, i) => i !== index),
+      "Couldn't delete that section — check your connection and try again."
+    );
   };
 
   // Renaming a part of the song where it is read: the badge over each section
@@ -1654,6 +1699,21 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
           />
           {isOwner && (
             <Button
+              data-track='songwriter.preview.replace-chord'
+              variant='secondary'
+              size='lg'
+              onClick={() => setReplaceOpen((open) => !open)}
+              aria-pressed={replaceOpen}
+              aria-label='Replace chord'
+              title='Replace every instance of a chord'
+              data-testid='replace-chord'
+            >
+              <Replace className='w-5 h-5' />
+              <span className={styles.hideSm}>Replace Chord</span>
+            </Button>
+          )}
+          {isOwner && (
+            <Button
               data-track='songwriter.preview.revisions'
               variant='secondary'
               size='lg'
@@ -1760,6 +1820,7 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
                       onMoveLine={editMode ? moveLine : undefined}
                       onAddSection={editMode ? setSectionAfter : undefined}
                       onEditSection={editMode ? setSectionEdit : undefined}
+                      onDeleteSection={editMode ? deleteSection : undefined}
                       songEditing={editMode ? songEditing : undefined}
                       fullscreen
                       columnCount={columnCount}
@@ -1783,6 +1844,13 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
         ) : (
           <div className='flex flex-col flex-1 min-h-0'>
             {topBar}
+            {replaceOpen && isOwner && (
+              <ReplaceChordBar
+                text={sheet.sections.map((s) => s.content ?? "").join("\n")}
+                onReplace={replaceAll}
+                onClose={() => setReplaceOpen(false)}
+              />
+            )}
             {/* The reference's `.body`: the drums panel sits beside
                 the sheet as its own flex column above 1100px, and as
                 absolutely-positioned overlay drawers below it (see
@@ -1802,6 +1870,7 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
                         onMoveLine={editMode ? moveLine : undefined}
                         onAddSection={editMode ? setSectionAfter : undefined}
                         onEditSection={editMode ? setSectionEdit : undefined}
+                        onDeleteSection={editMode ? deleteSection : undefined}
                         songEditing={editMode ? songEditing : undefined}
                         fullscreen={false}
                         // The same columns in edit mode: the song stays exactly
