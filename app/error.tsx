@@ -1,0 +1,41 @@
+"use client";
+
+import { useEffect } from "react";
+import Link from "next/link";
+import { RotateCcw } from "lucide-react";
+import { Button } from "@/app/components/ui/button";
+
+/*
+ * What a page shows when it throws while rendering. The header stays (this
+ * replaces only the page under it), so the rest of the site is a click away,
+ * and Try again re-renders the page without a full reload. Songs in the
+ * editor are saved as they are typed and queued offline, so nothing typed
+ * before the crash is lost by trying again.
+ */
+export default function PageError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => {
+    console.error(error);
+  }, [error]);
+
+  return (
+    <main data-track-view='error.page' className='flex flex-1 items-start justify-center bg-surface-base'>
+      <div className='flex max-w-xl flex-col gap-4 px-5 py-12 sm:py-20'>
+        <h1 className='font-display text-3xl font-semibold'>Something went wrong on this page.</h1>
+        <p className='text-base text-ink-muted'>
+          Trying again usually fixes it. Anything you wrote in a song was already saved.
+        </p>
+        {error.digest && <p className='text-sm text-ink-muted'>Error reference: {error.digest}</p>}
+        <div className='flex flex-wrap gap-3 pt-2'>
+          <Button data-track='error.try-again' variant='primary' size='lg' onClick={() => reset()}>
+            <RotateCcw className='h-4 w-4' aria-hidden /> Try again
+          </Button>
+          <Button variant='secondary' size='lg' asChild>
+            <Link data-track='error.go-home' href='/'>
+              Go home
+            </Link>
+          </Button>
+        </div>
+      </div>
+    </main>
+  );
+}

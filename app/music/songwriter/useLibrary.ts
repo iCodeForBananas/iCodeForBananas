@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useAuth } from "@/app/hooks/useAuth";
 import { track } from "@/app/lib/analytics";
 import type { LeadSheet } from "./shared";
 import { defaultSections } from "./defaultTemplate";
-import { cacheChanges, cacheSheet, cacheSheetList, forgetSheet, getCachedSheetList, getCachedSheetIds } from "./offlineCache";
-import { forgetWrite, trackWrite, writesSettled } from "./pendingWrites";
+import { cacheChanges, cacheSheet, cacheSheetList, getCachedSheetList, getCachedSheetIds } from "./offlineCache";
+import { trackWrite, writesSettled } from "./pendingWrites";
+import { deleteState, isDeleted, scheduleDelete, serverDeleteState, subscribeDeletes } from "./deleteLater";
 import {
   loadDensity,
   loadSortOrder,
@@ -50,11 +51,6 @@ let memoryList: { userId: string; sheets: LeadSheet[] } | null = null;
 let earlyCachedList: Promise<LeadSheet[] | null> | null =
   typeof window !== "undefined" ? getCachedSheetList().catch(() => null) : null;
 const earlyReadAt = cacheChanges();
-
-/** Take a song out of the remembered list: it was deleted from another page. */
-export function forgetInLibrary(id: string): void {
-  if (memoryList) memoryList = { ...memoryList, sheets: memoryList.sheets.filter((s) => s.id !== id) };
-}
 
 export function useLeadSheetLibrary() {
   const { user, loading: authLoading } = useAuth();
@@ -203,27 +199,24 @@ export function useLeadSheetLibrary() {
     }
   }
 
-  /** Gone from the list at once; back in its place if the delete fails. */
-  async function deleteSheet(id: string) {
+  /**
+   * Gone from the list at once, and deleted on the server after a few seconds
+   * unless undone (deleteLater.ts); back in its place if that delete fails.
+   */
+  function deleteSheet(id: string) {
     const sheet = sheets.find((s) => s.id === id);
     setFavoriteError(null);
-    setSheets((prev) => prev.filter((s) => s.id !== id));
-    const deleted = (async () => {
-      const { error } = await (await getSb()).from("lead_sheets").delete().eq("id", id);
-      if (error) throw error;
-    })();
-    if (await trackWrite(id, deleted)) {
-      await forgetSheet(id).catch(() => {});
-      return;
-    }
-    forgetWrite(id);
-    if (sheet) setSheets((prev) => (prev.some((s) => s.id === id) ? prev : [...prev, sheet]));
-    setFavoriteError("Couldn't delete that song: check your connection and try again.");
+    scheduleDelete(id, sheet?.title ?? "");
   }
 
-  const sortedSheets = useMemo(() => sortLibrary(sheets, sortOrder), [sheets, sortOrder]);
+  // Songs waiting to be deleted, or deleted this visit, are left out of every
+  // list here, whether the list came from memory, the device or the server.
+  const deletes = useSyncExternalStore(subscribeDeletes, deleteState, serverDeleteState);
+  const liveSheets = useMemo(() => sheets.filter((s) => !isDeleted(deletes, s.id)), [sheets, deletes]);
+
+  const sortedSheets = useMemo(() => sortLibrary(liveSheets, sortOrder), [liveSheets, sortOrder]);
   /** Every label in use, for the filter row and the dialog's suggestions. */
-  const libraryLabels = useMemo(() => allLabels(sheets), [sheets]);
+  const libraryLabels = useMemo(() => allLabels(liveSheets), [liveSheets]);
   // A filter on a label that has since left its last song filters nothing.
   const labelFilter = pickedLabel && libraryLabels.some((l) => l.toLowerCase() === pickedLabel.toLowerCase()) ? pickedLabel : null;
   const visibleSheets = useMemo(() => {
@@ -235,7 +228,7 @@ export function useLeadSheetLibrary() {
     user,
     authLoading,
     listReady,
-    sheets,
+    sheets: liveSheets,
     sortedSheets,
     visibleSheets,
     offline,

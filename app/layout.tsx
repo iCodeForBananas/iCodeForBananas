@@ -16,6 +16,8 @@ import InstallPrompt from "./components/InstallPrompt";
 import UpdateAvailable from "./components/UpdateAvailable";
 import ToolEngagement from "./components/ToolEngagement";
 import ClickTracker from "./analytics/_components/ClickTracker";
+import { CommandPaletteProvider } from "./components/ui/command-palette";
+import SiteCommands from "./components/SiteCommands";
 
 /**
  * Geist Mono, declared here rather than taken from geist/font/mono so it is
@@ -145,15 +147,21 @@ export default function RootLayout({
         <ThemeProvider>
           {/* Radix Themes, in the look of the page's workspace. */}
           <WorkspaceTheme>
-            <FavoriteChordsProvider>
-              <div id='app-shell' className='flex flex-col h-dvh overflow-hidden bg-surface-base font-sans text-ink-primary'>
-                <Header />
-                <div id='main-content' className='flex-1 min-w-0 overflow-y-auto flex flex-col bg-surface-base'>
-                  <MusicFavoritesBar />
-                  {children}
+            {/* Cmd/Ctrl+K on every page: the tools from SiteCommands, plus
+                whatever the open page adds (a song's actions, the library's
+                songs). Inside the theme, since the palette is a Radix dialog. */}
+            <CommandPaletteProvider>
+              <FavoriteChordsProvider>
+                <div id='app-shell' className='flex flex-col h-dvh overflow-hidden bg-surface-base font-sans text-ink-primary'>
+                  <Header />
+                  <div id='main-content' className='flex-1 min-w-0 overflow-y-auto flex flex-col bg-surface-base'>
+                    <MusicFavoritesBar />
+                    {children}
+                  </div>
                 </div>
-              </div>
-            </FavoriteChordsProvider>
+              </FavoriteChordsProvider>
+              <SiteCommands />
+            </CommandPaletteProvider>
             {/* Inside Theme: a solid button's fill is Radix's accent color,
                 which is only defined under it. */}
             <InstallPrompt />

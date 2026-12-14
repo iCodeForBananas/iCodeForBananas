@@ -193,8 +193,8 @@ function CommandPalette({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={onKeyDown}
-              placeholder='Search songs and commands'
-              aria-label='Search songs and commands'
+              placeholder='Search tools, songs and commands'
+              aria-label='Search tools, songs and commands'
               role='combobox'
               aria-expanded
               aria-controls='command-palette-list'

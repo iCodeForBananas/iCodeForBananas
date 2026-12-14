@@ -26,6 +26,7 @@ import { getPlainText, OfflineBadge } from "./shared";
 import { useLeadSheetLibrary } from "./useLibrary";
 import { goTo, warmSong } from "./offlineNav";
 import { useCommands } from "@/app/components/ui/command-palette";
+import DeletedToast from "./DeletedToast";
 import { Button } from "@/app/components/ui/button";
 import { DropdownMenu, Select } from "@radix-ui/themes";
 import { type SortOrder } from "./library";
@@ -268,6 +269,7 @@ export default function LeadSheetList() {
               </div>
             )}
             {favoriteError && <p className='text-sm font-medium text-danger'>{favoriteError}</p>}
+            <DeletedToast />
           </div>
         </div>
 
@@ -314,9 +316,8 @@ export default function LeadSheetList() {
                   onCopy={() => handleCopyText(sheet)}
                   onShare={() => handleShare(sheet)}
                   onVisibility={(next) => void setVisibility(sheet, next)}
-                  onDelete={() => {
-                    if (confirm(`Delete "${sheet.title || "Untitled"}"?`)) deleteSheet(sheet.id);
-                  }}
+                  // No confirm: the delete waits behind an Undo (DeletedToast).
+                  onDelete={() => deleteSheet(sheet.id)}
                 />
               ))}
             </ul>

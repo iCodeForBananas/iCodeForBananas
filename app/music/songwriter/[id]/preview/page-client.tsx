@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { createClient } from "@/utils/backend/client";
 import { useAuth } from "@/app/hooks/useAuth";
-import { Globe, History, Link2, Lock, Minimize2, Pencil, Plus, Replace, Tag, Trash2 } from "lucide-react";
+import { Globe, History, Link2, Lock, Minimize2, Pencil, Plus, Redo2, Replace, Tag, Trash2, Undo2 } from "lucide-react";
 import { VISIBILITIES, type Visibility } from "../../sharing";
 import ReplaceChordBar from "../../ReplaceChordBar";
 import VoiceDump from "../../VoiceDump";
@@ -25,8 +25,8 @@ import {
 } from "../../shared";
 import { cacheSheet, forgetSheet, getCachedSheet, getCachedSheetList, queuePendingEdit } from "../../offlineCache";
 import { goTo } from "../../offlineNav";
-import { forgetWrite, trackWrite, writeSettled } from "../../pendingWrites";
-import { forgetInLibrary } from "../../useLibrary";
+import { forgetWrite, writeSettled } from "../../pendingWrites";
+import { scheduleDelete } from "../../deleteLater";
 import { useCommands } from "@/app/components/ui/command-palette";
 import { SongTakes } from "../../SongTakes";
 import { PrintChords } from "../../PrintChords";
@@ -138,16 +138,41 @@ function loadColumnWidthVw(id: string): number {
  * Edit mode's way out. It floats over the sheet rather than sitting above it,
  * so going into edit mode moves nothing: the song stays where it was read.
  */
-function EditModeDone({ onDone }: { onDone: () => void }) {
+function EditModeDone({
+  onDone,
+  onUndo,
+  onRedo,
+  canUndo,
+  canRedo,
+}: {
+  onDone: () => void;
+  onUndo: () => void;
+  onRedo: () => void;
+  canUndo: boolean;
+  canRedo: boolean;
+}) {
   return (
     <div className='fixed bottom-6 right-6 z-[60] flex items-center gap-3 rounded-full bg-surface-overlay py-2 pl-4 pr-2 shadow-lg ring-1 ring-line-subtle print:hidden'>
       <span className='text-sm text-ink-muted'>Tap a line to edit it</span>
+      <span className='flex items-center gap-1'>
+        <Button data-track='songwriter.preview.undo' variant='ghost' type='button' size='icon-sm' onClick={onUndo} disabled={!canUndo} aria-label='Undo' title='Undo (Ctrl+Z)'>
+          <Undo2 className='h-4 w-4' />
+        </Button>
+        <Button data-track='songwriter.preview.redo' variant='ghost' type='button' size='icon-sm' onClick={onRedo} disabled={!canRedo} aria-label='Redo' title='Redo (Ctrl+Shift+Z)'>
+          <Redo2 className='h-4 w-4' />
+        </Button>
+      </span>
       <Button data-track='songwriter.preview.done' variant="primary" type='button' size='sm' onClick={onDone} className='shrink-0 rounded-full'>
         Done
       </Button>
     </div>
   );
 }
+
+/** What an edit can change, and so what undo puts back. */
+type SongSnapshot = Pick<LeadSheet, "title" | "capo" | "sections">;
+/** Edits kept for undo; the oldest drop off past this. */
+const MAX_UNDO = 200;
 
 const samePos = (a: LinePos | null, sectionIndex: number, lineIndex: number) =>
   !!a && a.sectionIndex === sectionIndex && a.lineIndex === lineIndex;
@@ -1192,6 +1217,24 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
   /** Bumped by a failure, so the edits queued behind it know to stand down. */
   const editGeneration = useRef(0);
 
+  /**
+   * Undo and redo for those edits: each one keeps the title, capo and sections
+   * it replaced, and undoing is just another edit that puts them back, saved
+   * the same way. A failed save clears both stacks, since the sheet has
+   * already jumped back to what the server holds and the stacks no longer
+   * describe a path to it. History lasts as long as this page is open on
+   * this song.
+   */
+  const undoStack = useRef<SongSnapshot[]>([]);
+  const redoStack = useRef<SongSnapshot[]>([]);
+  const [historyDepth, setHistoryDepth] = useState({ undo: 0, redo: 0 });
+  const syncHistory = () => setHistoryDepth({ undo: undoStack.current.length, redo: redoStack.current.length });
+  useEffect(() => {
+    undoStack.current = [];
+    redoStack.current = [];
+    setHistoryDepth({ undo: 0, redo: 0 });
+  }, [id]);
+
   const applySheetEdit = (
     edit: (sections: Section[]) => Section[] | null,
     failure: string
@@ -1203,13 +1246,22 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
 
   /** Same as applySheetEdit, for any of the fields persistSheet writes: the title and capo too. */
   const applySongEdit = (
-    edit: (base: LeadSheet) => Partial<Pick<LeadSheet, "title" | "capo" | "sections">> | null,
-    failure: string
+    edit: (base: LeadSheet) => Partial<SongSnapshot> | null,
+    failure: string,
+    history: "edit" | "undo" | "redo" = "edit"
   ) => {
     const base = latestSheet.current;
     if (!base) return;
     const change = edit(base);
     if (!change) return;
+    const before: SongSnapshot = { title: base.title, capo: base.capo, sections: base.sections };
+    if (history === "undo") redoStack.current.push(before);
+    else {
+      undoStack.current.push(before);
+      if (undoStack.current.length > MAX_UNDO) undoStack.current.shift();
+      if (history === "edit") redoStack.current = [];
+    }
+    syncHistory();
     const next: LeadSheet = { ...base, ...change, updated_at: new Date().toISOString() };
     // Nothing in flight means what's on screen is what the server has.
     if (pendingWrites.current === 0) savedSheet.current = base;
@@ -1231,6 +1283,9 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
           message = failure;
         }
         editGeneration.current += 1;
+        undoStack.current = [];
+        redoStack.current = [];
+        syncHistory();
         const back = savedSheet.current ?? base;
         latestSheet.current = back;
         setSheet(back);
@@ -1240,6 +1295,47 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
       }
     });
   };
+
+  /**
+   * Step back or forward through the edits. A line or section open for typing
+   * is closed first: what it points at may not be there after the jump.
+   */
+  const stepHistory = (direction: "undo" | "redo") => {
+    const snapshot = (direction === "undo" ? undoStack : redoStack).current.pop();
+    if (!snapshot) return;
+    setLineFocus(null);
+    setLineDraft(null);
+    setLineActive(null);
+    setSectionEdit(null);
+    setSectionAfter(null);
+    applySongEdit(
+      () => snapshot,
+      direction === "undo"
+        ? "Couldn't undo that — check your connection and try again."
+        : "Couldn't redo that — check your connection and try again.",
+      direction
+    );
+  };
+  const stepHistoryRef = useRef(stepHistory);
+  useEffect(() => {
+    stepHistoryRef.current = stepHistory;
+  });
+  // Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z (or Ctrl+Y) anywhere on the song, except
+  // in a field being typed in, where the keys undo the typing instead.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.defaultPrevented) return;
+      const key = e.key.toLowerCase();
+      const redo = (key === "z" && e.shiftKey) || (key === "y" && !e.shiftKey);
+      if (key !== "z" && !redo) return;
+      const el = e.target as HTMLElement | null;
+      if (el?.closest("input, textarea, select, [contenteditable]")) return;
+      e.preventDefault();
+      stepHistoryRef.current(redo ? "redo" : "undo");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   /**
    * Take a line out of the song — the bin beside it, or emptying it. The gap
@@ -1449,38 +1545,19 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
 
   const [deleting, setDeleting] = useState(false);
   /**
-   * Delete the song for good, after asking. Row level security only lets the
-   * owner delete, and a refused delete removes no row without an error, so
-   * the row count is what says it worked.
+   * Back to the library, with the song already out of it and an Undo there
+   * for a few seconds before the delete is sent (deleteLater.ts).
    */
-  const handleDelete = async () => {
+  const handleDelete = () => {
     if (!sheet || deleting) return;
-    if (!confirm(`Delete "${sheet.title || "Untitled"}"? This can't be undone.`)) return;
-    // Offline there is nothing to send, and the library's full-page load
-    // would only bring the song back.
+    // Offline the delete could not be sent when its time came, and the song
+    // would only come back.
     if (typeof navigator !== "undefined" && !navigator.onLine) {
       alert("Couldn't delete this song. Check your connection and try again.");
       return;
     }
     setDeleting(true);
-    // Back to the library at once, with the song already out of it; the
-    // library waits for the delete (pendingWrites) before it reads the list.
-    const kept = sheet;
-    const deleted = (async () => {
-      const { data, error } = await createClient()!.from("lead_sheets").delete().eq("id", id).select("id");
-      if (error || !data?.length) throw error ?? new Error("not deleted");
-    })();
-    forgetInLibrary(id);
-    await forgetSheet(id).catch(() => {});
-    void trackWrite(id, deleted).then(async (ok) => {
-      if (ok) {
-        track("delete_song", { item_id: id });
-        return;
-      }
-      forgetWrite(id);
-      await cacheSheet(kept).catch(() => {});
-      alert(`Couldn't delete "${kept.title || "Untitled"}". Check your connection and try again.`);
-    });
+    scheduleDelete(id, sheet.title);
     goTo(router, "/music/songwriter");
   };
 
@@ -1891,7 +1968,15 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
 
       {/* Screen view */}
       <div className='print:hidden flex flex-col flex-1 min-h-0'>
-        {editMode && <EditModeDone onDone={leaveEditMode} />}
+        {editMode && (
+          <EditModeDone
+            onDone={leaveEditMode}
+            onUndo={() => stepHistory("undo")}
+            onRedo={() => stepHistory("redo")}
+            canUndo={historyDepth.undo > 0}
+            canRedo={historyDepth.redo > 0}
+          />
+        )}
         {fullscreen ? (
           <div className='fixed inset-0 z-50 flex bg-surface-base'>
             <div className='relative flex flex-col flex-1 min-w-0'>
