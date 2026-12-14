@@ -154,7 +154,7 @@ export default function LeadSheetList() {
           <p className='text-ink-muted mb-6'>Sign in to create and manage your lead sheets.</p>
           <Link
             data-track='songwriter.sign-in'
-            href='/login'
+            href='/login?returnTo=%2Fsongwriter'
             className='inline-block rounded-md bg-surface-base px-6 py-2 text-sm font-medium text-primary-text'
           >
             Sign In

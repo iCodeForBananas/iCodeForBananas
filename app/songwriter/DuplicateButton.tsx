@@ -27,7 +27,7 @@ export function DuplicateButton({ song }: { song: ForkSource }) {
 
   async function duplicate() {
     if (!user) {
-      router.push("/login");
+      router.push(`/login?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`);
       return;
     }
     setBusy(true);

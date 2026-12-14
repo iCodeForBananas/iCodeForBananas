@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { signUp } from "@/utils/backend/auth";
 import { useRouter } from "next/navigation";
-import { useReturnTo } from "@/app/lib/useReturnTo";
+import { AFTER_SIGN_IN, authHref, useReturnTo } from "@/app/lib/useReturnTo";
 import { Button } from "@/app/components/ui/button";
 import { Input } from "@/app/components/ui/input";
 import { Bento } from "@/app/components/ui/bento";
@@ -59,12 +59,12 @@ export default function RegisterForm() {
     if (safeReturnTo) {
       window.location.href = safeReturnTo;
     } else {
-      router.push("/workout-tracker");
+      router.push(AFTER_SIGN_IN);
       router.refresh();
     }
   };
 
-  const loginHref = safeReturnTo ? `/login?returnTo=${encodeURIComponent(safeReturnTo)}` : "/login";
+  const loginHref = authHref("/login", safeReturnTo);
 
   if (checkEmail) {
     return (

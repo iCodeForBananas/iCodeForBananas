@@ -9,6 +9,7 @@ import { useAuth } from "@/app/hooks/useAuth";
 import { cn } from "@/app/lib/utils";
 import ModePicker from "./ModePicker";
 import { isWindowTool } from "./toolWindow/tools";
+import { authHref, useReturnTo } from "@/app/lib/useReturnTo";
 import { ANALYTICS_TABS } from "@/app/analytics/_lib/tabs";
 
 type HeaderMenuModule = typeof import("./HeaderMenu");
@@ -82,6 +83,9 @@ const focusRing =
  */
 export default function Header() {
   const pathname = usePathname();
+  // Signing in comes back here; on the sign-in pages, to wherever they were already headed.
+  const returnTo = useReturnTo();
+  const here = pathname === "/login" || pathname === "/register" ? returnTo : pathname;
   const { user, loading: authLoading, signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [MenuComponent, setMenuComponent] = useState<HeaderMenuModule["default"] | null>(null);
@@ -198,7 +202,7 @@ export default function Header() {
       </Button>
     ) : (
       <Button asChild variant='ghost'>
-        <Link data-track='header.sign-in' href='/login' aria-label='Sign in' title='Sign in'>
+        <Link data-track='header.sign-in' href={authHref("/login", here)} aria-label='Sign in' title='Sign in'>
           <LogIn className='h-4 w-4' />
           <span className='lg:max-[1439px]:hidden'>Sign in</span>
         </Link>
@@ -304,7 +308,7 @@ export default function Header() {
               thing a new visitor came to the corner for. */}
           {!authLoading && !user && (
             <Button asChild variant='primary' size='sm' className='ml-1'>
-              <Link data-track='header.create-account' href='/register' aria-current={pathname === "/register" ? "page" : undefined}>
+              <Link data-track='header.create-account' href={authHref("/register", here)} aria-current={pathname === "/register" ? "page" : undefined}>
                 <UserPlus className='h-4 w-4' />
                 Create account
               </Link>

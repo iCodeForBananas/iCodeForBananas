@@ -3,6 +3,8 @@ import Home from "./page-client";
 import { SITE_NAME, SITE_URL } from "./lib/site";
 import { jsonLdString } from "./songwriter/seo";
 import { PUBLISHER } from "./lib/seo";
+import { backendConfigured, LAST_USER_KEY } from "@/utils/backend/config";
+import HomeRedirect from "./HomeRedirect";
 
 // What search results show for the site. The root page's title is not run
 // through the layout's "%s | iCodeForBananas" template, so it names the site itself.
@@ -48,6 +50,15 @@ const ORG_JSON_LD = {
 export default function Page() {
   return (
     <>
+      {/* Signed in: straight to the songs, before the front page paints. */}
+      {backendConfigured && (
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem(${JSON.stringify(LAST_USER_KEY)}))location.replace("/songwriter")}catch(e){}`,
+          }}
+        />
+      )}
+      <HomeRedirect />
       <script type='application/ld+json' dangerouslySetInnerHTML={{ __html: jsonLdString([WEBSITE_JSON_LD, ORG_JSON_LD]) }} />
       <Home />
     </>

@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { signIn } from "@/utils/backend/auth";
 import { useRouter } from "next/navigation";
-import { useReturnTo } from "@/app/lib/useReturnTo";
+import { AFTER_SIGN_IN, authHref, useReturnTo } from "@/app/lib/useReturnTo";
 import { Button } from "@/app/components/ui/button";
 import { Input } from "@/app/components/ui/input";
 import { Bento } from "@/app/components/ui/bento";
@@ -39,7 +39,7 @@ export default function LoginForm() {
     if (returnTo) {
       window.location.href = returnTo;
     } else {
-      router.push("/workout-tracker");
+      router.push(AFTER_SIGN_IN);
       router.refresh();
     }
   };
@@ -83,7 +83,7 @@ export default function LoginForm() {
         </p>
         <p className='mt-5 text-center text-13 text-ink-muted'>
           New here?{" "}
-          <Link data-track='login.login-form.create-an-account' href='/register' className='underline hover:text-ink-primary'>
+          <Link data-track='login.login-form.create-an-account' href={authHref("/register", returnTo)} className='underline hover:text-ink-primary'>
             Create an account
           </Link>
         </p>

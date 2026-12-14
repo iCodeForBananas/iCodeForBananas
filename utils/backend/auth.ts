@@ -2,7 +2,7 @@
 
 // Browser sign-in and session calls against the Amplify backend's auth API.
 
-import { backendConfigured } from "@/utils/backend/config";
+import { backendConfigured, LAST_USER_KEY } from "@/utils/backend/config";
 
 export interface AppUser {
   id: string;
@@ -38,7 +38,7 @@ const toUser = (u: { id: string; email?: string | null } | null | undefined): Ap
  * copies on a device with no signal. It is a rendering hint only: the data
  * API still checks the real session on every request once back online.
  */
-const LAST_USER = "icfb:last-user";
+const LAST_USER = LAST_USER_KEY;
 const isOffline = () => typeof navigator !== "undefined" && !navigator.onLine;
 
 function remember(user: AppUser | null) {
