@@ -6,9 +6,9 @@ import { PUBLISHER } from "./lib/seo";
 
 // What search results show for the site. The root page's title is not run
 // through the layout's "%s | iCodeForBananas" template, so it names the site itself.
-const TITLE = `${SITE_NAME}: Chord Progressions & Chord Chart Maker`;
+const TITLE = `${SITE_NAME}: Songwriting Tool for Chord Charts & Progressions`;
 const DESCRIPTION =
-  "Free songwriting tools: find chord progressions by mood, hear them in your key, and write chord charts with chords over lyrics. Plus guitar chord charts, a tuner and more.";
+  "The most advanced songwriting tool on the internet, and the easiest to use. Chord charts, progressions by feeling, voice mode, transpose, play mode and more. Free.";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
