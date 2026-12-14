@@ -24,11 +24,11 @@ const focusRing =
   "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 const ctaPrimary = cn(
-  "inline-flex items-center justify-center gap-2 rounded-md bg-primary-solid px-6 py-3.5 text-base font-semibold text-ink-on-primary transition-opacity duration-120 ease-ui hover:opacity-90 motion-reduce:transition-none",
+  "inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary-solid px-6 py-3.5 sm:w-auto text-base font-semibold text-ink-on-primary transition-opacity duration-120 ease-ui hover:opacity-90 motion-reduce:transition-none",
   focusRing,
 );
 const ctaSecondary = cn(
-  "inline-flex items-center justify-center gap-2 rounded-md border border-line-strong px-6 py-3.5 text-base font-semibold text-ink-primary transition-colors duration-120 ease-ui hover:bg-surface-overlay motion-reduce:transition-none",
+  "inline-flex w-full items-center justify-center gap-2 rounded-md border border-line-strong px-6 py-3.5 sm:w-auto text-base font-semibold text-ink-primary transition-colors duration-120 ease-ui hover:bg-surface-overlay motion-reduce:transition-none",
   focusRing,
 );
 
@@ -50,14 +50,14 @@ export default function Home() {
   return (
     <main data-track-view='home.page' className='flex-1 bg-surface-base'>
       <section data-track-view='home.hero' className='border-b border-line-subtle bg-surface-sunken'>
-        <div className='mx-auto flex max-w-6xl flex-col gap-6 px-4 py-16 sm:px-6 sm:py-24'>
-          <h1 className='max-w-4xl font-display text-4xl font-semibold leading-tight sm:text-6xl'>
+        <div className='mx-auto flex max-w-6xl flex-col gap-4 px-5 py-10 sm:gap-6 sm:px-6 sm:py-24'>
+          <h1 className='max-w-4xl text-balance font-display text-[2rem] font-semibold leading-[1.15] sm:text-6xl sm:leading-tight'>
             The most advanced songwriting tool on the internet. And the easiest to use.
           </h1>
-          <p className='max-w-2xl text-lg text-ink-muted sm:text-xl'>
+          <p className='max-w-2xl text-base text-ink-muted sm:text-xl'>
             Find the chords, write the words, and finish the song in one place. Free, right in your browser.
           </p>
-          <div className='flex flex-wrap gap-3 pt-2'>
+          <div className='flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap'>
             <Link data-track='home.hero-songwriter' href='/songwriter' className={ctaPrimary}>
               Start writing <ArrowRight className='h-4 w-4' aria-hidden />
             </Link>
@@ -71,25 +71,25 @@ export default function Home() {
       <section
         data-track-view='home.features'
         aria-labelledby='features-heading'
-        className='mx-auto flex max-w-6xl flex-col gap-8 px-4 py-16 sm:px-6 sm:py-20'
+        className='mx-auto flex max-w-6xl flex-col gap-5 px-5 py-10 sm:gap-8 sm:px-6 sm:py-20'
       >
-        <h2 id='features-heading' className='font-display text-3xl font-semibold sm:text-4xl'>
+        <h2 id='features-heading' className='font-display text-2xl font-semibold sm:text-4xl'>
           Everything it does
         </h2>
-        <ul className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
+        <ul className='grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3'>
           {FEATURES.map(({ icon: Icon, name, text, href }) => (
             <li key={name}>
               <Link
                 data-track='home.feature'
                 href={href}
                 className={cn(
-                  "flex h-full items-start gap-4 rounded-lg border border-line-subtle bg-surface-raised p-5 transition-colors hover:border-line-strong",
+                  "flex h-full items-start gap-3 rounded-lg border border-line-subtle bg-surface-raised p-4 transition-colors sm:gap-4 sm:p-5 hover:border-line-strong",
                   focusRing,
                 )}
               >
-                <Icon className='mt-0.5 h-6 w-6 shrink-0 text-primary-text' aria-hidden />
-                <span className='flex flex-col gap-1'>
-                  <span className='text-lg font-semibold'>{name}</span>
+                <Icon className='mt-0.5 h-5 w-5 shrink-0 text-primary-text sm:h-6 sm:w-6' aria-hidden />
+                <span className='flex flex-col gap-0.5 sm:gap-1'>
+                  <span className='text-base font-semibold sm:text-lg'>{name}</span>
                   <span className='text-sm text-ink-muted'>{text}</span>
                 </span>
               </Link>

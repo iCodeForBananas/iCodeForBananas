@@ -31,6 +31,7 @@ import { SongTakes } from "../../SongTakes";
 import { PrintChords } from "../../PrintChords";
 import { sheetToSong } from "../../song";
 import InlineLineInput, { openLineAt } from "../../InlineLineInput";
+import { stepLine } from "../../lineStep";
 import { LINE_POS_ATTR, readLineDrop, useSheetChordDrag, type LineDrop } from "../../SheetChordDrag";
 import { moveChordBetweenLines, placeChordFromText, storedDropOffset } from "../../chordMove";
 import SectionEditor from "../../SectionEditor";
@@ -164,6 +165,8 @@ interface LineEditing {
   onCommit: (pos: LinePos, text: string, insert: boolean, andAnother: boolean) => void;
   onDelete: (pos: LinePos, expected: string) => void;
   onDraft: (pos: LinePos) => void;
+  /** Up or Down from the open line: saves it and opens the next one. True when it moved. */
+  onStep: (pos: LinePos, dir: 1 | -1, text: string, caretX: number | null) => boolean;
   /**
    * A chord dragged to `drop`: the `index`th chord shown on a line, or one
    * dragged out of the line open for typing, which is saved as `text` (what
@@ -558,6 +561,7 @@ const SheetContent = memo(function SheetContent({
                             onFocused={editing.onFocused}
                             onClose={editing.onClose}
                             onCommit={(text, another) => editing.onCommit(pos, text, false, another)}
+                            onStep={(dir, text, x) => editing.onStep(pos, dir, text, x)}
                             onDelete={(expected) => editing.onDelete(pos, expected)}
                             leading={onMoveLine ? grip : null}
                             chordOut={{
@@ -1283,6 +1287,22 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
       removeLine(pos, expected);
     },
     onDraft: (pos) => setLineDraft(pos),
+    onStep: (pos, dir, text, caretX) => {
+      const sections = latestSheet.current?.sections ?? [];
+      const stored = (sections[pos.sectionIndex]?.content ?? "").split("\n")[pos.lineIndex];
+      const removed = text.trim() === "" && stored !== undefined && stored.trim() !== "";
+      const next = stepLine(sections.map((s) => s.content ?? ""), pos, dir, removed);
+      if (!next) return false;
+      // Keep the caret's column: open the next line where it sits on screen.
+      const row = document.querySelector(`[${LINE_POS_ATTR}="${next.sectionIndex}:${next.lineIndex}"]`);
+      if (row && caretX !== null) {
+        const r = row.getBoundingClientRect();
+        openLineAt(caretX, r.top + r.height / 2);
+      }
+      commitLine(pos, text, false, false);
+      setLineActive(next);
+      return true;
+    },
     onDiscardDraft: () => setLineDraft(null),
     onMoveChord: (from, chord, drop) => {
       const offsetIn = (line: string) => storedDropOffset(line, drop.lyric, drop.lyricBefore, drop.chordsBefore);

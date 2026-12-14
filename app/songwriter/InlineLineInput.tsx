@@ -19,6 +19,8 @@ import { removeChordSpaced } from "./chordSpacing";
  * - Enter saves it and opens a new line underneath, so a verse gets typed in
  *   one go.
  * - Escape puts the text back the way it was.
+ * - Up and Down save it and move to the line above or below, once the caret
+ *   is on the first or last row of a wrapped line.
  * - The bin past the end of the line deletes the line outright.
  * - A chord can be dragged along the line, or off it onto another one.
  *
@@ -34,6 +36,7 @@ export default function InlineLineInput({
   onCommit,
   onDelete,
   onClose,
+  onStep,
   leading,
   chordOut,
   className = "relative",
@@ -57,6 +60,11 @@ export default function InlineLineInput({
   onDelete: (expected: string) => void;
   /** Called once focus leaves the editor, after any save. */
   onClose?: () => void;
+  /**
+   * Up or Down: move to the line above or below, given the text as typed and
+   * the caret's x on screen. The parent saves it; true when it moved.
+   */
+  onStep?: (dir: 1 | -1, text: string, caretX: number | null) => boolean;
   /** Shown before the line, in the margin: the line's drag grip. */
   leading?: ReactNode;
   /**
@@ -98,6 +106,8 @@ export default function InlineLineInput({
       },
     },
   );
+  /** Set once Up or Down has moved on, so the blur that follows doesn't close the next line. */
+  const stepped = useRef(false);
   /** Focus is taken once, even where an effect runs twice (React's dev check). */
   const opened = useRef(false);
 
@@ -176,6 +186,7 @@ export default function InlineLineInput({
             setText(now);
           }}
           onBlur={() => {
+            if (stepped.current) return;
             commit(false);
             onClose?.();
           }}
@@ -183,6 +194,21 @@ export default function InlineLineInput({
             if (e.key === "Enter") {
               e.preventDefault();
               commit(true);
+            } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && onStep) {
+              if (e.shiftKey || e.altKey || e.metaKey || e.ctrlKey || e.nativeEvent.isComposing) return;
+              const el = e.currentTarget;
+              const caret = caretRect(el);
+              const box = el.getBoundingClientRect();
+              const row = parseFloat(getComputedStyle(el).lineHeight) || 24;
+              // On a wrapped line, the arrows move between its rows first.
+              if (caret && e.key === "ArrowDown" && caret.bottom + row / 2 < box.bottom) return;
+              if (caret && e.key === "ArrowUp" && caret.top - row / 2 > box.top) return;
+              e.preventDefault();
+              const now = emitted.current ?? text;
+              if (onStep(e.key === "ArrowDown" ? 1 : -1, now, caret ? caret.left : null)) {
+                committed.current = now;
+                stepped.current = true;
+              }
             } else if (e.key === "Escape") {
               e.preventDefault();
               const el = e.currentTarget;
@@ -230,6 +256,16 @@ function inked(line: string): ReactNode {
       </span>
     ),
   );
+}
+
+/** Where the caret is on screen, when it's in `el`. */
+function caretRect(el: HTMLElement): DOMRect | null {
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount || !el.contains(sel.focusNode)) return null;
+  const range = sel.getRangeAt(0).cloneRange();
+  range.collapse(false);
+  const rect = range.getClientRects()[0] ?? null;
+  return rect && (rect.width || rect.height) ? rect : null;
 }
 
 // --- Opening at a point ------------------------------------------------------
