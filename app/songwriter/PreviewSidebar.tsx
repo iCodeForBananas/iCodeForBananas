@@ -15,7 +15,7 @@ import { MIN_BPM, MAX_BPM, clampBpm } from "./Tempo";
 import type { KitSettings } from "./kit";
 import { useKitStep } from "./KitPlayer";
 import DrumControls, { KitPresetSelect } from "./DrumEditor";
-import { MAX_SWING } from "./DrumMachine";
+import { MAX_SWING } from "./drumSettings";
 import { ControlRow } from "./SidebarRows";
 import styles from "./songwriter.module.css";
 

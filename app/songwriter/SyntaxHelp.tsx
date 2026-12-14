@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Check, Copy, X } from "lucide-react";
 import { Dialog, Flex } from "@radix-ui/themes";
 import { Button } from "@/app/components/ui/button";
-import { DRUM_PATTERNS } from "./DrumMachine";
+import { DRUM_PATTERNS } from "./drumSettings";
 import { ACCENT_GROUPS } from "./accents";
 import { useSongbookPortal } from "./portal";
 

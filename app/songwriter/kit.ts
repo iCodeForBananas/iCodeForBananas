@@ -19,7 +19,7 @@ import {
   normalizeDrumSettings,
   type DrumSettings,
   type KickStyle,
-} from "./DrumMachine";
+} from "./drumSettings";
 
 // ── Layers ────────────────────────────────────────────────────────────────────
 

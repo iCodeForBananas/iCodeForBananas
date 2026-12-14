@@ -61,7 +61,6 @@ import {
   stripCueMarkers,
 } from "../../cues";
 import { DEFAULT_KIT, kitFromMetadata, kitToMetadata, type KitSettings } from "../../kit";
-import { KitPlayer } from "../../KitPlayer";
 import styles from "../../songwriter.module.css";
 import TopBar from "../../TopBar";
 import ShareMenu from "../../ShareMenu";
@@ -91,6 +90,8 @@ import {
 const RevisionHistory = dynamic(() => import("../../RevisionHistory").then((m) => m.RevisionHistory), { ssr: false });
 const PreviewSidebar = dynamic(() => import("../../PreviewSidebar"), { ssr: false });
 const ProgressionsPanel = dynamic(() => import("../../ProgressionsPanel"), { ssr: false });
+// Silent until the drums play, so the engine loads after the page rather than with it.
+const KitPlayer = dynamic(() => import("../../KitPlayer").then((m) => m.KitPlayer), { ssr: false });
 const PerformanceView = dynamic(() => import("../../PerformanceView").then((m) => m.PerformanceView), {
   ssr: false,
 });

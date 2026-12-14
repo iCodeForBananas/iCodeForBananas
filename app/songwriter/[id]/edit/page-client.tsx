@@ -44,7 +44,7 @@ import {
   hasDrumSettingsLine,
   parseDrumSettingsLine,
   stripDrumSettings,
-} from "../../DrumMachine";
+} from "../../drumSettings";
 import TapTiming from "../../TapTiming";
 import SyntaxHelp from "../../SyntaxHelp";
 import FreeformColumns from "../../FreeformColumns";

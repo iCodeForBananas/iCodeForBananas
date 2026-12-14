@@ -3,7 +3,7 @@ import {
   formatDrumSettings,
   isDefaultDrumSettings,
   normalizeDrumSettings,
-} from "./DrumMachine";
+} from "./drumSettings";
 
 /**
  * The song as the plain text the editor types and revision history diffs.
