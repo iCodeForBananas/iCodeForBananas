@@ -70,7 +70,7 @@ import { CommentsReview } from "../../LineComments";
 import { useSongComments } from "../../useSongComments";
 import { useAutoFit } from "../../useAutoFit";
 import { readPanelOpen, writePanelOpen } from "../../panelStorage";
-import { PINNED_KEY, pinnedFromMetadata } from "../../pinnedProgressions";
+import { PINNED_KEY, pinnedFromMetadata } from "../../pinnedNames";
 import { track } from "@/app/lib/analytics";
 import { allLabels, labelsOf } from "../../labels";
 import LabelsDialog from "../../LabelsDialog";

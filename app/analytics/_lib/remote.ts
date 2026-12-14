@@ -5,8 +5,17 @@
  * the Analytics view. Without a configured backend all of it is a no-op.
  */
 
-import { createClient } from "@/utils/backend/client";
 import type { UiEvent } from "./journey";
+
+/**
+ * The backend SDK, loaded on first send rather than with the page: the
+ * tracker runs on every route, so a static import would put the whole SDK
+ * in every page's first load.
+ */
+const backend = async () => {
+  const { createClient } = await import("@/utils/backend/client");
+  return createClient();
+};
 
 /** How many rows the view reads at most, newest kept. */
 export const MAX_REMOTE_EVENTS = 50_000;
@@ -62,7 +71,7 @@ export function fromRow(r: UiEventRow): UiEvent {
  * it; anything else leaves the batch queued for the next try.
  */
 export async function sendBatch(batch: UiEvent[]): Promise<boolean> {
-  const db = createClient();
+  const db = await backend();
   if (!db) return false;
   const { error } = await db.from("ui_events").insert(batch.map(toRow));
   return !error;
@@ -78,9 +87,9 @@ export type RemoteResult =
  * 1,000-row cap. Only analytics viewers may read them.
  */
 export async function loadRemoteEvents(sinceMs: number): Promise<RemoteResult> {
-  const db = createClient();
-  if (!db) return { status: "unavailable", message: "This build has no backend." };
   try {
+    const db = await backend();
+    if (!db) return { status: "unavailable", message: "This build has no backend." };
     const viewer = await db.rpc("is_analytics_viewer");
     if (viewer.error) return { status: "unavailable", message: viewer.error.message };
     if (!viewer.data) return { status: "not-viewer" };

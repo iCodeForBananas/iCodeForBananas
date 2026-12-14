@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Minus, Pencil, Plus } from "lucide-react";
-import { createClient } from "@/utils/backend/client";
 import { Button } from "@/app/components/ui/button";
 import type { Song } from "@/app/lib/chordPro";
 import { sheetToSong } from "@/app/songwriter/song";
@@ -37,6 +36,8 @@ export function useRecordingSong(songId: string | undefined): SongState | null {
     (async () => {
       let sheet: LeadSheet | null = null;
       try {
+        // Loaded only when recording a song, so the recorder alone doesn't carry the SDK.
+        const { createClient } = await import("@/utils/backend/client");
         const sb = createClient();
         if (sb) {
           const { data } = await sb.from("lead_sheets").select("*").eq("id", songId).maybeSingle();
