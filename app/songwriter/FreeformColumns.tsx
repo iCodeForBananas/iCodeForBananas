@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { useChordDrag } from "./chordDragDom";
-import { fitColumns, type ColumnFit } from "./freeformFit";
+import { fitColumns, PHONE_FONT, PHONE_WIDTH, type ColumnFit } from "./freeformFit";
 
 /**
  * Freeform as one page of text set in newspaper columns: the song flows from
@@ -14,6 +14,10 @@ import { fitColumns, type ColumnFit } from "./freeformFit";
  * (see fitColumns): the largest type at which the song fits across the width
  * in as many columns as there is room for. A song too long for that even at
  * the smallest size scrolls, as a last resort.
+ *
+ * A phone is the exception: one column at a readable size that scrolls, since
+ * shrinking a song to fit a phone screen leaves it unreadable, and the
+ * on-screen keyboard covers half of whatever page it was fitted to.
  *
  * The text is a plain-text editable element rather than a textarea, because
  * only an element's text can run on from one column into the next.
@@ -49,14 +53,58 @@ export default function FreeformColumns({
     const box = boxRef.current;
     const el = textRef.current;
     if (!box || !el) return;
+    if (box.clientWidth < PHONE_WIDTH) {
+      apply(box, el, { cols: 1, fontPx: PHONE_FONT, scroll: true });
+      return;
+    }
     const result: ColumnFit = fitColumns(box.clientWidth, (cols, fontPx) => {
-      apply(el, { cols, fontPx, scroll: false });
+      apply(box, el, { cols, fontPx, scroll: false });
       return el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1;
     });
-    apply(el, result);
+    apply(box, el, result);
   }, []);
 
   const drag = useChordDrag(textRef, emitted, onChange);
+
+  // With the keyboard up, the bottom of the screen is under it. Leave that
+  // much room past the end of the song so its last lines can scroll clear,
+  // and keep the caret in the part of the screen that can still be seen.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const el = textRef.current;
+    if (!vv || !el) return;
+    const keyboard = () => Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+    const reveal = () => {
+      if (document.activeElement !== el) return;
+      const sel = window.getSelection();
+      if (!sel?.rangeCount || !el.contains(sel.focusNode)) return;
+      const range = sel.getRangeAt(0).cloneRange();
+      range.collapse(false);
+      const caret = range.getClientRects()[0];
+      if (!caret) return;
+      const scroller = boxRef.current;
+      if (!scroller) return;
+      const box = scroller.getBoundingClientRect();
+      const bottom = Math.min(box.bottom, vv.offsetTop + vv.height) - 24;
+      const top = Math.max(box.top, vv.offsetTop) + 8;
+      if (caret.bottom > bottom) scroller.scrollTop += caret.bottom - bottom;
+      else if (caret.top < top) scroller.scrollTop -= top - caret.top;
+    };
+    const resize = () => {
+      const k = keyboard();
+      el.style.paddingBottom = k > 0 ? `${k + 24}px` : "";
+      reveal();
+    };
+    resize();
+    vv.addEventListener("resize", resize);
+    vv.addEventListener("scroll", resize);
+    document.addEventListener("selectionchange", reveal);
+    return () => {
+      vv.removeEventListener("resize", resize);
+      vv.removeEventListener("scroll", resize);
+      document.removeEventListener("selectionchange", reveal);
+    };
+  }, []);
 
   // Refit on every change of text and on every resize of the space.
   useLayoutEffect(fit, [value, fit]);
@@ -81,7 +129,10 @@ export default function FreeformColumns({
         data-placeholder={placeholder}
         data-testid='freeform-text'
         data-track='songwriter.freeform-columns.song'
-        onPointerDown={drag.onPointerDown}
+        // A finger on a chord scrolls like anywhere else; chords move with a mouse.
+        onPointerDown={(e) => {
+          if (e.pointerType !== "touch") drag.onPointerDown(e);
+        }}
         onPointerMove={drag.onHover}
         onPointerLeave={drag.onLeave}
         onInput={(e) => {
@@ -101,10 +152,14 @@ export default function FreeformColumns({
   );
 }
 
-function apply(el: HTMLElement, { cols, fontPx, scroll }: ColumnFit) {
+function apply(box: HTMLElement, el: HTMLElement, { cols, fontPx, scroll }: ColumnFit) {
   el.style.columnCount = String(cols);
   el.style.fontSize = `${fontPx}px`;
-  // Scrolling is the fallback only: a song that fits gets a fixed page.
-  el.style.overflowY = scroll ? "auto" : "hidden";
+  // Scrolling is the fallback only: a song that fits gets a fixed page. One
+  // that doesn't grows to its full length and the space around it scrolls;
+  // left to grow on its own, the page would clip it.
+  el.style.overflowY = "hidden";
   el.style.height = scroll ? "auto" : "100%";
+  el.style.minHeight = scroll ? "100%" : "";
+  box.style.overflowY = scroll ? "auto" : "hidden";
 }

@@ -2,7 +2,12 @@
 export const FONT_STEPS = [22, 21, 20, 19, 18, 17, 16, 15, 14, 13];
 /** On a phone the type stops shrinking here, and a long song scrolls instead. */
 export const PHONE_MIN_FONT = 15;
-const PHONE_WIDTH = 640;
+export const PHONE_WIDTH = 640;
+/**
+ * On a phone the song is one column at this size, scrolled like any text. 16px
+ * is the floor iOS needs to not zoom into the field when it is tapped.
+ */
+export const PHONE_FONT = 16;
 /** A column is never narrower than this many ems: room for a lyric line. */
 export const MIN_COLUMN_EM = 18;
 /** The gap between columns, in px (2.5rem). */
