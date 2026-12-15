@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Button } from "@/app/components/ui/button";
 import { useChordDrag } from "./chordDragDom";
 import { fitColumns, PHONE_FONT, PHONE_WIDTH, type ColumnFit } from "./freeformFit";
 
@@ -66,14 +67,22 @@ export default function FreeformColumns({
 
   const drag = useChordDrag(textRef, emitted, onChange);
 
-  // With the keyboard up, the bottom of the screen is under it. Leave that
-  // much room past the end of the song so its last lines can scroll clear,
-  // and keep the caret in the part of the screen that can still be seen.
+  /**
+   * Typing with an on-screen keyboard up: where the part of the screen that
+   * can still be seen is. Null otherwise.
+   */
+  const [typing, setTyping] = useState<{ top: number; height: number } | null>(null);
+
+  // With the keyboard up, most of the screen is under it, and on a phone the
+  // title and buttons take most of what's left. So while typing, the song
+  // takes over everything that can still be seen, and the caret is kept in
+  // view as it moves. The keyboard going away, or Done, puts it back.
   useEffect(() => {
     const vv = window.visualViewport;
     const el = textRef.current;
     if (!vv || !el) return;
-    const keyboard = () => Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+    /** The tallest the visible screen has been: its height with no keyboard. */
+    let tallest = vv.height;
     const reveal = () => {
       if (document.activeElement !== el) return;
       const sel = window.getSelection();
@@ -81,27 +90,36 @@ export default function FreeformColumns({
       const range = sel.getRangeAt(0).cloneRange();
       range.collapse(false);
       const caret = range.getClientRects()[0];
-      if (!caret) return;
       const scroller = boxRef.current;
-      if (!scroller) return;
+      if (!caret || !scroller) return;
       const box = scroller.getBoundingClientRect();
-      const bottom = Math.min(box.bottom, vv.offsetTop + vv.height) - 24;
+      const bottom = Math.min(box.bottom, vv.offsetTop + vv.height) - 16;
       const top = Math.max(box.top, vv.offsetTop) + 8;
       if (caret.bottom > bottom) scroller.scrollTop += caret.bottom - bottom;
       else if (caret.top < top) scroller.scrollTop -= top - caret.top;
     };
-    const resize = () => {
-      const k = keyboard();
-      el.style.paddingBottom = k > 0 ? `${k + 24}px` : "";
-      reveal();
+    const update = () => {
+      tallest = Math.max(tallest, vv.height);
+      // A keyboard takes far more than browser chrome coming and going does.
+      const keyboard = document.activeElement === el && vv.height < tallest - 120;
+      setTyping((prev) => {
+        if (!keyboard) return null;
+        const next = { top: Math.round(vv.offsetTop), height: Math.round(vv.height) };
+        return prev && prev.top === next.top && prev.height === next.height ? prev : next;
+      });
+      requestAnimationFrame(reveal);
     };
-    resize();
-    vv.addEventListener("resize", resize);
-    vv.addEventListener("scroll", resize);
+    update();
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    el.addEventListener("focus", update);
+    el.addEventListener("blur", update);
     document.addEventListener("selectionchange", reveal);
     return () => {
-      vv.removeEventListener("resize", resize);
-      vv.removeEventListener("scroll", resize);
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+      el.removeEventListener("focus", update);
+      el.removeEventListener("blur", update);
       document.removeEventListener("selectionchange", reveal);
     };
   }, []);
@@ -117,7 +135,26 @@ export default function FreeformColumns({
   }, [fit]);
 
   return (
-    <div ref={boxRef} className='h-full min-h-0 w-full'>
+    <div
+      data-track-view={typing ? "songwriter.freeform-columns.typing" : undefined}
+      className={typing ? "fixed inset-x-0 z-[60] flex flex-col bg-surface-base px-4 pb-2 pt-2" : "h-full min-h-0 w-full"}
+      style={typing ? { top: typing.top, height: typing.height } : undefined}
+    >
+      {typing && (
+        <div className='flex shrink-0 justify-end pb-1'>
+          <Button
+            data-track='songwriter.freeform-columns.done'
+            variant='secondary'
+            size='sm'
+            // Keep the caret: the press would otherwise take focus first.
+            onPointerDown={(e) => e.preventDefault()}
+            onClick={() => textRef.current?.blur()}
+          >
+            Done
+          </Button>
+        </div>
+      )}
+      <div ref={boxRef} className={typing ? "min-h-0 w-full flex-1" : "h-full min-h-0 w-full"}>
       <div
         ref={textRef}
         role='textbox'
@@ -148,6 +185,7 @@ export default function FreeformColumns({
         style={{ lineHeight: 1.55 }}
       />
       {drag.overlay}
+      </div>
     </div>
   );
 }

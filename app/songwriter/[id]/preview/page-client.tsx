@@ -1692,7 +1692,8 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
         else leaveEditMode();
       }}
       rightSlot={
-        !editMode ? (
+        <>
+        {!editMode && (
           <div className={styles.sizectl} role='group' aria-label='Text size'>
             <Button
               data-track='songwriter.preview.smaller-text'
@@ -1718,10 +1719,12 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
               A+
             </Button>
           </div>
-        ) : isOwner ? (
-          // Edit lines: talk, and it lands in the song's Brain Dump section.
-          <VoiceDump onPhrase={handlePhrase} floating />
-        ) : undefined
+        )}
+        {/* Talk, and it lands in the song's Brain Dump section: while
+            reading the song or editing its lines. Kept in the same place in
+            both, so switching modes doesn't stop it listening. */}
+        {isOwner && <VoiceDump onPhrase={handlePhrase} floating />}
+        </>
       }
       drumsOpen={drumsOpen}
       onDrumsToggle={toggleDrums}
