@@ -243,6 +243,7 @@ const SheetContent = memo(function SheetContent({
   kit,
   afterBar,
   onEditLabels,
+  flowLines = false,
 }: {
   sheet: LeadSheet;
   fullscreen: boolean;
@@ -273,6 +274,12 @@ const SheetContent = memo(function SheetContent({
   songEditing?: SongEditing;
   /** Tempo the song's beat markers are read at — the live one, not the saved one. */
   bpm?: number;
+  /**
+   * Lets a section run on into the next column, breaking only between lines,
+   * so one long section (a big Brain Dump) fills the columns instead of
+   * standing as one tall block. A heading stays with its first line.
+   */
+  flowLines?: boolean;
 }) {
   const beatTempo = bpm ?? sheet.tempo ?? DEFAULT_BPM;
   const columnsActive = !!(columnCount || columnWidthVw);
@@ -384,8 +391,8 @@ const SheetContent = memo(function SheetContent({
         {sheet.sections.map((section: Section, sectionIndex: number) => {
           const lines = (section.content ?? "").split("\n");
           return (
-            <div key={section.id} style={{ breakInside: "avoid" }}>
-              <div className='relative mb-4'>
+            <div key={section.id} style={{ breakInside: flowLines ? "auto" : "avoid" }}>
+              <div className='relative mb-4' style={flowLines ? { breakAfter: "avoid" } : undefined}>
                 {/* Same span in and out of edit mode, so the heading keeps its
                     height; in edit mode a tap on it renames the section. */}
                 <span
@@ -490,8 +497,8 @@ const SheetContent = memo(function SheetContent({
                   const active = cueIndex !== undefined && cueIndex === activeCueIndex;
                   const seekable = cueIndex !== undefined && !!onSeekToLine;
                   const rowClass = blank
-                    ? "h-3"
-                    : `rounded-md px-2 transition-colors duration-150 ${
+                    ? `h-3 ${flowLines ? "break-inside-avoid" : ""}`
+                    : `rounded-md px-2 ${flowLines ? "break-inside-avoid" : ""} transition-colors duration-150 ${
                         active ? "bg-primary-solid/20 shadow-[inset_3px_0_0_0_var(--ds-color-primary-solid)]" : ""
                       } ${seekable ? "cursor-pointer print:cursor-auto" : ""}`;
                   const body = blank ? null : (
@@ -1930,6 +1937,7 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
                         bpm={bpm}
                         kit={kit}
                         onEditLabels={openLabels}
+                        flowLines={autoFit}
                       />
                     </LineDndProvider>
                   </div>
