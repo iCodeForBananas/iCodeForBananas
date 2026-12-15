@@ -179,7 +179,10 @@ export default function FreeformColumns({
         }}
         className={[
           "h-full w-full whitespace-pre-wrap break-words text-ink-primary outline-none",
-          "[column-gap:2.5rem] [column-rule:1px_solid_var(--color-line-subtle)]",
+          // Each column runs to the foot of the page before the next starts,
+          // rather than the song being split evenly and every column ending
+          // part way down.
+          "[column-fill:auto] [column-gap:2.5rem] [column-rule:1px_solid_var(--color-line-subtle)]",
           "empty:before:pointer-events-none empty:before:text-ink-muted empty:before:content-[attr(data-placeholder)]",
         ].join(" ")}
         style={{ lineHeight: 1.55 }}
