@@ -26,6 +26,26 @@ const recognizerClass = (): RecognizerClass | null => {
 
 const noSubscribe = () => () => {};
 
+/** How long a pause in talking lasts before what was said is saved as one line. */
+export const SAVE_DELAY_MS = 3000;
+
+/** A short, soft beep: the line was saved. Quiet enough not to read as speech. */
+function beep(ctx: AudioContext | null) {
+  if (!ctx) return;
+  void ctx.resume().catch(() => {});
+  const t = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = "sine";
+  osc.frequency.value = 880;
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(0.25, t + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(t);
+  osc.stop(t + 0.16);
+}
+
 type WakeLock = { request: (t: "screen") => Promise<{ release: () => Promise<void> }> };
 
 /** Keeps the screen on while `on`: a phone on a music stand shouldn't lock mid-thought. */
@@ -55,6 +75,10 @@ function useWakeLock(on: boolean) {
  * nothing to confirm, so it can stay on while playing. The browser's own
  * speech recognizer does the listening; it stops on its own after a pause,
  * so it is started again for as long as the mode is on.
+ *
+ * What the recognizer hears is held until the talking has paused for
+ * SAVE_DELAY_MS, so a breath mid-thought doesn't split a line, then saved
+ * as one line with a beep to say so.
  */
 export default function VoiceDump({
   onPhrase,
@@ -68,6 +92,9 @@ export default function VoiceDump({
   const [heard, setHeard] = useState("");
   const [count, setCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  // When the held words save, while a pause is counting down.
+  const [saveAt, setSaveAt] = useState<number | null>(null);
+  const [now, setNow] = useState(0);
   // Asked after hydration: the server has no recognizer, and a button rendered
   // disabled there would stay disabled.
   const Recognizer = useSyncExternalStore(noSubscribe, recognizerClass, () => null);
@@ -78,9 +105,39 @@ export default function VoiceDump({
     phraseRef.current = onPhrase;
   }, [onPhrase]);
 
+  const pending = useRef<string[]>([]);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const audio = useRef<AudioContext | null>(null);
+
   useWakeLock(listening);
 
+  // Ticks the "Saving in 3" countdown.
+  useEffect(() => {
+    if (saveAt === null) return;
+    const id = setInterval(() => setNow(Date.now()), 200);
+    return () => clearInterval(id);
+  }, [saveAt]);
+
+  const clearSaveTimer = () => {
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = null;
+    setSaveAt(null);
+  };
+
+  /** Saves what's held as one line, and beeps. */
+  const flush = () => {
+    clearSaveTimer();
+    const line = pending.current.join(" ").replace(/\s+/g, " ").trim();
+    pending.current = [];
+    if (!line) return;
+    setHeard("");
+    phraseRef.current(line);
+    setCount((n) => n + 1);
+    beep(audio.current);
+  };
+
   const stop = () => {
+    flush();
     wanted.current = false;
     recognizer.current?.stop();
     recognizer.current = null;
@@ -93,6 +150,12 @@ export default function VoiceDump({
     setError(null);
     setCount(0);
     wanted.current = true;
+    // Made here, inside the tap, so a phone lets it play later.
+    if (!audio.current) {
+      const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (Ctx) audio.current = new Ctx();
+    }
+    void audio.current?.resume().catch(() => {});
     const run = () => {
       const r = new Recognizer();
       r.continuous = true;
@@ -104,13 +167,19 @@ export default function VoiceDump({
           const result = e.results[i];
           const text = result[0]?.transcript ?? "";
           if (result.isFinal) {
-            if (text.trim()) {
-              phraseRef.current(text);
-              setCount((n) => n + 1);
-            }
+            if (text.trim()) pending.current.push(text.trim());
           } else interim += text;
         }
-        setHeard(interim);
+        // Any sound restarts the pause; the countdown runs only once the
+        // talking has stopped and something is waiting to be saved.
+        clearSaveTimer();
+        if (!interim.trim() && pending.current.length) {
+          const at = Date.now() + SAVE_DELAY_MS;
+          setNow(Date.now());
+          setSaveAt(at);
+          saveTimer.current = setTimeout(flush, SAVE_DELAY_MS);
+        }
+        setHeard([...pending.current, interim.trim()].filter(Boolean).join(" "));
       };
       r.onerror = (e) => {
         if (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "audio-capture") {
@@ -122,6 +191,7 @@ export default function VoiceDump({
       r.onend = () => {
         if (wanted.current) run();
         else {
+          flush();
           setListening(false);
           setHeard("");
         }
@@ -141,6 +211,8 @@ export default function VoiceDump({
     () => () => {
       wanted.current = false;
       recognizer.current?.stop();
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+      void audio.current?.close().catch(() => {});
     },
     [],
   );
@@ -194,6 +266,11 @@ export default function VoiceDump({
                   </span>
                 )}
               </span>
+              {saveAt !== null && (
+                <span className='shrink-0 tabular-nums text-ink-muted'>
+                  Saving in {Math.max(1, Math.ceil((saveAt - now) / 1000))}
+                </span>
+              )}
             </>
           )}
         </div>
