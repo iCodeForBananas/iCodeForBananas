@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Mic, MicOff } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
+import { Input, InputSlot } from "@/app/components/ui/input";
 import { DUMP_LABEL } from "./brainDump";
+import { DELAY_DEFAULT, DELAY_KEY, DELAY_MAX, DELAY_MIN, DELAY_STEP, parseDelay } from "./voiceDelay";
 
 /** The browser's speech recognizer, which TypeScript's DOM types don't carry. */
 interface Recognizer {
@@ -25,9 +27,6 @@ const recognizerClass = (): RecognizerClass | null => {
 };
 
 const noSubscribe = () => () => {};
-
-/** How long a pause in talking lasts before what was said is saved as one line. */
-export const SAVE_DELAY_MS = 3000;
 
 /** A short, soft beep: the line was saved. Quiet enough not to read as speech. */
 function beep(ctx: AudioContext | null) {
@@ -77,7 +76,8 @@ function useWakeLock(on: boolean) {
  * so it is started again for as long as the mode is on.
  *
  * What the recognizer hears is held until the talking has paused for
- * SAVE_DELAY_MS, so a breath mid-thought doesn't split a line, then saved
+ * the chosen delay (3 s unless changed in the banner, kept on this device),
+ * so a breath mid-thought doesn't split a line, then saved
  * as one line with a beep to say so.
  */
 export default function VoiceDump({
@@ -95,6 +95,31 @@ export default function VoiceDump({
   // When the held words save, while a pause is counting down.
   const [saveAt, setSaveAt] = useState<number | null>(null);
   const [now, setNow] = useState(0);
+  // The pause before saving, in seconds; the field's text is kept apart so
+  // a half-typed "2." isn't rewritten under the cursor.
+  const [delay, setDelay] = useState(DELAY_DEFAULT);
+  const [delayText, setDelayText] = useState(String(DELAY_DEFAULT));
+  const delayRef = useRef(DELAY_DEFAULT);
+  useEffect(() => {
+    let stored: number | null = null;
+    try {
+      stored = parseDelay(localStorage.getItem(DELAY_KEY));
+    } catch {}
+    if (stored === null) return;
+    delayRef.current = stored;
+    setDelay(stored); // eslint-disable-line react-hooks/set-state-in-effect -- read once after hydration
+    setDelayText(String(stored));
+  }, []);
+  const changeDelay = (text: string) => {
+    setDelayText(text);
+    const n = parseDelay(text);
+    if (n === null) return;
+    delayRef.current = n;
+    setDelay(n);
+    try {
+      localStorage.setItem(DELAY_KEY, String(n));
+    } catch {}
+  };
   // Asked after hydration: the server has no recognizer, and a button rendered
   // disabled there would stay disabled.
   const Recognizer = useSyncExternalStore(noSubscribe, recognizerClass, () => null);
@@ -114,7 +139,7 @@ export default function VoiceDump({
   // Ticks the "Saving in 3" countdown.
   useEffect(() => {
     if (saveAt === null) return;
-    const id = setInterval(() => setNow(Date.now()), 200);
+    const id = setInterval(() => setNow(Date.now()), 100);
     return () => clearInterval(id);
   }, [saveAt]);
 
@@ -174,10 +199,11 @@ export default function VoiceDump({
         // talking has stopped and something is waiting to be saved.
         clearSaveTimer();
         if (!interim.trim() && pending.current.length) {
-          const at = Date.now() + SAVE_DELAY_MS;
+          const ms = delayRef.current * 1000;
+          const at = Date.now() + ms;
           setNow(Date.now());
           setSaveAt(at);
-          saveTimer.current = setTimeout(flush, SAVE_DELAY_MS);
+          saveTimer.current = setTimeout(flush, ms);
         }
         setHeard([...pending.current, interim.trim()].filter(Boolean).join(" "));
       };
@@ -268,9 +294,28 @@ export default function VoiceDump({
               </span>
               {saveAt !== null && (
                 <span className='shrink-0 tabular-nums text-ink-muted'>
-                  Saving in {Math.max(1, Math.ceil((saveAt - now) / 1000))}
+                  Saving in {Math.max(0.1, Math.ceil((saveAt - now) / 100) / 10).toFixed(1)}
                 </span>
               )}
+              <label className='flex shrink-0 items-center gap-1.5 text-ink-muted'>
+                <span className='max-sm:sr-only'>Save after</span>
+                <Input
+                  data-track='songwriter.voice-dump.save-delay'
+                  size='1'
+                  type='number'
+                  inputMode='decimal'
+                  min={DELAY_MIN}
+                  max={DELAY_MAX}
+                  step={DELAY_STEP}
+                  value={delayText}
+                  onChange={(e) => changeDelay(e.target.value)}
+                  onBlur={() => setDelayText(String(delay))}
+                  aria-label='Seconds of quiet before a line is saved'
+                  className='w-20 tabular-nums'
+                >
+                  <InputSlot side='right'>s</InputSlot>
+                </Input>
+              </label>
             </>
           )}
         </div>
