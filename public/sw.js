@@ -24,6 +24,12 @@
 //     comes from here, and IndexedDB (see offlineCache.ts) supplies the song
 //     data once the shell boots.
 //
+// A fifth, for tools that need no server at all (OFFLINE_FIRST): the page
+// and every chunk it loads are cached when this worker installs, and the
+// page is always answered from that copy, never waiting on the network or
+// falling through to the offline page. A fresh copy is fetched behind it
+// for the next visit.
+//
 // A fourth, for speed rather than offline: a page the server marks as the same
 // for everyone (prerendered, which is every tool's page and each song's shell)
 // is kept in PAGE_CACHE and answered from there on the next visit, with a
@@ -46,12 +52,15 @@ const STATIC_MAX = 1500;
 const NAV_TIMEOUT_MS = 4000;
 const DATA_MAX = 40;
 const OFFLINE_URL = "/offline.html";
+// Tools that run entirely in the browser, so they always open from cache.
+const OFFLINE_FIRST = ["/timer"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
       .then((cache) => cache.add(new Request(OFFLINE_URL, { cache: "reload" })))
+      .then(() => precachePages(OFFLINE_FIRST))
       .then(() => self.skipWaiting())
   );
 });
@@ -187,15 +196,35 @@ async function networkFirst(event, request) {
 }
 
 /**
- * Fetches and caches each song page the library names, and the build files
- * each one loads, so the whole library opens offline. Two at a time, and
- * only songwriter pages.
+ * An OFFLINE_FIRST page: the cached copy whenever there is one, with a fresh
+ * copy (and the chunks it loads) fetched behind it for next time. Only a
+ * page never cached before waits on the network.
  */
-async function precacheSongs(urls) {
+async function offlineFirst(event, request) {
+  const path = new URL(request.url).pathname;
+  const cached = await caches.open(CACHE).then((cache) => cache.match(path));
+  if (cached) {
+    event.waitUntil(precachePages([path]));
+    return cached;
+  }
+  try {
+    const response = await fetch(request);
+    if (response.ok) event.waitUntil(precachePages([path]));
+    return response;
+  } catch {
+    return offlinePage();
+  }
+}
+
+/**
+ * Fetches and caches each page named, and the build files each one loads,
+ * so it opens offline. Two at a time.
+ */
+async function precachePages(urls) {
   const pages = await caches.open(CACHE);
   const statics = await caches.open(STATIC_CACHE);
   const assets = new Set();
-  const queue = urls.filter((u) => typeof u === "string" && /^\/songwriter(\/|$)/.test(u));
+  const queue = [...urls];
   const worker = async () => {
     while (queue.length) {
       const url = queue.shift();
@@ -233,7 +262,9 @@ async function precacheSongs(urls) {
 
 self.addEventListener("message", (event) => {
   if (event.data?.type === "precache-songs" && Array.isArray(event.data.urls)) {
-    event.waitUntil(precacheSongs(event.data.urls));
+    // The library names every song's pages; only songwriter pages are kept.
+    const urls = event.data.urls.filter((u) => typeof u === "string" && /^\/songwriter(\/|$)/.test(u));
+    event.waitUntil(precachePages(urls));
   }
 });
 
@@ -281,6 +312,11 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (request.mode !== "navigate") return;
+
+  if (OFFLINE_FIRST.includes(url.pathname)) {
+    event.respondWith(offlineFirst(event, request));
+    return;
+  }
 
   event.respondWith(pageFast(event, request));
 });

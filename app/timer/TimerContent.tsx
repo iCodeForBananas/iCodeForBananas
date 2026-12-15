@@ -108,9 +108,9 @@ export default function TimerContent() {
   const finalStretch = remaining <= 5;
 
   return (
-    <main data-track-view='timer.rest-timer' className='mx-auto flex w-full max-w-xl flex-1 flex-col px-4 py-6'>
-      <h1 className='mb-4 font-display text-20 font-semibold text-ink-primary'>Rest timer</h1>
-      <div className='grid flex-1 grid-cols-2 gap-3 sm:flex-none'>
+    <main data-track-view='timer.rest-timer' className='mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col p-3'>
+      <h1 className='sr-only'>Rest timer</h1>
+      <div className='grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-3 sm:flex-none'>
         {PRESETS.map((s) => (
           <button
             data-track='timer.start'
@@ -118,7 +118,7 @@ export default function TimerContent() {
             type='button'
             onClick={() => start(s)}
             className={cn(
-              "flex min-h-28 items-center justify-center rounded-xl border border-line-subtle bg-surface-raised",
+              "flex min-h-0 items-center justify-center rounded-xl border border-line-subtle bg-surface-raised",
               "text-[2.5rem] font-black tabular-nums text-ink-primary",
               "transition-colors duration-120 ease-ui motion-reduce:transition-none hover:bg-surface-overlay active:bg-surface-overlay",
               focusRing
