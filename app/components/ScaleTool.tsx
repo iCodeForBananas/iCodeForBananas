@@ -2,74 +2,31 @@
 
 import { useState, useMemo } from "react";
 import { Select, Slider } from "@radix-ui/themes";
-import { Button } from "@/app/components/ui/button";
 import { Bento } from "@/app/components/ui/bento";
 import { allNotes, getNoteAt } from "@/app/lib/music";
 import { strum } from "@/app/lib/strum";
 import { STANDARD_TUNING } from "@/app/lib/tunings";
-import {
-  CAGED_ORDER,
-  CAGED_BLURB,
-  cagedPositions,
-  isStandardTuning,
-  type CagedKey,
-  type Tonality,
-} from "@/app/lib/caged";
-
-// `tonality` is which triad the CAGED shapes are drawn as — a scale with a flat
-// third wants the minor forms, or the shape sitting under the notes is not the
-// chord they belong to.
-const SCALE_TYPES: Record<string, { intervals: number[]; degrees: string[]; tonality: Tonality }> = {
-  "Major":            { intervals: [0, 2, 4, 5, 7, 9, 11], degrees: ["1","2","3","4","5","6","7"],        tonality: "major" },
-  "Minor":            { intervals: [0, 2, 3, 5, 7, 8, 10], degrees: ["1","2","b3","4","5","b6","b7"],     tonality: "minor" },
-  "Pentatonic Major": { intervals: [0, 2, 4, 7, 9],        degrees: ["1","2","3","5","6"],                tonality: "major" },
-  "Pentatonic Minor": { intervals: [0, 3, 5, 7, 10],       degrees: ["1","b3","4","5","b7"],              tonality: "minor" },
-  "Blues":            { intervals: [0, 3, 5, 6, 7, 10],    degrees: ["1","b3","4","b5","5","b7"],         tonality: "minor" },
-  "Dorian":           { intervals: [0, 2, 3, 5, 7, 9, 10], degrees: ["1","2","b3","4","5","6","b7"],      tonality: "minor" },
-  "Phrygian":         { intervals: [0, 1, 3, 5, 7, 8, 10], degrees: ["1","b2","b3","4","5","b6","b7"],    tonality: "minor" },
-  "Lydian":           { intervals: [0, 2, 4, 6, 7, 9, 11], degrees: ["1","2","3","#4","5","6","7"],       tonality: "major" },
-  "Mixolydian":       { intervals: [0, 2, 4, 5, 7, 9, 10], degrees: ["1","2","3","4","5","6","b7"],       tonality: "major" },
-  "Locrian":          { intervals: [0, 1, 3, 5, 6, 8, 10], degrees: ["1","b2","b3","4","b5","b6","b7"],   tonality: "minor" },
+const SCALE_TYPES: Record<string, { intervals: number[]; degrees: string[] }> = {
+  "Major":            { intervals: [0, 2, 4, 5, 7, 9, 11], degrees: ["1","2","3","4","5","6","7"] },
+  "Minor":            { intervals: [0, 2, 3, 5, 7, 8, 10], degrees: ["1","2","b3","4","5","b6","b7"] },
+  "Pentatonic Major": { intervals: [0, 2, 4, 7, 9],        degrees: ["1","2","3","5","6"] },
+  "Pentatonic Minor": { intervals: [0, 3, 5, 7, 10],       degrees: ["1","b3","4","5","b7"] },
+  "Blues":            { intervals: [0, 3, 5, 6, 7, 10],    degrees: ["1","b3","4","b5","5","b7"] },
+  "Dorian":           { intervals: [0, 2, 3, 5, 7, 9, 10], degrees: ["1","2","b3","4","5","6","b7"] },
+  "Phrygian":         { intervals: [0, 1, 3, 5, 7, 8, 10], degrees: ["1","b2","b3","4","5","b6","b7"] },
+  "Lydian":           { intervals: [0, 2, 4, 6, 7, 9, 11], degrees: ["1","2","3","#4","5","6","7"] },
+  "Mixolydian":       { intervals: [0, 2, 4, 5, 7, 9, 10], degrees: ["1","2","3","4","5","6","b7"] },
+  "Locrian":          { intervals: [0, 1, 3, 5, 6, 8, 10], degrees: ["1","b2","b3","4","b5","b6","b7"] },
 };
 
-/**
- * Which of the five CAGED shapes a note belongs to. That is identity, not
- * importance — no shape outranks another — which is exactly what color.track
- * is for, so they take the categorical set in CAGED order and nothing here
- * names a hue. All five carry text.on-primary; see "Labels on a fill" in
- * tokens/README.
- */
-const SHAPE_COLOURS: Record<CagedKey, { fill: string; stroke: string }> = {
-  C: { fill: "var(--ds-color-track-1)", stroke: "var(--ds-color-border-strong)" },
-  A: { fill: "var(--ds-color-track-2)", stroke: "var(--ds-color-border-strong)" },
-  G: { fill: "var(--ds-color-track-3)", stroke: "var(--ds-color-border-strong)" },
-  E: { fill: "var(--ds-color-track-4)", stroke: "var(--ds-color-border-strong)" },
-  D: { fill: "var(--ds-color-track-5)", stroke: "var(--ds-color-border-strong)" },
-};
-
-// Every scale note, when no one shape is picked out. No shape is being named,
-// so this is the brand rather than one of the five.
+// Every scale note is the brand colour; the root gets its own.
 const ALL_FILL   = "var(--ds-color-primary-solid)";
 const ALL_STROKE = "var(--ds-color-border-strong)";
 
-// The ring drawn around the notes that make up the chord shape itself.
-const CHORD_RING = "var(--ds-color-text-primary)";
-
-// The root keeps one colour of its own whichever position it falls in. It is
-// the counter-accent rather than a sixth track: which shape a note belongs to
-// and whether a note is the root are two different questions, and accent.solid
-// exists for exactly that second axis.
+// The root keeps one colour of its own: the counter-accent.
 const ROOT_FILL         = "var(--ds-color-accent-solid)";
 const ROOT_STROKE       = "var(--ds-color-text-primary)";
 const ROOT_TEXT         = "var(--ds-color-text-on-primary)";
-const ROOT_MUTED_STROKE = "var(--ds-color-border-strong)";
-
-// A note outside the selected shape: still on the neck, just not part of the
-// box being drilled. It drops to the surface it is drawn on rather than to a
-// dimmer version of its own colour.
-const MUTED_FILL   = "var(--ds-color-surface-raised)";
-const MUTED_STROKE = "var(--ds-color-border-strong)";
-const MUTED_TEXT   = "var(--ds-color-text-muted)";
 
 // The neck itself. A diagram of a fretboard rather than a picture of one: the
 // board is the sunken plane, the nut is ink, the wires and strings are the two
@@ -111,14 +68,8 @@ export default function ScaleTool({
 }) {
   const [scaleType,  setScaleType]  = useState(() => lsGet("st-scale",  "Major"));
   const [numFrets,   setNumFrets]   = useState(() => parseInt(lsGet("st-frets", "15")));
-  const [shapeKey,   setShapeKey]   = useState(() => lsGet("st-caged", "all"));
 
   const scaleData = SCALE_TYPES[scaleType] ?? SCALE_TYPES["Major"];
-
-  const selectedShape = (CAGED_ORDER as readonly string[]).includes(shapeKey)
-    ? (shapeKey as CagedKey)
-    : null;
-  const standardTuning = isStandardTuning(tuning);
 
   const scaleNotes = useMemo(() => {
     const ri = allNotes.indexOf(rootKey);
@@ -134,36 +85,6 @@ export default function ScaleTool({
       degree: scaleData.degrees[i],
     }));
   }, [rootKey, scaleData]);
-
-  // ── CAGED positions ─────────────────────────────────────────────────────────
-  //
-  // A position is the stretch of neck one of the five chord shapes lives in, so
-  // there is nothing to work out here about hand span or where a box "should"
-  // begin — the chord decides, and the scale notes around it come along.
-  const allPositions = useMemo(
-    () => cagedPositions(rootKey, tuning, scaleData.tonality, numFrets),
-    [rootKey, tuning, scaleData.tonality, numFrets]
-  );
-
-  /** Every copy of the picked shape that lands on this neck, lowest first. */
-  const shapeSpans = useMemo(
-    () => (selectedShape ? allPositions.filter(p => p.key === selectedShape) : []),
-    [allPositions, selectedShape]
-  );
-
-  const inSelectedShape = (fret: number) =>
-    shapeSpans.some(p => fret >= p.low && fret <= p.high);
-
-  /** The notes spelling the chord the picked shape is built on. */
-  const chordDots = useMemo(() => {
-    const set = new Set<string>();
-    for (const p of shapeSpans) {
-      for (const { s, fret } of p.chord) {
-        if (fret >= 0 && fret <= numFrets) set.add(`${s}-${fret}`);
-      }
-    }
-    return set;
-  }, [shapeSpans, numFrets]);
 
   // Fretboard SVG constants
   const FW = 52;  // column width per fret
@@ -185,11 +106,6 @@ export default function ScaleTool({
   const cy = (s: number)   => HH + (tuning.length - 1 - s) * SH + SH / 2;
 
   const nutX = LW + FW;
-
-  const chooseShape = (value: string) => {
-    setShapeKey(value);
-    localStorage.setItem("st-caged", value);
-  };
 
   return (
     <div className="flex flex-col gap-4 min-w-0">
@@ -226,48 +142,6 @@ export default function ScaleTool({
           />
         </label>
 
-        <div
-          className="flex flex-col gap-2"
-          title="CAGED: the five chord shapes a guitar can hold, and the five places on the neck the scale sits around them. Pick one to drill it, or show every note at once."
-        >
-          <span className="text-10 font-semibold uppercase tracking-wider text-ink-muted">
-            CAGED shape
-          </span>
-          <div className="flex gap-2">
-            <Button
-              data-track='scale-tool.show-every-note'
-              type="button"
-              variant={selectedShape === null ? "primary" : "secondary"}
-              aria-pressed={selectedShape === null}
-              onClick={() => chooseShape("all")}
-              className="pointer-coarse:h-11 pointer-coarse:px-4"
-              title="Show every note of the scale on the whole neck, with the root note marked"
-            >
-              All
-            </Button>
-            {CAGED_ORDER.map(key => {
-              const active = selectedShape === key;
-              const colour = SHAPE_COLOURS[key];
-              return (
-                <button
-                  data-track='scale-tool.choose-shape'
-                  key={key}
-                  type="button"
-                  onClick={() => chooseShape(key)}
-                  title={`${key} shape — ${CAGED_BLURB[key]}`}
-                  className="rounded-lg px-3 py-1 text-sm font-semibold cursor-pointer pointer-coarse:h-11 pointer-coarse:min-w-11 pointer-coarse:text-base"
-                  style={{
-                    background: active ? colour.fill : "var(--ds-color-surface-base)",
-                    color: active ? "var(--ds-color-text-on-primary)" : colour.fill,
-                    border: `1px solid ${active ? colour.fill : "var(--ds-color-border-subtle)"}`,
-                  }}
-                >
-                  {key}
-                </button>
-              );
-            })}
-          </div>
-        </div>
       </div>
 
       {/* Fretboard */}
@@ -281,17 +155,6 @@ export default function ScaleTool({
 
           {/* Open string area (before nut) */}
           <rect x={LW} y={HH} width={FW} height={6 * SH} fill={BOARD_OPEN} />
-
-          {/* Highlighted band behind each copy of the selected shape */}
-          {selectedShape !== null && shapeSpans.map((p, i) => (
-            <rect
-              key={i}
-              x={LW + p.low * FW} y={HH}
-              width={(p.high - p.low + 1) * FW} height={6 * SH}
-              fill={SHAPE_COLOURS[selectedShape].fill}
-              opacity={0.09}
-            />
-          ))}
 
           {/* Nut */}
           <line
@@ -339,55 +202,29 @@ export default function ScaleTool({
               const note = getNoteAt(openNote, col);
               if (!scaleNotes.has(note)) return null;
               const isRoot = note === rootKey;
-              const shown  = selectedShape === null || inSelectedShape(col);
-              const colour = selectedShape === null
-                ? { fill: ALL_FILL, stroke: ALL_STROKE }
-                : SHAPE_COLOURS[selectedShape];
-              // A note that is part of the chord the shape is named for — the
-              // thing the whole position is hanging off.
-              const inChord = selectedShape !== null && shown && chordDots.has(`${s}-${col}`);
-
               const where = col === 0 ? ", open string" : `, fret ${col}`;
-              const posLabel = selectedShape === null
-                ? ""
-                : shown
-                  ? inChord
-                    ? ` — in the ${selectedShape} shape, and part of its chord`
-                    : ` — in the ${selectedShape} shape`
-                  : ` — outside the ${selectedShape} shape`;
               const dotLabel = isRoot
-                ? `Root note — ${note} (the home base of the ${rootKey} ${scaleType} scale)${where}${posLabel}`
-                : `Scale note — ${note}${where}${posLabel}`;
+                ? `Root note — ${note} (the home base of the ${rootKey} ${scaleType} scale)${where}`
+                : `Scale note — ${note}${where}`;
 
               return (
                 <g
                   data-track='scale-tool.tap-to-hear-it'
                   key={`${s}-${col}`}
-                  opacity={shown ? 1 : 0.45}
                   onClick={() => tuningMidi[s] !== undefined && strum([tuningMidi[s] + col])}
                   style={{ cursor: "pointer" }}
                 >
                   <title>{dotLabel}. Tap to hear it.</title>
-                  {inChord && (
-                    <circle
-                      cx={cx(col)} cy={cy(s)} r={DR + 4}
-                      fill="none" stroke={CHORD_RING} strokeWidth={1.75} opacity={0.85}
-                    />
-                  )}
                   <circle
                     cx={cx(col)} cy={cy(s)} r={DR}
-                    fill={shown ? (isRoot ? ROOT_FILL : colour.fill) : MUTED_FILL}
-                    stroke={
-                      shown
-                        ? (isRoot ? ROOT_STROKE : colour.stroke)
-                        : (isRoot ? ROOT_MUTED_STROKE : MUTED_STROKE)
-                    }
+                    fill={isRoot ? ROOT_FILL : ALL_FILL}
+                    stroke={isRoot ? ROOT_STROKE : ALL_STROKE}
                     strokeWidth={isRoot ? 2.5 : 1.5}
                   />
                   <text
                     x={cx(col)} y={cy(s)}
                     textAnchor="middle" dominantBaseline="central"
-                    fill={shown ? (isRoot ? ROOT_TEXT : "var(--ds-color-text-on-primary)") : MUTED_TEXT}
+                    fill={isRoot ? ROOT_TEXT : "var(--ds-color-text-on-primary)"}
                     fontSize={note.length > 1 ? 8 : 9}
                     fontWeight="bold"
                     fontFamily="system-ui, -apple-system, sans-serif"
@@ -421,22 +258,18 @@ export default function ScaleTool({
           >
             Open
           </text>
-          {Array.from({ length: numFrets }, (_, i) => i + 1).map(fret => {
-            const lit = selectedShape !== null && inSelectedShape(fret);
-            return (
-              <text
-                key={fret}
-                x={cx(fret)} y={HH / 2}
-                textAnchor="middle" dominantBaseline="central"
-                fill={lit ? SHAPE_COLOURS[selectedShape].fill : FRET_LABEL}
-                fontSize={11}
-                fontWeight={lit ? 600 : 400}
-                fontFamily="var(--ds-font-sans)"
-              >
-                {fret}
-              </text>
-            );
-          })}
+          {Array.from({ length: numFrets }, (_, i) => i + 1).map(fret => (
+            <text
+              key={fret}
+              x={cx(fret)} y={HH / 2}
+              textAnchor="middle" dominantBaseline="central"
+              fill={FRET_LABEL}
+              fontSize={11}
+              fontFamily="var(--ds-font-sans)"
+            >
+              {fret}
+            </text>
+          ))}
         </svg>
       </div>
 
@@ -446,7 +279,6 @@ export default function ScaleTool({
         <Bento className="flex-1">
           <div className="mb-3 text-10 font-semibold uppercase tracking-wider text-ink-muted">
             {rootKey} {scaleType}
-            {selectedShape !== null && ` — ${selectedShape} shape`}
           </div>
           <div className="flex flex-wrap gap-2">
             {scaleNoteList.map(({ note, degree }, i) => {
@@ -483,77 +315,17 @@ export default function ScaleTool({
               );
             })}
           </div>
-          {selectedShape !== null && (
-            <div className="mt-3 flex flex-col gap-1 text-10 text-ink-muted">
-              <span>{CAGED_BLURB[selectedShape]}.</span>
-              {shapeSpans.length > 0 ? (
-                <span>
-                  Play it between frets{" "}
-                  {shapeSpans.map(p => `${p.low}–${p.high}`).join(" and ")}.{" "}
-                  {standardTuning ? (
-                    <>
-                      The ringed notes are the {rootKey}{" "}
-                      {scaleData.tonality === "minor" ? "minor" : "major"} chord itself — everything
-                      else in the box is a note you can play around it.
-                    </>
-                  ) : (
-                    <>The ringed notes are where the shape&apos;s own fingers land.</>
-                  )}
-                </span>
-              ) : (
-                <span>
-                  This shape sits past the last visible fret — drag the Frets slider up to reach it.
-                </span>
-              )}
-              {!standardTuning && (
-                <span className="text-primary-text">
-                  CAGED is a standard-tuning system. The positions follow your tuning&apos;s roots,
-                  but the ringed shape only spells a chord in standard tuning.
-                </span>
-              )}
-            </div>
-          )}
         </Bento>
 
         {/* Legend */}
         <Bento className="flex shrink-0 flex-col justify-center gap-2">
-          <div className="mb-1 text-10 font-semibold uppercase tracking-wider text-ink-muted">
-            CAGED shapes
-          </div>
-          {CAGED_ORDER.map(key => (
-            <button
-              data-track='scale-tool.shape'
-              key={key}
-              type="button"
-              onClick={() => chooseShape(selectedShape === key ? "all" : key)}
-              title={`${key} shape — ${CAGED_BLURB[key]}`}
-              className="flex items-center gap-2 cursor-pointer text-left pointer-coarse:min-h-11"
-              style={{ opacity: selectedShape === null || selectedShape === key ? 1 : 0.4 }}
-            >
-              <div
-                className="w-5 h-5 rounded-full shrink-0"
-                style={{
-                  background: SHAPE_COLOURS[key].fill,
-                  border: `1.5px solid ${SHAPE_COLOURS[key].stroke}`,
-                }}
-              />
-              <span className="text-13 text-ink-primary">{key} shape</span>
-            </button>
-          ))}
-          <div className="mt-1 flex flex-col gap-2 border-t border-line-subtle pt-2">
+          <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2">
               <div
                 className="w-5 h-5 rounded-full shrink-0"
                 style={{ background: ROOT_FILL, border: `2.5px solid ${ROOT_STROKE}` }}
               />
               <span className="text-13 text-ink-primary">Root note ({rootKey})</span>
-            </div>
-            <div className="flex items-center gap-2" title="These notes spell the chord the shape is named after">
-              <div
-                className="w-5 h-5 rounded-full shrink-0"
-                style={{ background: "transparent", border: `2px solid ${CHORD_RING}` }}
-              />
-              <span className="text-13 text-ink-primary">In the chord shape</span>
             </div>
           </div>
         </Bento>

@@ -61,10 +61,10 @@ export const TOOL_PAGES: ToolPage[] = [
   {
     path: "/music/scale-tool",
     name: "Scales",
-    title: "Guitar Scale Finder with CAGED Positions",
+    title: "Guitar Scale Finder: Every Note on the Neck",
     description:
-      "See any scale or mode across the whole guitar fretboard, with CAGED positions. Pick a root and a scale and learn where every note sits. Free.",
-    keywords: ["guitar scales", "guitar scale finder", "CAGED system", "fretboard scales", "pentatonic scale guitar", "guitar modes"],
+      "See any scale or mode across the whole guitar fretboard. Pick a root and a scale and learn where every note sits. Free.",
+    keywords: ["guitar scales", "guitar scale finder", "fretboard scales", "pentatonic scale guitar", "guitar modes"],
     category: "MusicApplication",
   },
   {
