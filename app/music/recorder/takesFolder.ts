@@ -8,7 +8,7 @@ import { takeFileExtension, type Take } from "./takesStore";
  * time. This is the browser's File System Access API: the person picks a
  * folder once, the browser asks them to allow it, and the page can then write
  * there. It exists in Chrome and Edge on a computer; elsewhere the Recorder
- * keeps takes in the browser and offers downloads, as before.
+ * saves each take as a download (`downloadTake`).
  *
  * The choice is remembered (the folder's handle can be kept in IndexedDB),
  * but the permission is not: after a reload the browser wants a click before
@@ -112,4 +112,24 @@ export async function writeTake(folder: TakesFolder, take: Take): Promise<string
     written.push(name);
   }
   return written;
+}
+
+/**
+ * Save a take's files the way every browser can: as downloads, which land in
+ * the device's Downloads folder (or wherever the browser is set to put them).
+ * For phones and browsers without folder access.
+ */
+export function downloadTake(take: Take): void {
+  takeFileNames(take).forEach((name, i) => {
+    const url = URL.createObjectURL(take.files[i].blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.rel = "noopener";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    // Long enough for the browser to start reading it.
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  });
 }

@@ -11,7 +11,7 @@ import { ToggleButton } from "@/app/components/ui/toggle-button";
 import { cn } from "@/app/lib/utils";
 import { BIT_DEPTHS, type BitDepth, concatChunks, encodeWav, formatDuration, meterPosition, safeFileName } from "./wav";
 import { deleteTake, listTakes, saveTake, takeFileExtension, type Take, type TakeFile } from "./takesStore";
-import { chooseFolder, folderAccess, folderSupported, forgetFolder, savedFolder, writeTake, type TakesFolder } from "./takesFolder";
+import { chooseFolder, downloadTake, folderAccess, folderSupported, forgetFolder, savedFolder, writeTake, type TakesFolder } from "./takesFolder";
 import { LyricsPanel, SongBar, useRecordingSong } from "./SongPanel";
 import { startClick } from "./clickTrack";
 import { DEFAULT_FX, PRESET_OPTIONS, cleanFx, isDry, type FxSettings } from "./effects";
@@ -60,9 +60,11 @@ interface Settings {
   clickBpm: number;
   /** 0 to 1. */
   clickVolume: number;
+  /** With no folder to write into, save each finished take as a WAV download. */
+  autoSave: boolean;
 }
 
-const DEFAULT_SETTINGS: Settings = { bitDepth: 24, split: false, armed: [true, true], click: false, clickBpm: 120, clickVolume: 0.6 };
+const DEFAULT_SETTINGS: Settings = { bitDepth: 24, split: false, armed: [true, true], click: false, clickBpm: 120, clickVolume: 0.6, autoSave: true };
 
 function loadSettings(): Settings {
   try {
@@ -250,6 +252,14 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
     }
   }, []);
 
+  /** Save a take as WAV downloads and mark it saved. */
+  const saveAsDownload = useCallback((take: Take) => {
+    downloadTake(take);
+    const saved = { ...take, savedTo: "Downloads" };
+    void saveTake(saved);
+    setTakes((prev) => prev.map((t) => (t.id === take.id ? saved : t)));
+  }, []);
+
   const pickFolder = async () => {
     const handle = await chooseFolder();
     if (!handle) return;
@@ -260,6 +270,12 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
     if (!folder) return;
     setFolderError(null);
     setFolder({ handle: folder.handle, ready: await folderAccess(folder.handle, true) });
+  };
+  /** Takes not yet written anywhere: made while the folder waited, or before there was one. */
+  const unsaved = takes.filter((t) => !t.savedTo);
+  const saveAllToFolder = async () => {
+    if (!folder?.ready) return;
+    for (const t of unsaved) await saveToFolder(t, folder.handle);
   };
   const stopUsingFolder = () => {
     void forgetFolder();
@@ -517,11 +533,13 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
       setTakes((prev) => [take, ...prev]);
       const into = folderRef.current;
       if (into?.ready) void saveToFolder(take, into.handle);
+      // A folder that is picked but not allowed yet keeps the take for it.
+      else if (!into && settings.autoSave) saveAsDownload(take);
       setLastTake(take.name);
       setStatus("ready");
     };
     g.node.port.postMessage("stop");
-  }, [settings, songId, songTitle, saveToFolder]);
+  }, [settings, songId, songTitle, saveToFolder, saveAsDownload]);
 
   // Space bar starts and stops, unless you're typing.
   useEffect(() => {
@@ -899,19 +917,26 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
         <Bento title={`Takes${takes.length ? ` (${takes.length})` : ""}`} fill={!songId} bodyClassName={songId ? undefined : "flex flex-col gap-3"}>
           {/* Where takes go on this computer. */}
           <div className={cn("flex flex-col gap-2", songId && "mb-3")} data-testid='takes-folder'>
-            {!canUseFolder ? (
-              <Text size='1' className='text-ink-muted'>
-                Takes are kept in this browser; download the ones you want. Chrome and Edge on a computer can save them straight into a folder instead.
-              </Text>
-            ) : !folder ? (
-              <div className='flex flex-wrap items-center gap-2'>
-                <Button data-track='recorder.save-takes-to-a-folder' variant='secondary' onClick={() => void pickFolder()} data-testid='choose-folder'>
-                  <FolderOpen size={16} /> Save takes to a folder
-                </Button>
-                <Text size='1' className='text-ink-muted'>
-                  Pick a folder on this computer and each take is written there as a WAV file when it finishes.
+            {!folder ? (
+              <>
+                <Text as='label' size='2' className='flex items-center gap-2' data-testid='auto-save'>
+                  <Switch checked={settings.autoSave} onCheckedChange={(autoSave) => update({ autoSave })} />
+                  Save each take as a WAV file
                 </Text>
-              </div>
+                <Text size='1' className='text-ink-muted'>
+                  {settings.autoSave
+                    ? "When a take finishes it is saved to your Downloads folder, or wherever this browser saves files."
+                    : "Takes stay in this browser; download the ones you want."}
+                  {canUseFolder && " Or pick a folder and each take is written straight into it."}
+                </Text>
+                {canUseFolder && (
+                  <div>
+                    <Button data-track='recorder.save-takes-to-a-folder' variant='secondary' onClick={() => void pickFolder()} data-testid='choose-folder'>
+                      <FolderOpen size={16} /> Save takes to a folder
+                    </Button>
+                  </div>
+                )}
+              </>
             ) : (
               <div className='flex flex-wrap items-center gap-2'>
                 <Text size='2' className='min-w-0 flex-1 truncate text-ink-primary' data-testid='folder-name'>
@@ -934,8 +959,15 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
             )}
             {folder && !folder.ready && !folderError && (
               <Text size='1' className='text-ink-muted'>
-                The browser asks again each time the page is opened. Until you allow it, takes stay in this browser.
+                The browser asks again each time the page is opened. Until you allow it, takes wait here and can be saved once you do.
               </Text>
+            )}
+            {folder?.ready && unsaved.length > 0 && (
+              <div>
+                <Button data-track='recorder.save-unsaved-to-folder' variant='secondary' size='sm' onClick={() => void saveAllToFolder()} data-testid='save-unsaved'>
+                  <FolderOpen size={14} /> Save {unsaved.length === 1 ? "1 unsaved take" : `${unsaved.length} unsaved takes`} to {folder.handle.name}
+                </Button>
+              </div>
             )}
             {folderError && (
               <Text size='1' className='text-danger' role='alert'>
@@ -1047,7 +1079,7 @@ function TakeRow({
       {take.savedTo ? (
         <Text size='1' className='text-ink-muted' data-testid='take-saved'>
           <Check size={14} className='mr-1 inline align-text-bottom' aria-hidden />
-          Saved in {take.savedTo}
+          {take.savedTo === "Downloads" ? "Saved to Downloads" : `Saved in ${take.savedTo}`}
         </Text>
       ) : (
         onSaveToFolder && (
