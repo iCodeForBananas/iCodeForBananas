@@ -12,6 +12,7 @@ import { isWindowTool } from "./toolWindow/tools";
 import { authHref, useReturnTo } from "@/app/lib/useReturnTo";
 import { ANALYTICS_TABS } from "@/app/analytics/_lib/tabs";
 import { workspaceOf, type WorkspaceId } from "@/app/lib/workspaces";
+import { APP_PARAM, toolApp } from "@/app/lib/toolApps";
 
 type HeaderMenuModule = typeof import("./HeaderMenu");
 /** The dropdown loads on first use; hovering a trigger starts it early. */
@@ -53,6 +54,24 @@ function subscribeStandalone(onChange: () => void) {
 }
 const useInstalledApp = () =>
   useSyncExternalStore(subscribeStandalone, () => window.matchMedia(STANDALONE).matches, () => false);
+
+/**
+ * Which tool app this window was opened as, if any. A tool app starts at its
+ * page with ?app=<slug> (app/lib/toolApps.ts); that is kept for the session,
+ * since the parameter is gone after the first click.
+ */
+const INSTALLED_TOOL_KEY = "icfb:installed-tool";
+function installedToolSlug(): string | null {
+  try {
+    const slug = new URLSearchParams(window.location.search).get(APP_PARAM);
+    if (slug) sessionStorage.setItem(INSTALLED_TOOL_KEY, slug);
+    return sessionStorage.getItem(INSTALLED_TOOL_KEY);
+  } catch {
+    return null;
+  }
+}
+const noSubscription = () => () => {};
+const useInstalledTool = () => useSyncExternalStore(noSubscription, installedToolSlug, () => null);
 
 
 export const LINKS: {
@@ -146,7 +165,9 @@ export default function Header() {
   };
   const workspace = workspaceOf(pathname);
   const installed = useInstalledApp();
-  const inApp = installed && !!workspace;
+  const toolSlugInApp = useInstalledTool();
+  const tool = installed && toolSlugInApp ? toolApp(toolSlugInApp) : undefined;
+  const inApp = installed && (!!workspace || !!tool);
   const [mode, setModeState] = useState<Mode>(() => modeOf(pathname) ?? "Music");
   const setMode = (m: Mode) => {
     setModeState(m);
@@ -248,13 +269,15 @@ export default function Header() {
       <div className='flex h-12 items-center gap-2 px-3 sm:px-4'>
         <Link
           data-track='header.logo'
-          href={inApp && workspace ? `/${workspace.id}` : "/"}
+          href={tool ? tool.tool.path : inApp && workspace ? `/${workspace.id}` : "/"}
           className={cn(
             "shrink-0 font-display text-14 font-semibold uppercase tracking-[0.18em] text-primary-text",
             focusRing
           )}
         >
-          {inApp && workspace ? (
+          {tool ? (
+            tool.tool.name
+          ) : inApp && workspace ? (
             workspace.shortName
           ) : (
             <>

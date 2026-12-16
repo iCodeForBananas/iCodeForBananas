@@ -7,6 +7,15 @@ import { Button } from "@/app/components/ui/button";
 import { Bento } from "@/app/components/ui/bento";
 import { track } from "@/app/lib/analytics";
 import { workspaceOf } from "@/app/lib/workspaces";
+import { toolAppOf, toolIcon } from "@/app/lib/toolApps";
+
+/** The app a page installs as: its tool's own, else its workspace's. */
+function appOf(pathname: string): { id: string; name: string; icon: string } | null {
+  const tool = toolAppOf(pathname);
+  if (tool) return { id: `tool:${tool.slug}`, name: tool.tool.name, icon: toolIcon(tool.slug, "192") };
+  const ws = workspaceOf(pathname);
+  return ws ? { id: ws.id, name: ws.name, icon: `/icons/${ws.id}-192.png` } : null;
+}
 
 /**
  * What Chrome fires once a site meets its install criteria — a manifest with
@@ -27,7 +36,7 @@ declare global {
 
 /** How long "Not now" keeps the card away. */
 const SNOOZE_DAYS = 30;
-/** Per workspace: "Not now" on Music leaves Workout's card alone. */
+/** Per app: "Not now" on Music leaves Workout's card, and the Tuner's, alone. */
 const snoozeKey = (workspace: string) => `installPrompt:${workspace}:snoozedUntil`;
 
 function snoozed(workspace: string): boolean {
@@ -54,9 +63,9 @@ function snooze(workspace: string) {
  * dialog, not one of ours.
  */
 export default function InstallPrompt() {
-  // Only a workspace's pages carry a manifest (app/lib/workspaceManifest.ts),
-  // so the card offers that workspace's app, by name.
-  const workspace = workspaceOf(usePathname() ?? "/");
+  // A tool page installs as that tool (app/lib/toolApps.ts), any other
+  // workspace page as the workspace (app/lib/workspaceManifest.ts).
+  const workspace = appOf(usePathname() ?? "/");
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [visible, setVisible] = useState(false);
 
@@ -99,7 +108,7 @@ export default function InstallPrompt() {
       if (!event) return;
       setDeferred(event);
       // Read at the time: the page may have moved to another workspace since mount.
-      const here = workspaceOf(window.location.pathname);
+      const here = appOf(window.location.pathname);
       if (here && !snoozed(here.id)) {
         setVisible((was) => {
           if (!was) track("install_prompt_shown");
@@ -162,9 +171,9 @@ export default function InstallPrompt() {
       <Bento className='p-0 shadow-overlay'>
         <div className='flex items-start gap-3 p-4'>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src='/icons/icon-192.png' alt='' className='h-10 w-10 shrink-0' />
+          <img src={workspace.icon} alt='' className='h-10 w-10 shrink-0 rounded-lg' />
           <div className='min-w-0 flex-1'>
-            <p className='text-13 font-medium text-ink-primary'>Install {workspace?.name ?? "iCodeForBananas"}</p>
+            <p className='text-13 font-medium text-ink-primary'>Install {workspace.name}</p>
             <p className='mt-1 text-12 text-ink-muted'>
               Add it to your home screen — full screen, no address bar.
             </p>

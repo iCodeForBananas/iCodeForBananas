@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SITE_NAME, SITE_URL } from "./site";
+import { toolAppMetadata } from "./toolApps";
 
 /**
  * Every public tool page: what search results, link previews, the sitemap,
@@ -267,9 +268,10 @@ export function pageMetadata(page: {
   };
 }
 
+/** A tool page's metadata: search and link previews, and the manifest that makes it an app of its own. */
 export const toolMetadata = (path: string): Metadata => {
   const tool = toolPage(path);
-  return pageMetadata({ ...tool, image: `/og/${tool.path.split("/").pop()}` });
+  return { ...pageMetadata({ ...tool, image: `/og/${tool.path.split("/").pop()}` }), ...toolAppMetadata(path) };
 };
 
 export const PUBLISHER = { "@type": "Organization", name: SITE_NAME, url: SITE_URL + "/" };
