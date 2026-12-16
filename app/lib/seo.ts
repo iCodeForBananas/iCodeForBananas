@@ -23,7 +23,7 @@ export interface ToolPage {
 
 export const TOOL_PAGES: ToolPage[] = [
   {
-    path: "/songwriter",
+    path: "/music/songwriter",
     name: "Songwriter",
     title: "Songwriter: Lead Sheet & Chord Chart Maker",
     description:
@@ -32,7 +32,7 @@ export const TOOL_PAGES: ToolPage[] = [
     category: "MusicApplication",
   },
   {
-    path: "/recorder",
+    path: "/music/recorder",
     name: "Recorder",
     title: "Online Audio Recorder for USB Interfaces",
     description:
@@ -41,7 +41,7 @@ export const TOOL_PAGES: ToolPage[] = [
     category: "MusicApplication",
   },
   {
-    path: "/progressions",
+    path: "/music/progressions",
     name: "Progressions",
     title: "Chord Progressions by Mood",
     description:
@@ -50,7 +50,7 @@ export const TOOL_PAGES: ToolPage[] = [
     category: "MusicApplication",
   },
   {
-    path: "/chord-finder",
+    path: "/music/chord-finder",
     name: "Chord Finder",
     title: "Guitar Chord Finder & Identifier",
     description:
@@ -59,7 +59,7 @@ export const TOOL_PAGES: ToolPage[] = [
     category: "MusicApplication",
   },
   {
-    path: "/scale-tool",
+    path: "/music/scale-tool",
     name: "Scales",
     title: "Guitar Scale Finder with CAGED Positions",
     description:
@@ -68,7 +68,7 @@ export const TOOL_PAGES: ToolPage[] = [
     category: "MusicApplication",
   },
   {
-    path: "/circle-of-fifths",
+    path: "/music/circle-of-fifths",
     name: "Circle of Fifths",
     title: "Interactive Circle of Fifths",
     description:
@@ -77,7 +77,7 @@ export const TOOL_PAGES: ToolPage[] = [
     category: "MusicApplication",
   },
   {
-    path: "/chord-voicings",
+    path: "/music/chord-voicings",
     name: "Chord Voicings",
     title: "Guitar Chord Voicings",
     description:
@@ -86,7 +86,7 @@ export const TOOL_PAGES: ToolPage[] = [
     category: "MusicApplication",
   },
   {
-    path: "/chord-inversions",
+    path: "/music/chord-inversions",
     name: "Chord Inversions",
     title: "Guitar Chord Inversions",
     description:
@@ -95,7 +95,7 @@ export const TOOL_PAGES: ToolPage[] = [
     category: "MusicApplication",
   },
   {
-    path: "/chord-practice",
+    path: "/music/chord-practice",
     name: "Chord Practice",
     title: "Guitar Chord Quiz: Master the First Frets",
     description:
@@ -104,7 +104,7 @@ export const TOOL_PAGES: ToolPage[] = [
     category: "MusicApplication",
   },
   {
-    path: "/inversion-picker",
+    path: "/music/inversion-picker",
     name: "Inversion Picker",
     title: "Triad Inversion Picker for Guitar",
     description:
@@ -113,7 +113,7 @@ export const TOOL_PAGES: ToolPage[] = [
     category: "MusicApplication",
   },
   {
-    path: "/fretboard-architect",
+    path: "/music/fretboard-architect",
     name: "Fretboard Architect",
     title: "Fretboard Architect: CAGED & 3NPS Guitar Map",
     description:
@@ -122,7 +122,7 @@ export const TOOL_PAGES: ToolPage[] = [
     category: "MusicApplication",
   },
   {
-    path: "/chord-chart",
+    path: "/music/chord-chart",
     name: "Chord Chart",
     title: "Guitar Chord Chart: Every Voicing",
     description:
@@ -131,7 +131,7 @@ export const TOOL_PAGES: ToolPage[] = [
     category: "MusicApplication",
   },
   {
-    path: "/tuner",
+    path: "/music/tuner",
     name: "Tuner",
     title: "Online Guitar Tuner",
     description:
@@ -140,7 +140,7 @@ export const TOOL_PAGES: ToolPage[] = [
     category: "MusicApplication",
   },
   {
-    path: "/voice-range",
+    path: "/music/voice-range",
     name: "Voice Range",
     title: "Vocal Range Test",
     description:
@@ -149,7 +149,7 @@ export const TOOL_PAGES: ToolPage[] = [
     category: "MusicApplication",
   },
   {
-    path: "/space-math",
+    path: "/education/space-math",
     name: "Space Math",
     title: "Space Math: Math Game for Grades K-3",
     description:
@@ -158,7 +158,7 @@ export const TOOL_PAGES: ToolPage[] = [
     category: "EducationalApplication",
   },
   {
-    path: "/letter-monster",
+    path: "/education/letter-monster",
     name: "Letter Monster",
     title: "Letter Monster: Spelling Game for K-3",
     description:
@@ -167,7 +167,7 @@ export const TOOL_PAGES: ToolPage[] = [
     category: "EducationalApplication",
   },
   {
-    path: "/brainy-bloom",
+    path: "/education/brainy-bloom",
     name: "Brainy Bloom",
     title: "Brainy Bloom: Reasoning Game for Kids",
     description:
@@ -176,7 +176,7 @@ export const TOOL_PAGES: ToolPage[] = [
     category: "EducationalApplication",
   },
   {
-    path: "/workout-tracker",
+    path: "/workout/workout-tracker",
     name: "Workout Tracker",
     title: "Workout Tracker for Strength Training",
     description:
@@ -185,7 +185,7 @@ export const TOOL_PAGES: ToolPage[] = [
     category: "HealthApplication",
   },
   {
-    path: "/timer",
+    path: "/workout/timer",
     name: "Rest Timer",
     title: "Rest Timer for Workouts",
     description:
@@ -203,7 +203,7 @@ export const TOOL_PAGES: ToolPage[] = [
     category: "EntertainmentApplication",
   },
   {
-    path: "/algo-backtest",
+    path: "/trading/algo-backtest",
     name: "Algo Backtest",
     title: "Algo Trading Strategy Backtester",
     description:
@@ -212,7 +212,7 @@ export const TOOL_PAGES: ToolPage[] = [
     category: "FinanceApplication",
   },
   {
-    path: "/trading-leaderboard",
+    path: "/trading/trading-leaderboard",
     name: "Trading Leaderboard",
     title: "Trading Strategy Leaderboard",
     description:
@@ -269,7 +269,7 @@ export function pageMetadata(page: {
 
 export const toolMetadata = (path: string): Metadata => {
   const tool = toolPage(path);
-  return pageMetadata({ ...tool, image: `/og${tool.path}` });
+  return pageMetadata({ ...tool, image: `/og/${tool.path.split("/").pop()}` });
 };
 
 export const PUBLISHER = { "@type": "Organization", name: SITE_NAME, url: SITE_URL + "/" };
@@ -312,4 +312,7 @@ export function toolJsonLd(path: string): Record<string, unknown>[] {
 }
 
 /** Every indexable path that is not a song: the sitemap's fixed part. */
-export const STATIC_PATHS: string[] = ["/", "/songs", "/mcp", ...TOOL_PAGES.map((t) => t.path)];
+/** Each workspace's front page, and Education's list of tools. */
+const WORKSPACE_PATHS = ["/music", "/workout", "/trading", "/education", "/education/tools"];
+
+export const STATIC_PATHS: string[] = ["/", ...WORKSPACE_PATHS, "/music/songs", "/mcp", ...TOOL_PAGES.map((t) => t.path)];

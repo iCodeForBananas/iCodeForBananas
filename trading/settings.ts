@@ -1,5 +1,5 @@
 // Settings for the TradierTrading stack (bin/app.ts). Strategies aren't
-// listed here: deploy one from /algo-backtest and the dispatcher Lambda runs
+// listed here: deploy one from /trading/algo-backtest and the dispatcher Lambda runs
 // it from public.strategy_deployments (runtime/dispatch.ts), no CDK deploy.
 
 /**
@@ -11,7 +11,7 @@ export const TRADIER_SECRET_NAME = 'tradier-trading/equity-reporter';
 
 /**
  * The Amplify app (amplify.jsonc) whose backend the Lambdas read deployments
- * from and report equity to, for the /trading-leaderboard page. They sign with
+ * from and report equity to, for the /trading/trading-leaderboard page. They sign with
  * their own role (runtime/backend.ts), so there is no secret for it.
  */
 export const AMPLIFY_APP_NAME = 'icodeforbananas';

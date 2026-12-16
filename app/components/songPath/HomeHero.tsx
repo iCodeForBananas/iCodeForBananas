@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useLeadSheetLibrary } from "@/app/songwriter/useLibrary";
+import { useLeadSheetLibrary } from "@/app/music/songwriter/useLibrary";
 
 // Neither renders until auth has answered, so their code (and the progression
 // catalog SongPath carries) loads alongside that check instead of with the page.

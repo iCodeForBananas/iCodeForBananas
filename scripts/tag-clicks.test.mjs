@@ -3,11 +3,11 @@ import { scopeOf, slug, untagged } from "./tag-clicks.mjs";
 
 describe("tag-clicks", () => {
   it("scopes names by the file's place in the app", () => {
-    expect(scopeOf("app/songwriter/TopBar.tsx")).toBe("songwriter.top-bar");
-    expect(scopeOf("app/songwriter/[id]/edit/page-client.tsx")).toBe("songwriter.edit");
+    expect(scopeOf("app/music/songwriter/TopBar.tsx")).toBe("songwriter.top-bar");
+    expect(scopeOf("app/music/songwriter/[id]/edit/page-client.tsx")).toBe("songwriter.edit");
     expect(scopeOf("app/components/Header.tsx")).toBe("header");
     expect(scopeOf("app/page-client.tsx")).toBe("home");
-    expect(scopeOf("app/timer/TimerContent.tsx")).toBe("timer");
+    expect(scopeOf("app/workout/timer/TimerContent.tsx")).toBe("timer");
   });
 
   it("slugs labels without trailing filler words", () => {

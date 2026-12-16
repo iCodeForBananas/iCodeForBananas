@@ -11,7 +11,7 @@
  *   node scripts/tag-clicks.mjs --check  list untagged elements, exit 1 if any
  *
  * A name is `<scope>.<what>`: the scope from the file's path
- * (app/songwriter/TopBar.tsx -> songwriter.top-bar), the rest from the
+ * (app/music/songwriter/TopBar.tsx -> songwriter.top-bar), the rest from the
  * element's aria-label, title, static text, href, placeholder, name or click
  * handler, in that order. Elements that already carry data-track are left
  * alone, so a hand-picked name survives later runs. Edits are inserted on the
@@ -28,6 +28,8 @@ const APP = join(ROOT, "app");
 const CHECK = process.argv.includes("--check");
 
 /** Wrappers that spread caller props onto the real element: the caller names it. */
+/** app/<workspace>/<tool>: the workspace folder is not part of a name, so names read as before the split. */
+const WORKSPACE_DIRS = ["music", "workout", "trading", "education"];
 const SKIP_DIRS = [join(APP, "components", "ui"), join(APP, "api"), join(APP, "og")];
 
 const ALWAYS = new Set(["button", "a", "Link", "select", "textarea", "summary", "Button", "ToggleButton", "IconButton"]);
@@ -66,11 +68,12 @@ export function slug(text) {
     .replace(/-+$/g, "");
 }
 
-/** app/songwriter/[id]/edit/page-client.tsx -> songwriter.edit */
+/** app/music/songwriter/[id]/edit/page-client.tsx -> songwriter.edit */
 export function scopeOf(relPath) {
   const parts = relPath
     .replace(/\.tsx$/, "")
     .split(/[\\/]/)
+    .filter((p, i) => !(i === 1 && WORKSPACE_DIRS.includes(p)))
     .filter((p) => p !== "app" && p !== "components" && p !== "lib" && !p.startsWith("_") && !/^\[.*\]$/.test(p) && !/^\(.*\)$/.test(p));
   const last = parts[parts.length - 1];
   if (/^(page|page-client|layout|index)$/.test(last) || parts.length > 1 && /(Content|App|Page|Client)$/.test(last) && slug(last).startsWith(slug(parts[parts.length - 2]))) {

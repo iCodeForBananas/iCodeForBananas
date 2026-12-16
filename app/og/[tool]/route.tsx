@@ -6,11 +6,11 @@ import { SITE_NAME } from "@/app/lib/site";
 // A page that sets its own openGraph drops the site-wide image, so each tool
 // names this one (see pageMetadata in app/lib/seo.ts).
 export const dynamicParams = false;
-export const generateStaticParams = () => TOOL_PAGES.map((t) => ({ tool: t.path.slice(1) }));
+export const generateStaticParams = () => TOOL_PAGES.map((t) => ({ tool: t.path.split("/").pop()! }));
 
 export async function GET(_request: Request, { params }: { params: Promise<{ tool: string }> }) {
   const { tool: slug } = await params;
-  const tool = TOOL_PAGES.find((t) => t.path === `/${slug}`);
+  const tool = TOOL_PAGES.find((t) => t.path.split("/").pop() === slug);
   if (!tool) return new Response("Not found", { status: 404 });
 
   return new ImageResponse(

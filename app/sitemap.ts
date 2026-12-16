@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "./lib/site";
 import { listPublicSongs } from "@/utils/backend/public";
-import { songUrl } from "./songwriter/seo";
+import { songUrl } from "./music/songwriter/seo";
 import { STATIC_PATHS } from "./lib/seo";
 
 // Rebuilt hourly, so a song made public shows up without a deploy.
@@ -15,7 +15,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const tools: MetadataRoute.Sitemap = STATIC_PATHS.map((path) => ({
     url: SITE_URL + path,
     changeFrequency: "weekly",
-    priority: path === "/" ? 1 : path === "/songs" || path === "/songwriter" ? 0.8 : 0.7,
+    priority: path === "/" ? 1 : path === "/music/songs" || path === "/music/songwriter" ? 0.8 : 0.7,
   }));
   const songs: MetadataRoute.Sitemap = (await listPublicSongs()).map((s) => ({
     url: songUrl(s.id),

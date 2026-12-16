@@ -1,5 +1,5 @@
 // Turns what the trading Lambdas report (migrations/20261201000000_initial_schema.sql)
-// into what /trading-leaderboard shows. Pure.
+// into what /trading/trading-leaderboard shows. Pure.
 
 /** Every deployment is shown as if it had started with this much. */
 export const STARTING_CAPITAL = 10_000;

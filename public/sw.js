@@ -14,7 +14,7 @@
 //   - /data/*.csv — the backtester's datasets, several MB each. Served from
 //     cache straight away and refreshed in the background, so a repeat run
 //     doesn't download them again. Trimmed to DATA_MAX files.
-//   - anything under /songwriter — network-first, falling back to
+//   - anything under /music/songwriter — network-first, falling back to
 //     whatever was last fetched successfully, or to the cache after
 //     NAV_TIMEOUT_MS when the network is there but not answering (a
 //     venue's wifi). The library also asks this worker to pre-cache every
@@ -53,7 +53,7 @@ const NAV_TIMEOUT_MS = 4000;
 const DATA_MAX = 40;
 const OFFLINE_URL = "/offline.html";
 // Tools that run entirely in the browser, so they always open from cache.
-const OFFLINE_FIRST = ["/timer"];
+const OFFLINE_FIRST = ["/workout/timer"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -263,7 +263,7 @@ async function precachePages(urls) {
 self.addEventListener("message", (event) => {
   if (event.data?.type === "precache-songs" && Array.isArray(event.data.urls)) {
     // The library names every song's pages; only songwriter pages are kept.
-    const urls = event.data.urls.filter((u) => typeof u === "string" && /^\/songwriter(\/|$)/.test(u));
+    const urls = event.data.urls.filter((u) => typeof u === "string" && /^\/music\/songwriter(\/|$)/.test(u));
     event.waitUntil(precachePages(urls));
   }
 });
@@ -302,7 +302,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (url.pathname === "/songwriter" || url.pathname.startsWith("/songwriter/")) {
+  if (url.pathname === "/music/songwriter" || url.pathname.startsWith("/music/songwriter/")) {
     // The router's own data requests (a client-side transition) are not
     // cached: offline they fail, the app falls back to a full navigation,
     // and that is answered from the cache here.

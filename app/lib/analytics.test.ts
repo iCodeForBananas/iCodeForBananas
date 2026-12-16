@@ -3,7 +3,7 @@ import { toolFromPath, track } from "./analytics";
 
 describe("toolFromPath", () => {
   it("returns the first segment for tool pages", () => {
-    expect(toolFromPath("/songwriter/abc/edit")).toBe("songwriter");
+    expect(toolFromPath("/music/songwriter/abc/edit")).toBe("songwriter");
     expect(toolFromPath("/fretboard-quiz")).toBe("fretboard-quiz");
   });
   it("skips home and non-tool pages", () => {

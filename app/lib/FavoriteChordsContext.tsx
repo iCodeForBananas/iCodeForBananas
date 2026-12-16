@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
-import type { ChordShape } from "../lib/chordShapes";
+import type { ChordShape } from "./chordShapes";
 
 export interface FavoriteChord {
   id: string;

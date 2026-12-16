@@ -3,7 +3,7 @@ import { MCP_PATH, MCP_SERVER, MCP_TOOLS } from "@/app/lib/mcpTools";
 import { SERVER_CARD_PATH } from "@/app/lib/mcpCard";
 import { SITE_NAME, SITE_URL } from "@/app/lib/site";
 import { listPublicSongs } from "@/utils/backend/public";
-import { songTitle, songUrl } from "@/app/songwriter/seo";
+import { songTitle, songUrl } from "@/app/music/songwriter/seo";
 
 // Rebuilt hourly, like the sitemap, so newly public songs are listed.
 export const revalidate = 3600;
@@ -47,7 +47,7 @@ export async function GET() {
     "",
     "## Songs",
     "",
-    `- [Public songs](${SITE_URL}/songs): every chord chart and lyric sheet shared publicly`,
+    `- [Public songs](${SITE_URL}/music/songs): every chord chart and lyric sheet shared publicly`,
     ...songs,
     "",
     "## Optional",

@@ -4,7 +4,7 @@ import { createServerAdmin, defaultChainCredentialsProvider } from "@aws-amplify
 import { amplifyBackendUrl } from "@/utils/backend/config";
 import type { EquityCurveRow } from "@/app/lib/tradingEquity";
 import { filterDeployments, tradingStats } from "@/app/lib/tradingStats";
-import { songDetail, songSummary, withLabel } from "@/app/songwriter/mcpSong";
+import { songDetail, songSummary, withLabel } from "@/app/music/songwriter/mcpSong";
 import { MCP_SERVER, MCP_TOOLS as TOOLS, WORKOUT_DEFAULT_LIMIT, WORKOUT_MAX_LIMIT } from "@/app/lib/mcpTools";
 import { SITE_URL } from "@/app/lib/site";
 
@@ -118,7 +118,7 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
   }
 
   if (name === "get_trading_stats") {
-    // The same RPC /trading-leaderboard reads: one row per deployment that
+    // The same RPC /trading/trading-leaderboard reads: one row per deployment that
     // reported in the last 7 days, with its equity curve. Signed-in callers
     // get their own; the service role has no session, so it names the owner.
     const { data, error } = await db.rpc("trading_equity_curves", { p_user_id: ownerId });

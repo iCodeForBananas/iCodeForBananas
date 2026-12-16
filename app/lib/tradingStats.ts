@@ -1,7 +1,7 @@
 // Statistics on the live paper-trading deployments, for the MCP server's
 // get_trading_stats tool (app/api/mcp/route.ts): what each one trades, how it
 // has done since it started reporting, and its daily returns, so Claude can
-// analyze them. Built from the same rows /trading-leaderboard reads. Pure.
+// analyze them. Built from the same rows /trading/trading-leaderboard reads. Pure.
 
 import { deploymentDetails } from "./deploymentDetails";
 import { STARTING_CAPITAL, summarize, type EquityCurveRow, type EquityPoint } from "./tradingEquity";

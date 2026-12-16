@@ -7,7 +7,7 @@
  */
 import { intentOf, mean, median, quantile, type Intent, type Session } from "./journey";
 
-/** /songwriter/3f2a…/preview -> /songwriter/:id/preview, so every song's page adds up as one page. */
+/** /music/songwriter/3f2a…/preview -> /music/songwriter/:id/preview, so every song's page adds up as one page. */
 export function pageKey(path: string): string {
   return (
     path

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ChevronDown, LogIn, LogOut, Menu, UserPlus, X } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { useAuth } from "@/app/hooks/useAuth";
@@ -11,6 +11,7 @@ import ModePicker from "./ModePicker";
 import { isWindowTool } from "./toolWindow/tools";
 import { authHref, useReturnTo } from "@/app/lib/useReturnTo";
 import { ANALYTICS_TABS } from "@/app/analytics/_lib/tabs";
+import { workspaceOf, type WorkspaceId } from "@/app/lib/workspaces";
 
 type HeaderMenuModule = typeof import("./HeaderMenu");
 /** The dropdown loads on first use; hovering a trigger starts it early. */
@@ -35,6 +36,24 @@ const MODES: Mode[] = ["Music", "Trading", "Workout", "Education", "Analytics"];
 const PUBLIC_MODES: Mode[] = MODES.filter((m) => m !== "Analytics");
 const MODE_KEY = "header-mode";
 
+/** The header mode for each workspace (app/lib/workspaces.ts). */
+const WORKSPACE_MODE: Record<WorkspaceId, Mode> = { music: "Music", workout: "Workout", trading: "Trading", education: "Education" };
+
+/**
+ * Whether the page is running as an installed app. Each workspace installs as
+ * its own app scoped to its own prefix, so inside one the header offers only
+ * that workspace: no picker for the others, and the logo goes to the
+ * workspace's own front page rather than out of the app to the site's.
+ */
+const STANDALONE = "(display-mode: standalone)";
+function subscribeStandalone(onChange: () => void) {
+  const mq = window.matchMedia(STANDALONE);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+const useInstalledApp = () =>
+  useSyncExternalStore(subscribeStandalone, () => window.matchMedia(STANDALONE).matches, () => false);
+
 
 export const LINKS: {
   href: string;
@@ -48,24 +67,25 @@ export const LINKS: {
   // Songwriter and Recorder lead. The guitar tools follow in the order a song
   // takes shape: pick a progression, place it in a key, voice the chords,
   // find the melody's scale.
-  { href: "/songwriter", mode: "Music", text: "Songwriter", category: "Music", topLevel: true },
-  { href: "/recorder", mode: "Music", text: "Recorder", category: "Music", topLevel: true },
-  { href: "/progressions", mode: "Music", text: "Progressions", category: "Guitar", topLevel: true },
-  { href: "/circle-of-fifths", mode: "Music", text: "Circle of Fifths", category: "Guitar", topLevel: true },
-  { href: "/chord-chart", mode: "Music", text: "Chord Chart", category: "Guitar", topLevel: true },
-  { href: "/chord-finder", mode: "Music", text: "Chord Finder", category: "Guitar", topLevel: true },
-  { href: "/chord-practice", mode: "Music", text: "Chord Practice", category: "Guitar", topLevel: true },
-  { href: "/scale-tool", mode: "Music", text: "Scales", category: "Guitar", topLevel: true },
-  { href: "/tuner", mode: "Music", text: "Tuner", category: "Guitar", topLevel: true },
-  { href: "/voice-range", mode: "Music", text: "Voice Range", category: "Guitar", topLevel: true },
+  { href: "/music/songwriter", mode: "Music", text: "Songwriter", category: "Music", topLevel: true },
+  { href: "/music/recorder", mode: "Music", text: "Recorder", category: "Music", topLevel: true },
+  { href: "/music/progressions", mode: "Music", text: "Progressions", category: "Guitar", topLevel: true },
+  { href: "/music/circle-of-fifths", mode: "Music", text: "Circle of Fifths", category: "Guitar", topLevel: true },
+  { href: "/music/chord-chart", mode: "Music", text: "Chord Chart", category: "Guitar", topLevel: true },
+  { href: "/music/chord-finder", mode: "Music", text: "Chord Finder", category: "Guitar", topLevel: true },
+  { href: "/music/chord-practice", mode: "Music", text: "Chord Practice", category: "Guitar", topLevel: true },
+  { href: "/music/scale-tool", mode: "Music", text: "Scales", category: "Guitar", topLevel: true },
+  { href: "/music/tuner", mode: "Music", text: "Tuner", category: "Guitar", topLevel: true },
+  { href: "/music/voice-range", mode: "Music", text: "Voice Range", category: "Guitar", topLevel: true },
   // Tools
-  { href: "/algo-backtest", mode: "Trading", text: "Backtester", category: "Tools", topLevel: true },
-  { href: "/trading-leaderboard", mode: "Trading", text: "Leaderboard", category: "Tools", topLevel: true },
-  { href: "/workout-tracker", mode: "Workout", text: "Workout", category: "Tools", topLevel: true },
-  { href: "/timer", mode: "Workout", text: "Timer", category: "Tools", topLevel: true },
-  { href: "/space-math", mode: "Education", text: "Space Math", category: "Education", topLevel: true },
-  { href: "/letter-monster", mode: "Education", text: "Letter Monster", category: "Education", topLevel: true },
-  { href: "/learning-progress", mode: "Education", text: "Learning Progress", category: "Education", topLevel: true },
+  { href: "/trading/algo-backtest", mode: "Trading", text: "Backtester", category: "Tools", topLevel: true },
+  { href: "/trading/trading-leaderboard", mode: "Trading", text: "Leaderboard", category: "Tools", topLevel: true },
+  { href: "/workout/workout-tracker", mode: "Workout", text: "Workout", category: "Tools", topLevel: true },
+  { href: "/workout/timer", mode: "Workout", text: "Timer", category: "Tools", topLevel: true },
+  { href: "/education/tools", mode: "Education", text: "All tools", category: "Education", topLevel: true },
+  { href: "/education/space-math", mode: "Education", text: "Space Math", category: "Education", topLevel: true },
+  { href: "/education/letter-monster", mode: "Education", text: "Letter Monster", category: "Education", topLevel: true },
+  { href: "/education/learning-progress", mode: "Education", text: "Learning Progress", category: "Education", topLevel: true },
   ...ANALYTICS_TABS.map(({ href, text }) => ({ href, text, mode: "Analytics" as const, category: "Tools" as const, topLevel: true, auth: true })),
   // Experiments
 ];
@@ -118,7 +138,15 @@ export default function Header() {
 
   // Opening a tool's page puts the header in that tool's mode; elsewhere the
   // last mode picked holds.
-  const modeOf = (path: string) => LINKS.find((l) => path === l.href || path.startsWith(`${l.href}/`))?.mode;
+  // A workspace's pages (its front page included) are in its mode.
+  const modeOf = (path: string): Mode | undefined => {
+    const ws = workspaceOf(path);
+    if (ws) return WORKSPACE_MODE[ws.id];
+    return LINKS.find((l) => path === l.href || path.startsWith(`${l.href}/`))?.mode;
+  };
+  const workspace = workspaceOf(pathname);
+  const installed = useInstalledApp();
+  const inApp = installed && !!workspace;
   const [mode, setModeState] = useState<Mode>(() => modeOf(pathname) ?? "Music");
   const setMode = (m: Mode) => {
     setModeState(m);
@@ -220,17 +248,23 @@ export default function Header() {
       <div className='flex h-12 items-center gap-2 px-3 sm:px-4'>
         <Link
           data-track='header.logo'
-          href='/'
+          href={inApp && workspace ? `/${workspace.id}` : "/"}
           className={cn(
             "shrink-0 font-display text-14 font-semibold uppercase tracking-[0.18em] text-primary-text",
             focusRing
           )}
         >
-          <span className='hidden sm:inline'>iCodeForBananas</span>
-          <span className='sm:hidden'>iCFB</span>
+          {inApp && workspace ? (
+            workspace.shortName
+          ) : (
+            <>
+              <span className='hidden sm:inline'>iCodeForBananas</span>
+              <span className='sm:hidden'>iCFB</span>
+            </>
+          )}
         </Link>
 
-        <ModePicker modes={user ? MODES : PUBLIC_MODES} value={shownMode} onChange={setMode} />
+        {!inApp && <ModePicker modes={user ? MODES : PUBLIC_MODES} value={shownMode} onChange={setMode} />}
 
         <nav
           data-track-view='header.nav'

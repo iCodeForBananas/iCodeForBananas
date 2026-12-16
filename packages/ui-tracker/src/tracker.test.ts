@@ -3,7 +3,7 @@ import { createTracker } from "./tracker";
 import { memoryStore } from "./memoryStore.test-helper";
 import type { TrackerEvent } from "./types";
 
-function setup(path = "/songs") {
+function setup(path = "/music/songs") {
   let t = 1000;
   let p = path;
   const sent: TrackerEvent[] = [];
@@ -12,7 +12,7 @@ function setup(path = "/songs") {
     sessionStorage: memoryStore(),
     now: () => (t += 10),
     currentPath: () => p,
-    context: (x) => (x.startsWith("/songs") ? "Music" : "Other"),
+    context: (x) => (x.startsWith("/music/songs") ? "Music" : "Other"),
     ignore: (x) => x.startsWith("/analytics"),
     transports: [(e) => sent.push(e), () => { throw new Error("broken transport"); }],
   });
@@ -27,7 +27,7 @@ describe("createTracker", () => {
     tracker.section("songs.list", "Songs");
     const ev = tracker.events();
     expect(ev.map((e) => [e.kind, e.action, e.label, e.workspace])).toEqual([
-      ["view", "page", "/songs", "Music"],
+      ["view", "page", "/music/songs", "Music"],
       ["click", "songs.open", "Wonderwall", "Music"],
       ["section", "songs.list", "Songs", "Music"],
     ]);

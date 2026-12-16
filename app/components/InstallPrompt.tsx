@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Download, X } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { Bento } from "@/app/components/ui/bento";
 import { track } from "@/app/lib/analytics";
+import { workspaceOf } from "@/app/lib/workspaces";
 
 /**
  * What Chrome fires once a site meets its install criteria — a manifest with
@@ -25,20 +27,21 @@ declare global {
 
 /** How long "Not now" keeps the card away. */
 const SNOOZE_DAYS = 30;
-const SNOOZE_KEY = "installPrompt:snoozedUntil";
+/** Per workspace: "Not now" on Music leaves Workout's card alone. */
+const snoozeKey = (workspace: string) => `installPrompt:${workspace}:snoozedUntil`;
 
-function snoozed(): boolean {
+function snoozed(workspace: string): boolean {
   try {
-    const until = localStorage.getItem(SNOOZE_KEY);
+    const until = localStorage.getItem(snoozeKey(workspace));
     return !!until && Date.now() < parseInt(until);
   } catch {
     return false;
   }
 }
 
-function snooze() {
+function snooze(workspace: string) {
   try {
-    localStorage.setItem(SNOOZE_KEY, String(Date.now() + SNOOZE_DAYS * 24 * 60 * 60 * 1000));
+    localStorage.setItem(snoozeKey(workspace), String(Date.now() + SNOOZE_DAYS * 24 * 60 * 60 * 1000));
   } catch {}
 }
 
@@ -51,6 +54,9 @@ function snooze() {
  * dialog, not one of ours.
  */
 export default function InstallPrompt() {
+  // Only a workspace's pages carry a manifest (app/lib/workspaceManifest.ts),
+  // so the card offers that workspace's app, by name.
+  const workspace = workspaceOf(usePathname() ?? "/");
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [visible, setVisible] = useState(false);
 
@@ -92,7 +98,9 @@ export default function InstallPrompt() {
       const event = window.__installPromptEvent;
       if (!event) return;
       setDeferred(event);
-      if (!snoozed()) {
+      // Read at the time: the page may have moved to another workspace since mount.
+      const here = workspaceOf(window.location.pathname);
+      if (here && !snoozed(here.id)) {
         setVisible((was) => {
           if (!was) track("install_prompt_shown");
           return true;
@@ -135,16 +143,16 @@ export default function InstallPrompt() {
     // is still installable later.
     window.__installPromptEvent = null;
     setDeferred(null);
-    if (outcome === "dismissed") snooze();
-  }, [deferred]);
+    if (outcome === "dismissed" && workspace) snooze(workspace.id);
+  }, [deferred, workspace]);
 
   const dismiss = () => {
     track("install_prompt_dismiss");
-    snooze();
+    if (workspace) snooze(workspace.id);
     setVisible(false);
   };
 
-  if (!visible || !deferred) return null;
+  if (!visible || !deferred || !workspace || snoozed(workspace.id)) return null;
 
   return (
     <div className='fixed bottom-4 left-4 right-4 z-[70] sm:left-auto sm:w-80 print:hidden'>
@@ -156,7 +164,7 @@ export default function InstallPrompt() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src='/icons/icon-192.png' alt='' className='h-10 w-10 shrink-0' />
           <div className='min-w-0 flex-1'>
-            <p className='text-13 font-medium text-ink-primary'>Install iCodeForBananas</p>
+            <p className='text-13 font-medium text-ink-primary'>Install {workspace?.name ?? "iCodeForBananas"}</p>
             <p className='mt-1 text-12 text-ink-muted'>
               Add it to your home screen — full screen, no address bar.
             </p>

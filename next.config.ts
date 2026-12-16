@@ -23,22 +23,22 @@ const nextConfig: NextConfig = {
   // song links working.
   async redirects() {
     return [
-      { source: "/lead-sheet-editor", destination: "/songwriter", permanent: true },
+      { source: "/lead-sheet-editor", destination: "/music/songwriter", permanent: true },
       // Deeper paths: app/lead-sheet-editor/[...path]/route.ts. Amplify does
       // not fill in :params in a destination here.
       // Chord Explorer's panels became the separate Guitar tools.
-      { source: "/chord-explorer", destination: "/chord-finder", permanent: true },
+      { source: "/chord-explorer", destination: "/music/chord-finder", permanent: true },
       // Guitar settings now sit at the top of every Guitar tool.
-      { source: "/guitar/settings", destination: "/chord-finder", permanent: true },
+      { source: "/guitar/settings", destination: "/music/chord-finder", permanent: true },
       // The Fretboard Quiz was removed.
-      { source: "/fretboard-quiz", destination: "/scale-tool", permanent: true },
+      { source: "/fretboard-quiz", destination: "/music/scale-tool", permanent: true },
       // Chord Drill was renamed.
-      { source: "/chord-drill", destination: "/chord-practice", permanent: true },
+      { source: "/chord-drill", destination: "/music/chord-practice", permanent: true },
       // The guitar tools moved from /guitar/<tool> to /<tool>.
       { source: "/guitar", destination: "/", permanent: true },
       // /guitar/<tool>: app/guitar/[...tool]/route.ts, for the same reason.
       // Trading Equity became the Trading Leaderboard.
-      { source: "/trading-equity", destination: "/trading-leaderboard", permanent: true },
+      { source: "/trading-equity", destination: "/trading/trading-leaderboard", permanent: true },
       // Old email links landed here; the backend's links open the page itself.
       { source: "/auth/callback", destination: "/login", permanent: false },
     ];

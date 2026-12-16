@@ -242,10 +242,10 @@ export function intentOf(e: Pick<UiEvent, "path" | "workspace" | "intent">): Int
 export function pathIntent(e: Pick<UiEvent, "path" | "workspace">): Intent {
   const p = e.path.replace(/\/+$/, "") || "/";
   if (/^\/(login|register|reset-password|auth)(\/|$)/.test(p)) return "Signing in";
-  if (/^\/songwriter\/[^/]+\/edit$/.test(p)) return "Editing freeform";
-  if (/^\/songwriter\/share\/[^/]+$/.test(p) || /^\/songwriter\/[^/]+\/preview$/.test(p) || /^\/songs\/[^/]+/.test(p)) return "Viewing a song";
-  if (p === "/songwriter" || p === "/songs") return "Browsing songs";
-  if (/^\/workout-tracker(\/|$)/.test(p)) return "Viewing workouts";
+  if (/^\/music\/songwriter\/[^/]+\/edit$/.test(p)) return "Editing freeform";
+  if (/^\/music\/songwriter\/share\/[^/]+$/.test(p) || /^\/music\/songwriter\/[^/]+\/preview$/.test(p) || /^\/music\/songs\/[^/]+/.test(p)) return "Viewing a song";
+  if (p === "/music/songwriter" || p === "/music/songs") return "Browsing songs";
+  if (/^\/workout\/workout-tracker(\/|$)/.test(p)) return "Viewing workouts";
   if (p === "/") return "Home";
   switch (e.workspace) {
     case "Trading":
@@ -399,7 +399,7 @@ export function intentPaths(sessions: Session[], limit = 8): IntentPath[] {
 /** The songwriter's Play / Edit lines / Freeform switch, and Edit lines' Done button. */
 const MODE_SWITCH = "songwriter.top-bar.mode-change";
 const EDIT_DONE = "songwriter.preview.done";
-const SONG_PAGE = /^\/songwriter\/[^/]+\/preview\/?$/;
+const SONG_PAGE = /^\/music\/songwriter\/[^/]+\/preview\/?$/;
 
 /**
  * Copies of the events with `intent` set. The song page opens in Play and

@@ -11,10 +11,10 @@ import { track } from "@/app/lib/analytics";
 import { FEELINGS, PROGRESSIONS, basicFeeling, type FeelingProgression } from "@/app/lib/progressionCatalog";
 import { chordsInKey, keyLabel, progressionsFor, verseText } from "@/app/lib/songPath";
 import { updateGuitarSettings, useGuitarSettings } from "@/app/lib/guitarSettings";
-import { insertSheet } from "@/app/songwriter/useLibrary";
-import { defaultSectionsWithVerse } from "@/app/songwriter/defaultTemplate";
-import { saveTake } from "@/app/recorder/takesStore";
-import { formatDuration } from "@/app/recorder/wav";
+import { insertSheet } from "@/app/music/songwriter/useLibrary";
+import { defaultSectionsWithVerse } from "@/app/music/songwriter/defaultTemplate";
+import { saveTake } from "@/app/music/recorder/takesStore";
+import { formatDuration } from "@/app/music/recorder/wav";
 import { playChords } from "./playChords";
 import { useSketchRecorder } from "./useSketchRecorder";
 import PathPreview from "./PathPreview";
@@ -148,7 +148,7 @@ export default function SongPath({ onDone }: { onDone?: () => void } = {}) {
     } catch {}
     track("song_path_saved", { with_take: !!rec.sketch });
     onDone?.();
-    router.push(`/songwriter/${id}/preview`);
+    router.push(`/music/songwriter/${id}/preview`);
   };
 
   const reset = () => {
@@ -326,7 +326,7 @@ export default function SongPath({ onDone }: { onDone?: () => void } = {}) {
             {rec.error && <p className='text-13 text-danger'>{rec.error}</p>}
             <p className='text-12 text-ink-muted'>
               Uses this device&apos;s microphone. For a proper take with an audio interface, open the{" "}
-              <Link data-track='song-path.recorder' href='/recorder' className='text-primary-text underline'>
+              <Link data-track='song-path.recorder' href='/music/recorder' className='text-primary-text underline'>
                 Recorder
               </Link>{" "}
               after saving.

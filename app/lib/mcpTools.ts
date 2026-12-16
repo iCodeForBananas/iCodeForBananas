@@ -24,7 +24,7 @@ export const MCP_SERVER = {
     "Read-only data from icodeforbananas.com, no login. get_songs lists the public songs (lead sheets); " +
     "get_song returns one song's chords and lyrics as ChordPro. get_workouts returns the owner's strength " +
     "training log. get_trading_stats returns statistics for the owner's live paper-trading strategies. " +
-    "A song's web page is https://www.icodeforbananas.com/songwriter/share/<id>.",
+    "A song's web page is https://www.icodeforbananas.com/music/songwriter/share/<id>.",
 } as const;
 
 export const WORKOUT_DEFAULT_LIMIT = 50;

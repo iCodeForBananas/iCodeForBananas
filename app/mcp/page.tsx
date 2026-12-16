@@ -4,7 +4,7 @@ import { MCP_PATH, MCP_SERVER, MCP_TOOLS } from "@/app/lib/mcpTools";
 import { SERVER_CARD_PATH } from "@/app/lib/mcpCard";
 import { pageMetadata } from "@/app/lib/seo";
 import { SITE_NAME, SITE_URL } from "@/app/lib/site";
-import { jsonLdString } from "@/app/songwriter/seo";
+import { jsonLdString } from "@/app/music/songwriter/seo";
 
 const ENDPOINT = SITE_URL + MCP_PATH;
 const TITLE = `${SITE_NAME} MCP Server`;
@@ -133,8 +133,8 @@ export default function McpPage() {
       </ul>
 
       <p className='mt-10 text-13 text-ink-muted'>
-        Prefer the web? Browse <Link data-track='mcp.public-songs' href='/songs' className='underline underline-offset-2'>public songs</Link> or open
-        the <Link data-track='mcp.songwriter' href='/songwriter' className='underline underline-offset-2'>Songwriter</Link>.
+        Prefer the web? Browse <Link data-track='mcp.public-songs' href='/music/songs' className='underline underline-offset-2'>public songs</Link> or open
+        the <Link data-track='mcp.songwriter' href='/music/songwriter' className='underline underline-offset-2'>Songwriter</Link>.
       </p>
     </main>
   );

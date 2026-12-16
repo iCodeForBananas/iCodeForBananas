@@ -18,10 +18,10 @@ describe("tool page SEO", () => {
   });
 
   it("carries the canonical, the site name and the preview text", () => {
-    const meta = toolMetadata("/tuner");
-    expect(meta.alternates?.canonical).toBe("/tuner");
+    const meta = toolMetadata("/music/tuner");
+    expect(meta.alternates?.canonical).toBe("/music/tuner");
     expect(meta.openGraph).toMatchObject({
-      url: "/tuner",
+      url: "/music/tuner",
       siteName: SITE_NAME,
       title: "Online Guitar Tuner",
       images: [{ url: "/og/tuner", width: 1200, height: 630 }],
@@ -32,13 +32,13 @@ describe("tool page SEO", () => {
   });
 
   it("describes a tool as a free web app with a breadcrumb", () => {
-    const [app, crumbs] = toolJsonLd("/tuner");
-    expect(app).toMatchObject({ "@type": "WebApplication", url: `${SITE_URL}/tuner`, isAccessibleForFree: true });
+    const [app, crumbs] = toolJsonLd("/music/tuner");
+    expect(app).toMatchObject({ "@type": "WebApplication", url: `${SITE_URL}/music/tuner`, isAccessibleForFree: true });
     expect(crumbs["@type"]).toBe("BreadcrumbList");
   });
 
   it("does not call a signed-in page a public app", () => {
-    expect(toolJsonLd("/trading-leaderboard").map((x) => x["@type"])).toEqual(["BreadcrumbList"]);
+    expect(toolJsonLd("/trading/trading-leaderboard").map((x) => x["@type"])).toEqual(["BreadcrumbList"]);
   });
 
   it("throws for a path nobody registered", () => {

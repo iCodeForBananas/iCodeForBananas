@@ -1,4 +1,4 @@
-// Calls to the site's Amplify backend (the Data API the /trading-leaderboard
+// Calls to the site's Amplify backend (the Data API the /trading/trading-leaderboard
 // reads from). The Lambdas run in the AWS account that owns the backend, so
 // they sign each request with their own role (SigV4, signing name
 // `amplifygen3`, authorized as amplifygen3:Connect) and run as service_role:

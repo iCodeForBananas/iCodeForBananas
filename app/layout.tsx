@@ -5,7 +5,7 @@ import { SITE_NAME, SITE_URL } from "./lib/site";
 import { amplifyBackendUrl, backendConfigured } from "@/utils/backend/config";
 import "./globals.css";
 import "./components/fretboard.css";
-import { Theme } from "@radix-ui/themes";
+import WorkspaceTheme from "./components/WorkspaceTheme";
 import { ThemeProvider } from "./lib/ThemeContext";
 import { FavoriteChordsProvider } from "./lib/FavoriteChordsContext";
 import Header from "./components/Header";
@@ -43,14 +43,14 @@ const backendOrigin = (() => {
 
 /**
  * The browser chrome sits on the same plane as the page, so this is
- * color.surface.base in each theme rather than the brand: the Background
- * color of the Light and Dark iTerm schemes. Written as sRGB because the meta
- * tag is read before any stylesheet.
+ * color.surface.base in each theme rather than the brand: Radix's slate-1,
+ * light and dark. A workspace's layout sets its own gray-1 instead. Written as
+ * sRGB because the meta tag is read before any stylesheet.
  */
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fdfcfa" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f1114" },
+    { media: "(prefers-color-scheme: light)", color: "#fcfcfd" },
+    { media: "(prefers-color-scheme: dark)", color: "#111113" },
   ],
 };
 
@@ -76,7 +76,6 @@ export const metadata: Metadata = {
   },
   twitter: { card: "summary_large_image" },
   formatDetection: { telephone: false },
-  manifest: "/manifest.json",
   icons: {
     icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
     apple: "/icon.svg",
@@ -144,12 +143,8 @@ export default function RootLayout({
       </head>
       <body className='antialiased'>
         <ThemeProvider>
-          {/* Radix Themes for every component in the app. appearance='inherit'
-              reads the dark/light class on <html>, which the script above sets
-              before paint and ThemeContext keeps in step with data-theme, so
-              Radix never renders a theme of its own first. Colors, fonts and
-              cursors are bound to the brand tokens in globals.css. */}
-          <Theme appearance='inherit' accentColor='amber' grayColor='slate' radius='medium' panelBackground='solid' hasBackground={false}>
+          {/* Radix Themes, in the look of the page's workspace. */}
+          <WorkspaceTheme>
             <FavoriteChordsProvider>
               <div id='app-shell' className='flex flex-col h-dvh overflow-hidden bg-surface-base font-sans text-ink-primary'>
                 <Header />
@@ -163,7 +158,7 @@ export default function RootLayout({
                 which is only defined under it. */}
             <InstallPrompt />
             <UpdateAvailable />
-          </Theme>
+          </WorkspaceTheme>
         </ThemeProvider>
         <CopyPageHandler />
         <AuthLinkHandler />

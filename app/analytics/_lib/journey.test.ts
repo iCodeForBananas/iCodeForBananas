@@ -48,7 +48,7 @@ describe("sessionize", () => {
 
 describe("stepKey", () => {
   it("names views by path and clicks by action, optionally with label", () => {
-    expect(stepKey(ev("a", 0, "page", "/timer", "view"))).toBe("view /timer");
+    expect(stepKey(ev("a", 0, "page", "/workout/timer", "view"))).toBe("view /workout/timer");
     expect(stepKey(ev("a", 0, "home.open", "Open Recorder"))).toBe("home.open");
     expect(stepKey(ev("a", 0, "home.open", "Open Recorder"), true)).toBe("home.open · Open Recorder");
   });
@@ -146,25 +146,25 @@ describe("intentions", () => {
   it("reads the intention off the page", () => {
     expect(intentOf({ path: "/login", workspace: "Other" })).toBe("Signing in");
     expect(intentOf({ path: "/reset-password", workspace: "Other" })).toBe("Signing in");
-    expect(intentOf({ path: "/songwriter/abc/edit", workspace: "Music" })).toBe("Editing freeform");
-    expect(intentOf({ path: "/songwriter/abc/preview", workspace: "Music" })).toBe("Viewing a song");
-    expect(intentOf({ path: "/songwriter/share/abc", workspace: "Music" })).toBe("Viewing a song");
-    expect(intentOf({ path: "/songwriter", workspace: "Music" })).toBe("Browsing songs");
-    expect(intentOf({ path: "/workout-tracker", workspace: "Workout" })).toBe("Viewing workouts");
-    expect(intentOf({ path: "/tuner", workspace: "Music" })).toBe("Practicing music");
-    expect(intentOf({ path: "/trading-leaderboard", workspace: "Trading" })).toBe("Trading");
+    expect(intentOf({ path: "/music/songwriter/abc/edit", workspace: "Music" })).toBe("Editing freeform");
+    expect(intentOf({ path: "/music/songwriter/abc/preview", workspace: "Music" })).toBe("Viewing a song");
+    expect(intentOf({ path: "/music/songwriter/share/abc", workspace: "Music" })).toBe("Viewing a song");
+    expect(intentOf({ path: "/music/songwriter", workspace: "Music" })).toBe("Browsing songs");
+    expect(intentOf({ path: "/workout/workout-tracker", workspace: "Workout" })).toBe("Viewing workouts");
+    expect(intentOf({ path: "/music/tuner", workspace: "Music" })).toBe("Practicing music");
+    expect(intentOf({ path: "/trading/trading-leaderboard", workspace: "Trading" })).toBe("Trading");
     expect(intentOf({ path: "/", workspace: "Home" })).toBe("Home");
   });
 
   const sessions = sessionize([
     at("a", 0, "/login", "view"),
     at("a", 20_000, "/login"),
-    at("a", 90_000, "/songwriter/s1/edit", "view"),
-    at("a", 100_000, "/songwriter/s1/edit"),
-    at("a", 160_000, "/songwriter/s1/edit"),
+    at("a", 90_000, "/music/songwriter/s1/edit", "view"),
+    at("a", 100_000, "/music/songwriter/s1/edit"),
+    at("a", 160_000, "/music/songwriter/s1/edit"),
     at("b", 0, "/login", "view"),
-    at("b", 30_000, "/workout-tracker", "view"),
-    at("b", 40_000, "/workout-tracker"),
+    at("b", 30_000, "/workout/workout-tracker", "view"),
+    at("b", 40_000, "/workout/workout-tracker"),
   ]);
 
   it("splits sessions into visits and times each until the next intention", () => {
@@ -199,7 +199,7 @@ describe("intentions", () => {
 });
 
 describe("annotateIntents", () => {
-  const e = (t: number, kind: UiEvent["kind"], action: string, label: string, path = "/songwriter/s1/preview"): UiEvent => ({
+  const e = (t: number, kind: UiEvent["kind"], action: string, label: string, path = "/music/songwriter/s1/preview"): UiEvent => ({
     session: "a",
     t,
     kind,
@@ -211,13 +211,13 @@ describe("annotateIntents", () => {
 
   it("follows the song page's mode switch", () => {
     const out = annotateIntents([
-      e(0, "view", "page", "/songwriter/s1/preview"),
+      e(0, "view", "page", "/music/songwriter/s1/preview"),
       e(10, "click", "songwriter.top-bar.mode-change", "Edit lines"),
       e(20, "click", "x", "Bold"),
       e(30, "click", "songwriter.preview.done", "Done"),
       e(40, "click", "y", "Next"),
       e(50, "click", "songwriter.top-bar.mode-change", "Edit lines"),
-      e(60, "view", "page", "/songwriter/s1/preview"),
+      e(60, "view", "page", "/music/songwriter/s1/preview"),
     ]);
     expect(out.map((x) => x.intent)).toEqual([
       "Viewing a song",
@@ -231,7 +231,7 @@ describe("annotateIntents", () => {
   });
 
   it("calls the freeform page Editing freeform", () => {
-    expect(annotateIntents([e(0, "view", "page", "/x", "/songwriter/s1/edit")])[0].intent).toBe("Editing freeform");
+    expect(annotateIntents([e(0, "view", "page", "/x", "/music/songwriter/s1/edit")])[0].intent).toBe("Editing freeform");
   });
 });
 
@@ -273,9 +273,9 @@ describe("intentFlow", () => {
     const at = (session: string, t: number, path: string): UiEvent => ({ session, t, path, kind: "view", action: "page", label: path, workspace: "Other" });
     const sessions = sessionize([
       at("a", 0, "/login"),
-      at("a", 5000, "/songwriter/s/edit"),
+      at("a", 5000, "/music/songwriter/s/edit"),
       at("b", 0, "/login"),
-      at("b", 9000, "/workout-tracker"),
+      at("b", 9000, "/workout/workout-tracker"),
       at("c", 0, "/login"),
     ]);
     const { nodes, links } = intentFlow(sessions);

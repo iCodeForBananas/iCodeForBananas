@@ -1,4 +1,4 @@
-// Publishes to the Amplify backend for the /trading-leaderboard page: each
+// Publishes to the Amplify backend for the /trading/trading-leaderboard page: each
 // processed bar's equity (public.trading_equity_snapshots) and each fill
 // (public.trading_fills), through report_trading_equity and report_trading_fill
 // (migrations/20261201000000_initial_schema.sql). Best effort: the caller logs

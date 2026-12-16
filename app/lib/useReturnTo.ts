@@ -18,7 +18,7 @@ export function useReturnTo(): string | null {
 }
 
 /** Where signing in lands when nothing asked to come back somewhere. */
-export const AFTER_SIGN_IN = "/songwriter";
+export const AFTER_SIGN_IN = "/music/songwriter";
 
 /** A sign-in or sign-up page that comes back to `here` afterwards. */
 export function authHref(page: "/login" | "/register", here: string | null | undefined): string {

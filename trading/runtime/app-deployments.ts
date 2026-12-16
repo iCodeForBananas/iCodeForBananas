@@ -1,4 +1,4 @@
-// Deployments published from the backtester (/algo-backtest "Deploy strategy").
+// Deployments published from the backtester (/trading/algo-backtest "Deploy strategy").
 // They live in the Amplify backend (public.strategy_deployments) and are run by one dispatcher Lambda
 // on a 5-minute schedule (runtime/dispatch.ts), so publishing or pausing one
 // never needs a CDK deploy. Pure: no AWS imports, shared by the dispatcher, the

@@ -41,7 +41,7 @@ export default function RegisterForm() {
     }
     setLoading(true);
     track("register_submit");
-    const next = safeReturnTo ?? "/workout-tracker";
+    const next = safeReturnTo ?? "/workout/workout-tracker";
     const { signedIn, error } = await signUp(email, password, next);
     if (error) {
       track("register_failed", { reason: error.message });

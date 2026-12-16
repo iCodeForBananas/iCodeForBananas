@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { createClient as createAmplifyClient } from "@aws-amplifygen3/backend-client-js";
 import { amplifyBackendUrl, amplifyPublishableKey, backendConfigured } from "@/utils/backend/config";
-import { isSongId, type SeoSong } from "@/app/songwriter/seo";
+import { isSongId, type SeoSong } from "@/app/music/songwriter/seo";
 
 /**
  * Server-side reads as `anon`: no cookie, no session. Row level security
@@ -45,7 +45,7 @@ export interface PublicSongSummary {
   updated_at: string | null;
 }
 
-/** Public songs, most recently changed first, for the sitemap and the /songs index. */
+/** Public songs, most recently changed first, for the sitemap and the /music/songs index. */
 export async function listPublicSongs(limit = 5000): Promise<PublicSongSummary[]> {
   const client = anon();
   if (!client) return [];

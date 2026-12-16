@@ -7,20 +7,20 @@ import { WINDOW_TOOLS } from "./tools";
 
 /** Each tool loads the first time its window opens. */
 const CONTENT: Record<string, ComponentType> = {
-  "/circle-of-fifths": dynamic(() => import("@/app/circle-of-fifths/page-client")),
-  "/chord-chart": dynamic(() => import("@/app/components/ChordChart")),
-  "/chord-finder": dynamic(() => import("@/app/chord-finder/page-client")),
-  "/scale-tool": dynamic(() => import("@/app/scale-tool/page-client")),
+  "/music/circle-of-fifths": dynamic(() => import("@/app/music/circle-of-fifths/page-client")),
+  "/music/chord-chart": dynamic(() => import("@/app/components/ChordChart")),
+  "/music/chord-finder": dynamic(() => import("@/app/music/chord-finder/page-client")),
+  "/music/scale-tool": dynamic(() => import("@/app/music/scale-tool/page-client")),
   // Opened from the header, so it starts listening straight away.
-  "/tuner": dynamic(() =>
-    import("@/app/tuner/page-client").then(({ default: Tuner }) => {
+  "/music/tuner": dynamic(() =>
+    import("@/app/music/tuner/page-client").then(({ default: Tuner }) => {
       function EmbeddedTuner() {
         return <Tuner embedded />;
       }
       return EmbeddedTuner;
     }),
   ),
-  "/voice-range": dynamic(() => import("@/app/voice-range/page-client")),
+  "/music/voice-range": dynamic(() => import("@/app/music/voice-range/page-client")),
 };
 
 /**

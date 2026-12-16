@@ -1,3 +1,5 @@
+import { WORKSPACE_PREFIXES } from "./workspaces";
+
 /**
  * GA4 custom events. The root layout loads gtag.js once; this only queues
  * events onto the same dataLayer, so it never adds a second Google tag.
@@ -39,7 +41,10 @@ export function track(name: string, params: Params = {}): void {
  * "/" and pages that aren't tools return null.
  */
 export function toolFromPath(pathname: string): string | null {
-  const first = pathname.split("/").filter(Boolean)[0];
+  const parts = pathname.split("/").filter(Boolean);
+  // A tool under a workspace (/music/songwriter) is named by its own segment,
+  // so it reads the same as before the workspaces split.
+  const first = WORKSPACE_PREFIXES.includes(parts[0]) && parts[1] ? parts[1] : parts[0];
   if (!first || first === "login" || first === "register" || first === "auth" || first === "settings" || first === "api") return null;
   return first;
 }

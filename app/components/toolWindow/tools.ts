@@ -7,12 +7,12 @@ import { createContext, useContext } from "react";
  * own page, goes to the page.
  */
 export const WINDOW_TOOLS: { href: string; title: string; width: number }[] = [
-  { href: "/circle-of-fifths", title: "Circle of Fifths", width: 620 },
-  { href: "/chord-chart", title: "Chord Chart", width: 460 },
-  { href: "/chord-finder", title: "Chord Finder", width: 900 },
-  { href: "/scale-tool", title: "Scales", width: 900 },
-  { href: "/tuner", title: "Tuner", width: 540 },
-  { href: "/voice-range", title: "Voice Range", width: 640 },
+  { href: "/music/circle-of-fifths", title: "Circle of Fifths", width: 620 },
+  { href: "/music/chord-chart", title: "Chord Chart", width: 460 },
+  { href: "/music/chord-finder", title: "Chord Finder", width: 900 },
+  { href: "/music/scale-tool", title: "Scales", width: 900 },
+  { href: "/music/tuner", title: "Tuner", width: 540 },
+  { href: "/music/voice-range", title: "Voice Range", width: 640 },
 ];
 
 export const isWindowTool = (href: string) => WINDOW_TOOLS.some((t) => t.href === href);

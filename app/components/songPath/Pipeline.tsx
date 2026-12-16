@@ -7,8 +7,8 @@ import { Button } from "@/app/components/ui/button";
 import { cn } from "@/app/lib/utils";
 import { STAGES, pipeline, type Stage } from "@/app/lib/songPath";
 import { timeAgo } from "@/app/lib/timeAgo";
-import { listTakes } from "@/app/recorder/takesStore";
-import type { LeadSheet } from "@/app/songwriter/shared";
+import { listTakes } from "@/app/music/recorder/takesStore";
+import type { LeadSheet } from "@/app/music/songwriter/shared";
 import SongPath from "./SongPath";
 
 const PER_COLUMN = 5;
@@ -87,7 +87,7 @@ export default function Pipeline({
                   ))}
                   {songs.length > PER_COLUMN && (
                     <li>
-                      <Link data-track='song-path.pipeline.more-in-songwriter' href='/songwriter' className='block px-2 py-2 text-13 font-medium text-primary-text'>
+                      <Link data-track='song-path.pipeline.more-in-songwriter' href='/music/songwriter' className='block px-2 py-2 text-13 font-medium text-primary-text'>
                         {songs.length - PER_COLUMN} more in Songwriter
                       </Link>
                     </li>
@@ -123,7 +123,7 @@ function SongCard({
   const id = sheet.id;
   return (
     <li className='rounded-md border border-line-subtle bg-surface-base p-3' data-testid='pipeline-song'>
-      <Link data-track='song-path.pipeline.songwriter' href={`/songwriter/${id}/preview`} className='block'>
+      <Link data-track='song-path.pipeline.songwriter' href={`/music/songwriter/${id}/preview`} className='block'>
         <p className='truncate text-15 font-semibold'>{sheet.title || "Untitled"}</p>
         <p className='mt-0.5 flex flex-wrap gap-x-2 text-12 text-ink-muted'>
           {sheet.key && <span>{sheet.key}</span>}
@@ -138,13 +138,13 @@ function SongCard({
       <div className='mt-2 flex flex-wrap gap-2'>
         {stage === "writing" && (
           <>
-            <Action href={`/songwriter/${id}/edit`} icon={<Pencil className='h-4 w-4' />} label='Keep writing' />
-            <Action href={`/recorder?song=${id}`} icon={<Mic className='h-4 w-4' />} label='Record' primary />
+            <Action href={`/music/songwriter/${id}/edit`} icon={<Pencil className='h-4 w-4' />} label='Keep writing' />
+            <Action href={`/music/recorder?song=${id}`} icon={<Mic className='h-4 w-4' />} label='Record' primary />
           </>
         )}
         {stage === "recorded" && (
           <>
-            <Action href={`/songwriter/${id}/preview`} icon={<Play className='h-4 w-4' />} label='Listen' />
+            <Action href={`/music/songwriter/${id}/preview`} icon={<Play className='h-4 w-4' />} label='Listen' />
             <Button data-track='song-path.pipeline.mark-finished' variant='primary' size='md' className='min-h-10' onClick={() => onFinished(sheet, true)}>
               <Check className='h-4 w-4' />
               Mark finished
@@ -153,7 +153,7 @@ function SongCard({
         )}
         {stage === "finished" && (
           <>
-            <Action href={`/songwriter/${id}/preview`} icon={<Play className='h-4 w-4' />} label='Open' />
+            <Action href={`/music/songwriter/${id}/preview`} icon={<Play className='h-4 w-4' />} label='Open' />
             <Button data-track='song-path.pipeline.reopen' variant='ghost' size='md' className='min-h-10' onClick={() => onFinished(sheet, false)}>
               <RotateCcw className='h-4 w-4' />
               Reopen
