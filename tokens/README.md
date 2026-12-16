@@ -10,6 +10,14 @@ npm run tokens:build   # tokens/ -> app/tokens.css
 npm run tokens:check   # WCAG contrast, both themes, against the generated CSS
 ```
 
+> **Colors now come from Radix Themes.** `app/globals.css` re-points every
+> `--ds-color-*` semantic token at Radix's own scales (slate grays, amber
+> accent, red, green, blue, cyan, purple, yellow), and the site uses Radix's
+> system font stack. The color values in this folder still compile to
+> `app/tokens.css`, but the override wins, so changing a palette color here
+> has no visible effect, and `npm run tokens:check` measures this palette, not
+> Radix's. Spacing, radius, motion and the type scale are still read from here.
+
 ## Three layers
 
 **Layer 1, primitives** (`primitives/`). Raw values, no meaning. Colors in

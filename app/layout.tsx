@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { Roboto } from "next/font/google";
 import Script from "next/script";
 import { SITE_NAME, SITE_URL } from "./lib/site";
 import { amplifyBackendUrl, backendConfigured } from "@/utils/backend/config";
@@ -17,41 +16,6 @@ import InstallPrompt from "./components/InstallPrompt";
 import UpdateAvailable from "./components/UpdateAvailable";
 import ToolEngagement from "./components/ToolEngagement";
 import ClickTracker from "./analytics/_components/ClickTracker";
-
-/**
- * Every face on the site — UI chrome, song titles, library headers, all of
- * it — used to split across Geist Sans and Fraunces; both are gone in favor
- * of one family. Loaded as a variable font (no `weight` means the full wght
- * axis, 100-900, ships in one file) so every weight and both styles the app
- * asks for — regular, the 500/600 the design system actually uses, bold if
- * something reaches for it — resolve from one file.
- * `--ds-font-sans` and `--ds-font-display` both point at it in globals.css;
- * see tokens/README.md for why that distinction still exists as a class name
- * even though it no longer names a different family.
- *
- * Geist Mono is not part of this: `.leadsheet-doc` (the lyric and chord
- * pane) depends on every glyph advancing the same width to keep a chord over
- * its syllable, `npm run type:check` proves that alignment holds, and a
- * proportional face would silently break it.
- */
-const roboto = Roboto({
-  subsets: ["latin"],
-  style: "normal",
-  variable: "--font-roboto",
-  display: "swap",
-});
-
-/**
- * Italic is its own file and only a few muted notes use it, so it is not
- * preloaded: --ds-font-sans-italic (globals.css) points `.italic`/`em` at it.
- */
-const robotoItalic = Roboto({
-  subsets: ["latin"],
-  style: "italic",
-  variable: "--font-roboto-italic",
-  display: "swap",
-  preload: false,
-});
 
 /**
  * Geist Mono, declared here rather than taken from geist/font/mono so it is
@@ -138,7 +102,7 @@ export default function RootLayout({
       // Dark is what :root carries in app/tokens.css, so it is also what the
       // server renders. The inline script below corrects it before first paint.
       data-theme='dark'
-      className={`dark ${roboto.variable} ${robotoItalic.variable} ${geistMono.variable}`}
+      className={`dark ${geistMono.variable}`}
       suppressHydrationWarning
     >
       <head>

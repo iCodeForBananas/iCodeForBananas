@@ -10,18 +10,9 @@
  */
 
 .root {
-  /* The reference's face for everything but the mono chord pane. Radix reads
-     --default-font-family rather than inheriting font-family, so its buttons,
-     fields, menus and dialogs need it re-pointed here too. */
-  --ds-font-sans: var(--font-atkinson), system-ui, sans-serif;
-  --ds-font-display: var(--ds-font-sans);
-  --ds-font-sans-italic: var(--font-atkinson-italic), var(--ds-font-sans);
-  --default-font-family: var(--ds-font-sans);
-  --heading-font-family: var(--ds-font-sans);
-
   background: var(--ds-color-surface-base);
   color: var(--ds-color-text-primary);
-  font-family: var(--font-atkinson), var(--ds-font-sans);
+  font-family: var(--ds-font-sans);
 }
 
 /* Key / Tempo / Capo pills in the sheet header — the reference's `.chip`. */
