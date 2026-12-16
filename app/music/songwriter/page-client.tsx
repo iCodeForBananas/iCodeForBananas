@@ -175,7 +175,7 @@ export default function LeadSheetList() {
             portrait, three in landscape, every control at least 44px tall,
             and nothing that only appears on hover. */}
         <div className='sticky top-0 z-10 border-b border-line-subtle bg-surface-base/95 backdrop-blur-sm'>
-          <div className='mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4 sm:px-6'>
+          <div className='flex w-full flex-col gap-3 px-4 py-4 sm:px-6'>
             <div className='flex items-center justify-between gap-3'>
               <div className='flex min-w-0 items-baseline gap-2'>
                 <h1 className='font-display text-24 font-semibold text-ink-primary'>Songs</h1>
@@ -271,7 +271,7 @@ export default function LeadSheetList() {
           </div>
         </div>
 
-        <div className='mx-auto max-w-6xl px-4 py-4 sm:px-6 sm:py-6'>
+        <div className='w-full px-4 py-4 sm:px-6 sm:py-6'>
           {!listReady ? (
             // Only until this device's saved copy is read (a few milliseconds),
             // so "No songs yet" never flashes over a full library.
@@ -293,7 +293,7 @@ export default function LeadSheetList() {
             <ul
               className={
                 gridView
-                  ? "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                  ? "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
                   : "flex flex-col divide-y divide-line-subtle rounded-lg border border-line-subtle bg-surface-raised"
               }
             >
