@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Text } from "@radix-ui/themes";
-import { ArrowRight, Check, Mic, RotateCcw, SkipForward, Volume2 } from "lucide-react";
+import { ArrowRight, Check, Headphones, HelpCircle, Mic, RotateCcw, SkipForward, Timer, Volume2 } from "lucide-react";
 import { Bento } from "@/app/components/ui/bento";
 import { Button } from "@/app/components/ui/button";
 import ClientOnly from "@/app/lib/ClientOnly";
@@ -49,12 +49,66 @@ const LISTEN_AFTER_MS = 1400;
 /** A highest note this close to the lowest is a mistake, not a range. */
 const MIN_SPAN = 5;
 
-const STEPS: { id: Step; title: string }[] = [
-  { id: "speak", title: "Speaking pitch" },
-  { id: "low", title: "Lowest note" },
-  { id: "high", title: "Highest note" },
-  { id: "match", title: "Match the note" },
+const STEPS: { id: Step; title: string; doing: string }[] = [
+  { id: "speak", title: "Talk", doing: "Say a sentence or two in your normal voice." },
+  { id: "low", title: "Go low", doing: "Sing \u201cah\u201d and slide down as far as feels okay." },
+  { id: "high", title: "Go high", doing: "Sing \u201cah\u201d and slide up as far as feels okay." },
+  { id: "match", title: "Copy notes", doing: "Hear a few notes and sing each one back." },
 ];
+
+/** Plain words for the terms the results use, for anyone who has not met them. */
+const GLOSSARY: [string, string][] = [
+  ["Note names", "Notes are named with the letters A to G. The small number after the letter says which octave: bigger number, higher note. C4 is middle C on a piano."],
+  ["Octave", "The jump from one note to the next note with the same letter, like C3 to C4. Most songs' melodies cover about one octave."],
+  ["Half step", "The smallest step between two notes, one key on a piano. Twelve of them make an octave."],
+  ["Cents", "A half step split into 100 tiny parts. Within 25 cents sounds in tune to most ears."],
+  ["Key", "The home note a song is built around. Changing the key moves the whole song higher or lower without changing the tune."],
+];
+
+/** The steps of the test, as numbered dots with a label, the current one lit. */
+function Stepper({ current }: { current: number }) {
+  return (
+    <ol className='flex w-full items-start justify-between gap-1' aria-label='Test progress'>
+      {STEPS.map((s, i) => {
+        const done = i < current;
+        const on = i === current;
+        return (
+          <li key={s.id} className='flex flex-1 flex-col items-center gap-1 text-center' aria-current={on ? "step" : undefined}>
+            <span
+              className={cn(
+                "flex h-8 w-8 items-center justify-center rounded-full text-13 font-semibold",
+                done ? "bg-success text-ink-on-primary" : on ? "bg-primary-solid text-ink-on-primary" : "bg-surface-sunken text-ink-muted"
+              )}
+            >
+              {done ? <Check className='h-4 w-4' /> : i + 1}
+            </span>
+            <span className={cn("text-12", on ? "font-semibold text-ink-primary" : "text-ink-muted")}>{s.title}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Plain-words answers to "what do these words mean?", folded away until asked for. */
+function Glossary() {
+  return (
+    <details className='group rounded-md border border-line-subtle p-3 text-left' data-testid='voice-glossary'>
+      <summary data-track='voice-range.glossary' className='flex cursor-pointer list-none items-center gap-2 text-13 font-semibold text-ink-primary'>
+        <HelpCircle className='h-4 w-4 text-ink-muted' />
+        New to this? What the words mean
+      </summary>
+      <dl className='mt-3 flex flex-col gap-2'>
+        {GLOSSARY.map(([term, meaning]) => (
+          <div key={term}>
+            <dt className='text-13 font-semibold text-ink-primary'>{term}</dt>
+            <dd className='text-13 text-ink-muted'>{meaning}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}
 
 function readSaved(): Result | null {
   try {
@@ -194,7 +248,7 @@ const FIT_WORD: Record<KeyFit["fit"], string> = { great: "Great fit", good: "Goo
 function fitSentence(fit: KeyFit, comfort: NoteRange): string {
   const below = Math.max(0, comfort.low - fit.melody.low);
   const above = Math.max(0, fit.melody.high - comfort.high);
-  const semis = (n: number) => `${n} ${n === 1 ? "semitone" : "semitones"}`;
+  const semis = (n: number) => `${n} ${n === 1 ? "half step" : "half steps"}`;
   if (below && above) return `Reaches ${semis(below)} below and ${semis(above)} above your comfortable range.`;
   if (above) return `Reaches ${semis(above)} above your comfortable range.`;
   if (below) return `Reaches ${semis(below)} below your comfortable range.`;
@@ -225,20 +279,20 @@ function Results({ result, onAgain }: { result: Result; onAgain: () => void }) {
 
   const name = pitchClassName(fit.pitchClass);
   const stats: [string, string, string][] = [
-    ["Full range", `${midiName(full.low)} – ${midiName(full.high)}`, describeSpan(full.high - full.low)],
-    ["Comfortable range", `${midiName(comfort.low)} – ${midiName(comfort.high)}`, "Where a song can live all night"],
-    ["Closest voice type", voice.name, `Usually ${midiName(voice.low)} – ${midiName(voice.high)}`],
+    ["Everything you can sing", `${midiName(full.low)} – ${midiName(full.high)}`, `From your lowest note to your highest: ${describeSpan(full.high - full.low).replace(/semitone/g, "half step")}.`],
+    ["Where singing feels easy", `${midiName(comfort.low)} – ${midiName(comfort.high)}`, "Keep a song's melody in here and you can sing it all night."],
+    ["Voice type", voice.name, `The closest of the usual choir parts. It usually covers ${midiName(voice.low)} – ${midiName(voice.high)}.`],
     [
-      "Speaking pitch",
+      "Talking voice",
       result.speaking === null ? "Skipped" : midiName(result.speaking),
-      result.speaking === null ? "" : "Verses sit easily just above it",
+      result.speaking === null ? "" : "Where your voice rests. Verses sit easily just above it.",
     ],
     [
-      "Pitch matching",
+      "Singing in tune",
       avg === null ? "Skipped" : accuracyFor(avg).replace(/^./, (c) => c.toUpperCase()),
       avg === null
         ? ""
-        : `${Math.round(avg)} cents off on average${Math.abs(lean) > 15 ? `, leaning ${lean < 0 ? "flat" : "sharp"}` : ""}`,
+        : `On average ${Math.round(avg)} cents away from the note you heard${Math.abs(lean) > 15 ? `, usually a bit ${lean < 0 ? "low" : "high"}` : ""}.`,
     ],
   ];
 
@@ -254,17 +308,21 @@ function Results({ result, onAgain }: { result: Result; onAgain: () => void }) {
         }
       >
         <div className='flex flex-col gap-4' data-testid='voice-result'>
+          <p className='text-17 text-ink-primary' data-testid='voice-summary'>
+            You sound most like a <strong>{voice.name.toLowerCase()}</strong>. Songs feel easiest for you between{" "}
+            <strong>{midiName(comfort.low)}</strong> and <strong>{midiName(comfort.high)}</strong>.
+          </p>
           <RangeBar full={full} comfort={comfort} speaking={result.speaking} />
           <div className='flex flex-wrap gap-x-4 gap-y-1 text-12 text-ink-muted'>
             <span className='flex items-center gap-1.5'>
-              <span className='h-2.5 w-2.5 rounded-sm bg-primary-solid/30' /> Full range
+              <span className='h-2.5 w-2.5 rounded-sm bg-primary-solid/30' /> Everything you can sing
             </span>
             <span className='flex items-center gap-1.5'>
-              <span className='h-2.5 w-2.5 rounded-sm bg-success/70' /> Comfortable
+              <span className='h-2.5 w-2.5 rounded-sm bg-success/70' /> Easy zone
             </span>
             {result.speaking !== null && (
               <span className='flex items-center gap-1.5'>
-                <span className='h-2.5 w-0.5 bg-ink-primary' /> Speaking
+                <span className='h-2.5 w-0.5 bg-ink-primary' /> Talking voice
               </span>
             )}
           </div>
@@ -277,15 +335,28 @@ function Results({ result, onAgain }: { result: Result; onAgain: () => void }) {
               </div>
             ))}
           </dl>
+          <Glossary />
         </div>
       </Bento>
 
-      <Bento title='Keys to write in'>
+      <Bento title='Keys that suit your voice'>
         <div className='flex flex-col gap-4'>
           <p className='text-17 text-ink-primary' data-testid='voice-headline'>
-            Start with <strong>{headline.join(", ").replace(/, ([^,]+)$/, " or $1")}</strong>: a melody an octave wide lands
-            in the middle of your comfortable range.
+            Try writing or singing in <strong>{headline.join(", ").replace(/, ([^,]+)$/, " or $1")}</strong>. In those keys a
+            typical melody sits right in your easy zone.
           </p>
+          <div className='flex flex-wrap gap-x-4 gap-y-1 text-12 text-ink-muted'>
+            <span className='flex items-center gap-1.5'>
+              <span className='h-2.5 w-2.5 rounded-sm border border-success bg-success/20' /> Great: easy to sing
+            </span>
+            <span className='flex items-center gap-1.5'>
+              <span className='h-2.5 w-2.5 rounded-sm border border-primary-solid/60 bg-primary-solid/10' /> Good: fine for most songs
+            </span>
+            <span className='flex items-center gap-1.5'>
+              <span className='h-2.5 w-2.5 rounded-sm border border-line-subtle' /> Stretch: too high or low in places
+            </span>
+          </div>
+          <p className='text-13 text-ink-muted'>Tap a key to see how a melody in it fits, and its main chords.</p>
           <div className='grid grid-cols-4 gap-2 sm:grid-cols-6 md:grid-cols-12' role='group' aria-label='Keys'>
             {Array.from({ length: 12 }, (_, pc) => {
               const f = fits.find((k) => k.pitchClass === pc)!;
@@ -353,9 +424,9 @@ function Results({ result, onAgain }: { result: Result; onAgain: () => void }) {
             </div>
           </div>
           <Text as='p' size='1' className='text-ink-muted'>
-            Major and minor share a rating because the key note, not the mode, decides where a melody sits. The ratings assume
-            a melody about an octave wide; a song with a bigger leap in the chorus wants a key one or two steps lower. On
-            guitar, a capo moves any set of shapes into the key your voice wants.
+            Major (brighter) and minor (sadder) share a rating because the home note decides where a melody sits. The ratings
+            assume a melody about an octave wide; if a chorus jumps higher, pick a key one or two steps lower. On guitar, a
+            capo moves the chord shapes you know into the key your voice wants.
           </Text>
         </div>
       </Bento>
@@ -578,28 +649,50 @@ function VoiceRangeTester() {
 
   return (
     <div className={cn("flex w-full flex-1 flex-col gap-4 p-4", !inWindow && "sm:p-6")}>
-      {!inWindow && <h1 className='font-display text-20 font-semibold text-ink-primary'>Voice Range Tester</h1>}
+      {!inWindow && <h1 className='font-display text-20 font-semibold text-ink-primary'>Voice Range</h1>}
 
       {/* The test's card takes the rest of the page, with its content in the middle. */}
       {step === "intro" && (
         <Bento className='flex flex-1 flex-col' bodyClassName='flex flex-1 flex-col justify-center'>
           <div className='flex flex-col items-center gap-5 py-4 text-center' data-testid='voice-intro'>
-            <ol className='grid w-full grid-cols-2 gap-2 text-left sm:grid-cols-4'>
+            <div className='flex max-w-xl flex-col gap-2'>
+              <h2 className='font-display text-24 font-semibold text-ink-primary'>Find the notes your voice likes</h2>
+              <Text as='p' size='3' className='text-ink-muted'>
+                No music knowledge needed. Sing along with four quick steps and you will learn how low and high you can go,
+                where singing feels easy, and which keys to pick for your songs.
+              </Text>
+            </div>
+            <ol className='grid w-full grid-cols-1 gap-2 text-left sm:grid-cols-2 lg:grid-cols-4'>
               {STEPS.map((s, i) => (
-                <li key={s.id} className='rounded-md border border-line-subtle p-3'>
-                  <div className='text-12 text-ink-muted'>Test {i + 1}</div>
-                  <div className='text-15 font-semibold text-ink-primary'>{s.title}</div>
+                <li key={s.id} className='flex gap-3 rounded-md border border-line-subtle p-3'>
+                  <span className='flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-solid text-13 font-semibold text-ink-on-primary'>
+                    {i + 1}
+                  </span>
+                  <div>
+                    <div className='text-15 font-semibold text-ink-primary'>{s.title}</div>
+                    <div className='text-13 text-ink-muted'>{s.doing}</div>
+                  </div>
                 </li>
               ))}
             </ol>
-            <Text as='p' size='2' className='max-w-xl text-ink-muted'>
-              It takes about two minutes. Use a quiet room, and headphones if you have them, so the microphone hears you and
-              not the notes it plays. Warm up with a hum first, and stop if anything hurts.
-            </Text>
+            <ul className='flex flex-wrap justify-center gap-x-5 gap-y-2 text-13 text-ink-muted'>
+              <li className='flex items-center gap-1.5'>
+                <Timer className='h-4 w-4' /> About two minutes
+              </li>
+              <li className='flex items-center gap-1.5'>
+                <Headphones className='h-4 w-4' /> Quiet room, headphones if you have them
+              </li>
+              <li className='flex items-center gap-1.5'>
+                <Mic className='h-4 w-4' /> Hum a little first, and stop if anything hurts
+              </li>
+            </ul>
             <Button data-track='voice-range.start-the-test' variant='primary' size='xl' onClick={() => void begin()} data-testid='voice-start'>
               <Mic className='h-5 w-5' />
-              Start the test
+              Start
             </Button>
+            <div className='w-full max-w-xl'>
+              <Glossary />
+            </div>
             {error && (
               <p className='text-13 text-danger' role='alert'>
                 {error}
@@ -613,7 +706,7 @@ function VoiceRangeTester() {
         <Bento
           className='flex flex-1 flex-col'
           bodyClassName='flex flex-1 flex-col justify-center'
-          title={`Test ${stepNumber + 1} of ${STEPS.length} · ${STEPS[stepNumber].title}`}
+          title={`Step ${stepNumber + 1} of ${STEPS.length}`}
           actions={
             <Button data-track='voice-range.cancel' variant='ghost' size='sm' onClick={cancel}>
               Cancel
@@ -621,12 +714,13 @@ function VoiceRangeTester() {
           }
         >
           <div className='flex flex-col items-center gap-5 py-2 text-center' data-testid='voice-step' data-step={step}>
+            <Stepper current={stepNumber} />
             {step === "speak" && (
               <>
                 <Text as='p' size='3' className='max-w-xl text-ink-primary'>
                   {speaking === null
-                    ? "Talk in your everyday voice until the bar fills. Count to ten, or say what you had for breakfast."
-                    : "That is where your voice rests. Singing usually feels easiest a little above it."}
+                    ? "Just talk in your everyday voice until the bar fills up. Count to ten, or say what you had for breakfast."
+                    : "Got it. That is where your voice rests when you talk. Singing usually feels easiest a little above it."}
                 </Text>
                 <BigNote midi={speaking ?? live} muted={speaking === null} />
                 <div
@@ -668,14 +762,16 @@ function VoiceRangeTester() {
               <>
                 <Text as='p' size='3' className='max-w-xl text-ink-primary'>
                   {step === "low"
-                    ? "Sing “ah” and slide down as low as you can still sing a real note, not a croak. Hold the bottom for a second."
-                    : "Sing “ah” and slide up as high as you would sing in a song, without straining. Hold the top for a second."}
+                    ? "Sing “ah” and slowly slide down, like a sigh. Stop at the lowest note that still sounds like a note, not a croak, and hold it for a second."
+                    : "Sing “ah” and slowly slide up, like a siren. Stop at the highest note you could sing in a song without straining, and hold it for a second."}
                 </Text>
                 <BigNote midi={step === "low" ? low : high} />
                 <Text size='2' className='h-5 text-ink-muted' data-testid='voice-live'>
                   {(step === "low" ? low : high) === null
-                    ? "Waiting for a held note"
-                    : `${step === "low" ? "Lowest" : "Highest"} held so far${live !== null ? ` · singing ${midiName(Math.round(live))}` : ""}`}
+                    ? live !== null
+                      ? "Hearing you. Hold a note steady for a second."
+                      : "Listening… start singing when you are ready."
+                    : `Your ${step === "low" ? "lowest" : "highest"} note so far. Keep going, or tap the button when you are done.`}
                 </Text>
                 <RangeBar full={{ low, high }} speaking={speaking} live={live} />
                 <div className='flex flex-wrap justify-center gap-2'>
@@ -713,7 +809,7 @@ function VoiceRangeTester() {
                     data-testid='voice-next'
                   >
                     <Check className='h-4 w-4' />
-                    {step === "low" ? "That is my lowest" : "That is my highest"}
+                    {step === "low" ? "That's my lowest" : "That's my highest"}
                   </Button>
                 </div>
               </>
@@ -722,7 +818,7 @@ function VoiceRangeTester() {
             {step === "match" && (
               <>
                 <Text as='p' size='3' className='max-w-xl text-ink-primary'>
-                  Listen to the note, then sing it back on “ah” and hold it steady.
+                  Listen to the note, then sing the same note back on “ah” and hold it steady. Close is fine: this just checks how well you hear pitch.
                 </Text>
                 <BigNote midi={targets[matchIndex] ?? null} />
                 <p
@@ -744,7 +840,7 @@ function VoiceRangeTester() {
                       : typeof lastCents === "number"
                         ? Math.abs(lastCents) <= 25
                           ? "Spot on"
-                          : `${Math.round(Math.abs(lastCents))} cents ${lastCents < 0 ? "flat" : "sharp"}`
+                          : `A little ${lastCents < 0 ? "low" : "high"} (${Math.round(Math.abs(lastCents))} cents)`
                         : ""}
                 </p>
                 <div className='flex gap-2' aria-label={`Note ${matchIndex + 1} of ${targets.length}`}>
