@@ -208,7 +208,7 @@ export default function LeadSheetList() {
                   data-testid='library-sort'
                   className='h-11 min-w-32'
                 />
-                <Select.Content container={portal}>
+                <Select.Content container={portal} position='popper' sideOffset={4}>
                   <Select.Item value='alphabetical'>A–Z</Select.Item>
                   <Select.Item value='recent'>Recently updated</Select.Item>
                 </Select.Content>
