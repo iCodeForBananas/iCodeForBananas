@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { createClient } from "@/utils/backend/client";
 import { useAuth } from "@/app/hooks/useAuth";
-import { History, Minimize2, Pencil, Plus, Replace, Tag, Trash2 } from "lucide-react";
+import { Globe, History, Link2, Lock, Minimize2, Pencil, Plus, Replace, Tag, Trash2 } from "lucide-react";
+import { VISIBILITIES, type Visibility } from "../../sharing";
 import ReplaceChordBar from "../../ReplaceChordBar";
 import VoiceDump from "../../VoiceDump";
 import { addToBrainDumpSections, DUMP_LABEL } from "../../brainDump";
@@ -243,10 +244,13 @@ const SheetContent = memo(function SheetContent({
   kit,
   afterBar,
   onEditLabels,
+  onToggleVisibility,
   flowLines = false,
 }: {
   sheet: LeadSheet;
   fullscreen: boolean;
+  /** Present on screen for the owner: the visibility chip flips the song between private and public. */
+  onToggleVisibility?: () => void;
   /** Present on screen for the owner: makes the label chips the way to edit them. */
   onEditLabels?: () => void;
   /** Sits between the song's bar and its sections: the printed sheet's chord diagrams. */
@@ -333,6 +337,7 @@ const SheetContent = memo(function SheetContent({
         <div className='flex flex-wrap gap-2 text-[0.875em]'>
           {sheet.tempo && <span className={styles.chip}>{sheet.tempo} bpm</span>}
           <span className={styles.chip}>{kit?.preset ?? "Custom kit"}</span>
+          {onToggleVisibility && <VisibilityChip visibility={sheet.visibility ?? "private"} onToggle={onToggleVisibility} />}
           {labelsOf(sheet.metadata).map((label) =>
             onEditLabels ? (
               <button
@@ -637,6 +642,29 @@ const SheetContent = memo(function SheetContent({
     </div>
   );
 });
+
+const VISIBILITY_ICONS = { private: Lock, unlisted: Link2, public: Globe } as const;
+
+/** Who can see the song, as a chip in its bar; a tap flips it between private and public. */
+function VisibilityChip({ visibility, onToggle }: { visibility: Visibility; onToggle: () => void }) {
+  const Icon = VISIBILITY_ICONS[visibility];
+  const label = VISIBILITIES.find((v) => v.value === visibility)?.label ?? visibility;
+  const next = visibility === "public" ? "private" : "public";
+  return (
+    <button
+      data-track='songwriter.preview.toggle-visibility'
+      type='button'
+      onClick={onToggle}
+      title={`${label}. Tap to make it ${next}.`}
+      aria-label={`Visibility: ${label}. Make it ${next}`}
+      className={`${styles.chip} cursor-pointer gap-1`}
+      data-testid='song-visibility'
+    >
+      <Icon className='h-[1em] w-[1em]' />
+      <span>{label}</span>
+    </button>
+  );
+}
 
 export default function PreviewLeadSheet({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -1536,6 +1564,22 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
       .then((list) => setKnownLabels(allLabels(list ?? [])))
       .catch(() => {});
   }, []);
+  /** The chip in the song's bar: public goes private, anything else goes public. Shown at once, put back if it does not save. */
+  const toggleVisibility = async () => {
+    if (!sheet) return;
+    const before: Visibility = sheet.visibility ?? "private";
+    const visibility: Visibility = before === "public" ? "private" : "public";
+    setSheet((prev) => (prev ? { ...prev, visibility } : prev));
+    try {
+      const { error } = await createClient()!.from("lead_sheets").update({ visibility }).eq("id", id);
+      if (error) throw error;
+      await cacheSheet({ ...sheet, visibility });
+    } catch {
+      setSheet((prev) => (prev ? { ...prev, visibility: before } : prev));
+      showEditError("Couldn't change who can see this song: check your connection and try again.");
+    }
+  };
+
   const saveLabels = async (labels: string) => {
     if (!sheet) return;
     const metadata = { ...sheet.metadata, labels };
@@ -1885,6 +1929,7 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
                       bpm={bpm}
                       kit={kit}
                       onEditLabels={openLabels}
+                      onToggleVisibility={isOwner ? toggleVisibility : undefined}
                     />
                   </LineDndProvider>
                 </div>
@@ -1937,6 +1982,7 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
                         bpm={bpm}
                         kit={kit}
                         onEditLabels={openLabels}
+                        onToggleVisibility={isOwner ? toggleVisibility : undefined}
                         flowLines={autoFit}
                       />
                     </LineDndProvider>
