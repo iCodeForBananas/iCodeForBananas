@@ -16,7 +16,7 @@ export const MCP_PATH = "/api/mcp";
 export const MCP_SERVER = {
   name: "io.github.iCodeForBananas/icodeforbananas",
   title: "iCodeForBananas",
-  version: "1.2.0",
+  version: "1.3.0",
   description: "Read public songs with chords and lyrics, workout logs and live paper-trading strategy stats.",
   protocolVersion: "2025-03-26",
   /** Sent to the model on connect: what is here and which tool to reach for. */
@@ -25,12 +25,20 @@ export const MCP_SERVER = {
     "get_song returns one song's chords and lyrics as ChordPro. get_workouts returns the owner's strength " +
     "training log. get_trading_stats returns statistics for the owner's live paper-trading strategies; " +
     "get_trading_review_data returns everything about them for a review (settings, fills, backtests, the " +
-    "strategy catalog), and send_trading_review emails a finished review to the owner (needs a token). " +
+    "strategy catalog). The owner's trading agent also has token-gated tools: send_trading_review, and " +
+    "deploy_paper_strategy, pause_paper_strategy and remove_paper_strategy, which change paper trading only. " +
     "A song's web page is https://www.icodeforbananas.com/music/songwriter/share/<id>.",
 } as const;
 
 import { REVIEW_FILL_DAYS_DEFAULT, REVIEW_FILL_DAYS_MAX } from "./tradingReview";
 import { REVIEW_BODY_MAX, REVIEW_SUBJECT_MAX } from "./tradingReviewEmailContent";
+
+const TOKEN_PROP = { type: "string", description: "The trading agent token (TRADING_AGENT_TOKEN on the server)." } as const;
+const REASON_PROP = {
+  type: "string",
+  description: "Why, with the numbers behind it (live vs backtest, trades, drawdown). Kept with the deployment.",
+  minLength: 10,
+} as const;
 
 export const WORKOUT_DEFAULT_LIMIT = 50;
 export const WORKOUT_MAX_LIMIT = 500;
@@ -170,5 +178,56 @@ export const MCP_TOOLS = [
       additionalProperties: false,
     },
     annotations: { title: "Email trading review", readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+  },
+  {
+    name: "deploy_paper_strategy",
+    description:
+      "Start paper-trading a strategy on Tradier's sandbox (never real money): writes a deployment the dispatcher " +
+      "picks up on its next 5-minute tick. Risk settings are the dispatcher's defaults ($10,000 paper equity, 100% " +
+      "position, 2% daily loss limit, 25% drawdown pause of 20 bars); warmup bars and history are worked out from " +
+      "the strategy. Refused when the symbol already has an enabled deployment (one position per symbol) or too " +
+      "many are enabled. Deploying the exact same settings again resumes that deployment. Needs the agent token.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        token: TOKEN_PROP,
+        strategy_id: { type: "string", description: "A strategy id from get_trading_review_data's catalog." },
+        symbol: { type: "string", description: 'Ticker, e.g. "AVGO".' },
+        interval: { type: "string", enum: ["5min", "15min", "30min", "1h", "1d"] },
+        params: { type: "object", description: "Parameter values by key; omitted keys take the strategy's defaults." },
+        enable_shorts: { type: "boolean", description: "Trade short as well as long (default false)." },
+        reason: REASON_PROP,
+        backtest: { type: "object", description: "The backtest result behind the choice (scripts/backtest.ts output for these params)." },
+      },
+      required: ["token", "strategy_id", "symbol", "interval", "reason"],
+      additionalProperties: false,
+    },
+    annotations: { title: "Deploy a paper strategy", readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+  },
+  {
+    name: "pause_paper_strategy",
+    description:
+      "Stop a paper deployment trading, keeping any open position and its state, so it can be resumed by deploying " +
+      "the same settings. Needs the agent token.",
+    inputSchema: {
+      type: "object",
+      properties: { token: TOKEN_PROP, id: { type: "string", description: "The deployment id." }, reason: REASON_PROP },
+      required: ["token", "id", "reason"],
+      additionalProperties: false,
+    },
+    annotations: { title: "Pause a paper strategy", readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+  },
+  {
+    name: "remove_paper_strategy",
+    description:
+      "Cut a paper deployment: the dispatcher closes its position at market on its next tick while the market is " +
+      "open, then deletes it. Its fills and equity history stay. Needs the agent token.",
+    inputSchema: {
+      type: "object",
+      properties: { token: TOKEN_PROP, id: { type: "string", description: "The deployment id." }, reason: REASON_PROP },
+      required: ["token", "id", "reason"],
+      additionalProperties: false,
+    },
+    annotations: { title: "Remove a paper strategy", readOnlyHint: false, destructiveHint: true, openWorldHint: true },
   },
 ];

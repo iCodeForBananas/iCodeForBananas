@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getOwnerBackend } from "@/app/lib/ownerBackend";
 import { loadTradingReviewData } from "@/app/lib/tradingReviewData";
 import { sendTradingReview } from "@/app/lib/tradingReviewEmail";
+import { deployPaperStrategy, pausePaperStrategy, removePaperStrategy } from "@/app/lib/tradingAgent";
 import type { EquityCurveRow } from "@/app/lib/tradingEquity";
 import { filterDeployments, tradingStats } from "@/app/lib/tradingStats";
 import { songDetail, songSummary, withLabel } from "@/app/music/songwriter/mcpSong";
@@ -19,8 +20,9 @@ const CORS_HEADERS = {
 };
 
 // Public MCP server over the lead_sheets and workout_logs tables and the live
-// paper-trading data. Read-only, except send_trading_review, which emails
-// only the owner and needs a token. It signs as service_role for the owner
+// paper-trading data. Read-only, except the trading agent's tools
+// (send_trading_review, deploy/pause/remove_paper_strategy), which need its
+// token and only touch paper trading (app/lib/tradingAgent.ts). It signs as service_role for the owner
 // (app/lib/ownerBackend.ts), so each query filters by ownerId itself.
 
 async function callTool(name: string, args: Record<string, unknown>): Promise<unknown> {
@@ -101,6 +103,10 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
   if (name === "get_trading_review_data") {
     return loadTradingReviewData({ db, ownerId }, { fillDays: args.fill_days, deployment: args.deployment });
   }
+
+  if (name === "deploy_paper_strategy") return deployPaperStrategy({ db, ownerId }, args);
+  if (name === "pause_paper_strategy") return pausePaperStrategy({ db, ownerId }, args);
+  if (name === "remove_paper_strategy") return removePaperStrategy({ db, ownerId }, args);
 
   throw new Error(`Unknown tool: ${name}`);
 }

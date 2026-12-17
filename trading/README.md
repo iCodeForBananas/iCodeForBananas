@@ -214,23 +214,33 @@ validation, metrics, and that the series is identical to the engine's.
 it bundles (the root `tsconfig.json` excludes `trading/` so the Next build
 never needs the CDK packages).
 
-## Daily strategy review email
+## Daily trading agent
 
-A scheduled Claude task reviews the live strategies after the close and
-emails a short report: what to cut, what to change, what to try next. It
-needs no AWS access of its own; everything goes through the site:
+A scheduled Claude task runs every weekday after the close and keeps the
+paper portfolio evolving on its own: it cuts what isn't working, backtests
+variants and new candidates, deploys the ones that pass, and reports in its
+project thread (one line on quiet days). Its rules are in
+[`AGENT.md`](AGENT.md). It needs no AWS access; everything goes through the
+site:
 
 - `get_trading_review_data` (MCP, `/api/mcp`) or `GET /api/trading/review`:
-  every deployment's settings, last run, deploy-time backtest, live stats with
-  daily equity, fills (`?fill_days=30`), and the strategy catalog
-  (`app/lib/tradingReview.ts`).
-- `send_trading_review` (MCP): sends the review through SES to the owner only
-  (`app/lib/tradingReviewEmail.ts`).
+  every deployment's settings, last run, deploy-time backtest, the agent's
+  past decisions (`agentLog`), live stats with daily equity, fills
+  (`?fill_days=30`), and the strategy catalog (`app/lib/tradingReview.ts`).
+- `deploy_paper_strategy`, `pause_paper_strategy`, `remove_paper_strategy`
+  (MCP, token): the same writes the backtester and Deployments page make,
+  with the dispatcher's default risk and a cap of 20 enabled
+  (`app/lib/tradingAgent.ts`).
+- `scripts/backtest.ts`: the backtester from the command line, trading the
+  way the dispatcher does, with an out-of-sample split.
+- `send_trading_review` (MCP, token): emails a review through SES to the
+  owner only (`app/lib/tradingReviewEmail.ts`). Unused by default.
 
 Setup, once, in the Amplify app's environment and SES:
 
-1. Set `TRADING_REVIEW_EMAIL_TOKEN` to a long random string; the scheduled
-   task passes it. Unset, the tool refuses.
+1. Set `TRADING_AGENT_TOKEN` (or `TRADING_REVIEW_EMAIL_TOKEN`, which production
+   uses) to a long random string; the scheduled task passes it. Unset, every
+   token-gated tool refuses.
 2. Optional: `TRADING_REVIEW_EMAIL_TO` (default the owner's address),
    `TRADING_REVIEW_EMAIL_FROM` (default the recipient), `SES_REGION`
    (default `us-east-1`).

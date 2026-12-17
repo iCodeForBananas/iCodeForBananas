@@ -4,8 +4,8 @@
 //
 // The MCP server has no login, so this tool is locked two ways: it only ever
 // sends to the owner (TRADING_REVIEW_EMAIL_TO, else OWNER_EMAIL), and it
-// needs TRADING_REVIEW_EMAIL_TOKEN, set in the Amplify environment and given
-// to the routine. Unset, the tool refuses.
+// needs the agent token (requireAgentToken in tradingAgent.ts), set in the
+// Amplify environment and given to the routine. Unset, the tool refuses.
 //
 // Setup: verify the sender (TRADING_REVIEW_EMAIL_FROM, else the recipient) in
 // SES in SES_REGION (default us-east-1). In the SES sandbox the recipient must
@@ -17,24 +17,15 @@
 // SES_SECRET_ACCESS_KEY, an IAM user allowed only ses:SendEmail on the
 // sender identity. Unset, it falls back to the default credential chain.
 
-import { timingSafeEqual } from "node:crypto";
 import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { OWNER_EMAIL } from "./ownerBackend";
+import { requireAgentToken } from "./tradingAgent";
 import { reviewEmailContent } from "./tradingReviewEmailContent";
-
-function tokenMatches(given: unknown, expected: string): boolean {
-  if (typeof given !== "string") return false;
-  const a = Buffer.from(given);
-  const b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
 
 let client: SESv2Client | null = null;
 
 export async function sendTradingReview(args: Record<string, unknown>) {
-  const expected = process.env.TRADING_REVIEW_EMAIL_TOKEN;
-  if (!expected) throw new Error("Review email is not set up: TRADING_REVIEW_EMAIL_TOKEN is unset on the server");
-  if (!tokenMatches(args.token, expected)) throw new Error("Invalid token");
+  requireAgentToken(args.token);
 
   const { subject, text, html } = reviewEmailContent(args.subject, args.body);
   const to = process.env.TRADING_REVIEW_EMAIL_TO || OWNER_EMAIL;
