@@ -232,7 +232,7 @@ function Legend({
             onMouseLeave={() => onPreview(null)}
             onFocus={() => onPreview(c.id)}
             onBlur={() => onPreview(null)}
-            className="flex h-7 items-center gap-2 rounded-full px-2 text-12 text-ink-primary outline-none transition-colors hover:bg-surface-sunken focus-visible:ring-2 focus-visible:ring-focus aria-pressed:bg-surface-sunken aria-pressed:font-medium"
+            className="flex h-7 items-center gap-2 rounded-full px-2 text-12 text-ink-primary outline-none transition-colors hover:bg-surface-overlay focus-visible:ring-2 focus-visible:ring-focus aria-pressed:bg-surface-sunken aria-pressed:font-medium"
           >
             <svg aria-hidden width="16" height="2" className="shrink-0">
               <line x1="0" y1="1" x2="16" y2="1" stroke={colors.get(c.id)} strokeWidth="2" strokeDasharray={dashes.get(c.id) ? "4 2" : undefined} />
@@ -363,7 +363,13 @@ export function TradingLeaderboardView({
                 return (
                     <tr
                       key={c.id}
-                      className={`border-b border-line-subtle text-ink-primary transition-opacity last:border-0 ${dimmed ? "opacity-60" : ""}`}
+                      data-track='trading-leaderboard.row'
+                      className={`cursor-pointer border-b border-line-subtle text-ink-primary transition-opacity last:border-0 hover:bg-surface-overlay ${dimmed ? "opacity-60" : ""}`}
+                      // The whole row opens its panel; the buttons in it keep their own actions.
+                      onClick={(e) => {
+                        if ((e.target as HTMLElement).closest("button, a, [role=menuitem]")) return;
+                        setPanelId(c.id);
+                      }}
                       onMouseEnter={() => setPreview(c.id)}
                       onMouseLeave={() => setPreview(null)}
                     >

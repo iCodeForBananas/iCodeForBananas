@@ -99,6 +99,7 @@ export const LINKS: {
   // Tools
   { href: "/trading/algo-backtest", mode: "Trading", text: "Backtester", category: "Tools", topLevel: true },
   { href: "/trading/trading-leaderboard", mode: "Trading", text: "Leaderboard", category: "Tools", topLevel: true },
+  { href: "/trading/strategy-deployments", mode: "Trading", text: "Deployments", category: "Tools", topLevel: true },
   { href: "/workout/workout-tracker", mode: "Workout", text: "Workout", category: "Tools", topLevel: true },
   { href: "/workout/timer", mode: "Workout", text: "Timer", category: "Tools", topLevel: true },
   { href: "/education/tools", mode: "Education", text: "All tools", category: "Education", topLevel: true },
