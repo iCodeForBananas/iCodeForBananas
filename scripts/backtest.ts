@@ -13,62 +13,25 @@
 //
 // `--list` prints the symbols and intervals there is data for.
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { AVAILABLE_STRATEGIES } from "@/app/strategies";
 import { calculateIndicatorsWithParams, deriveRequiredIndicators, runBacktestWithParams, INITIAL_CAPITAL } from "@/app/lib/backtest-engine";
-import { LIVE_SIZING, parseCsv, scoreResult, sweepCombinations, TIMEFRAME_FOR_INTERVAL } from "@/app/lib/agentBacktest";
-
-const DATA_DIR = join(process.cwd(), "public", "data");
-
-interface ManifestFile {
-  file: string;
-  symbol: string;
-  timeframe: string;
-  date: string;
-}
-
-function args(): Record<string, string> {
-  const out: Record<string, string> = {};
-  const argv = process.argv.slice(2);
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (!a.startsWith("--")) continue;
-    const next = argv[i + 1];
-    if (next === undefined || next.startsWith("--")) out[a.slice(2)] = "true";
-    else out[a.slice(2)] = argv[++i];
-  }
-  return out;
-}
-
-function manifest(): ManifestFile[] {
-  return (JSON.parse(readFileSync(join(DATA_DIR, "manifest.json"), "utf8")) as { files: ManifestFile[] }).files;
-}
+import { LIVE_SIZING, scoreResult, sweepCombinations, TIMEFRAME_FOR_INTERVAL } from "@/app/lib/agentBacktest";
+import { cliArgs, coverage, datasetFor, loadBars } from "./backtestData";
 
 function main() {
-  const a = args();
-  const files = manifest();
+  const a = cliArgs();
 
   if (a.list) {
-    const intervals = Object.entries(TIMEFRAME_FOR_INTERVAL);
-    const bySymbol: Record<string, string[]> = {};
-    for (const f of files) {
-      const live = intervals.find(([, tf]) => tf === f.timeframe)?.[0];
-      if (live) (bySymbol[f.symbol] ??= []).push(`${live} (data to ${f.date})`);
-    }
-    console.log(JSON.stringify(bySymbol, null, 1));
+    console.log(JSON.stringify(coverage()));
     return;
   }
 
   const strategy = AVAILABLE_STRATEGIES[a.strategy];
   if (!strategy) throw new Error(`Unknown --strategy ${a.strategy}. Known: ${Object.keys(AVAILABLE_STRATEGIES).join(", ")}`);
   const symbol = (a.symbol ?? "").toUpperCase();
-  const timeframe = TIMEFRAME_FOR_INTERVAL[a.interval];
-  if (!timeframe) throw new Error(`--interval must be one of ${Object.keys(TIMEFRAME_FOR_INTERVAL).join(", ")}`);
-  const file = files
-    .filter((f) => f.symbol === symbol && f.timeframe === timeframe)
-    .sort((x, y) => y.date.localeCompare(x.date))[0];
-  if (!file) throw new Error(`No ${timeframe} data for ${symbol}. Run with --list to see what there is.`);
+  if (!TIMEFRAME_FOR_INTERVAL[a.interval]) throw new Error(`--interval must be one of ${Object.keys(TIMEFRAME_FOR_INTERVAL).join(", ")}`);
+  const file = datasetFor(symbol, a.interval);
+  if (!file) throw new Error(`No ${a.interval} data for ${symbol}. Run with --list to see what there is.`);
 
   const defaults = Object.fromEntries((strategy.parameters ?? []).map((p) => [p.key, p.default]));
   const fixed = { ...defaults, ...(a.params ? JSON.parse(a.params) : {}) };
@@ -76,7 +39,7 @@ function main() {
   const shorts = a.shorts !== "false";
   const top = Math.max(1, Number(a.top ?? 5));
 
-  const bars = parseCsv(readFileSync(join(DATA_DIR, file.file), "utf8"));
+  const bars = loadBars(file);
   const req = deriveRequiredIndicators(strategy.id, combos);
   const indicators = calculateIndicatorsWithParams(bars, req.requiredEMAs, req.requiredSMAs, req.requiredMACDs, req.requiredDonchianPeriods);
 

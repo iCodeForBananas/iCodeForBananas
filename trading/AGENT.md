@@ -32,6 +32,14 @@ mcp get_trading_review_data '{"fill_days":30}'
   It trades the way the dispatcher does and ranks by the in-sample stretch
   only; `outOfSamplePct` is the honest number. Bundled data ends mid-November
   2026, so live results are the newer evidence.
+- Search until something deployable turns up:
+  `npx tsx scripts/find-strategy.ts --want 2 --minutes 15`. It sweeps every
+  strategy over every symbol and interval with data (shuffled by date, so each
+  day explores somewhere new), skips symbols with an enabled deployment, and
+  returns only settings that clear the bar in rule 5 *and* whose grid
+  neighbours mostly pass too. Each find carries ready `deploy_paper_strategy`
+  arguments (add the token and a reason). Narrow it with `--strategies`,
+  `--symbols`, `--intervals`, `--shorts true|false`; `--seed` repeats a search.
 
 ## Rules
 
@@ -44,13 +52,15 @@ trades or 15 trading days live, whichever comes first.
    it. Also remove one that is not young and is far behind its own backtest
    (backtest clearly positive, live clearly negative over 30+ trades).
 3. **Change.** When cutting, sweep the same strategy and symbol (and the
-   neighbouring intervals). If a variant passes the bar below and differs in a
+   neighbouring intervals), e.g. `find-strategy.ts --strategies <id> --symbols <SYM>`. If a variant passes the bar below and differs in a
    way that addresses why it failed, deploy it in the same run.
 4. **Explore.** If fewer than 20 are enabled and the agent deployed fewer than
-   2 in the last 5 trading days (see `agentLog`), look for one new candidate:
-   a strategy from the catalog, or an in-use strategy on a symbol with no
-   enabled deployment. Prefer liquid symbols and strategy types the portfolio
-   lacks (it is mostly IBS and EMA today).
+   2 in the last 5 trading days (see `agentLog`), run `find-strategy.ts` and
+   keep searching (widen `--minutes`, try another `--seed`) until it finds a
+   deployable candidate or 30 minutes of searching turn up nothing. Of the
+   finds, prefer liquid symbols and strategy types the portfolio lacks (it is
+   mostly IBS and EMA today), then deploy it with its backtest attached. A
+   day with no find is fine: say so in the report.
 5. **The bar for any deployment:** at least 30 backtest trades, in-sample and
    out-of-sample return both positive, out-of-sample return better than
    out-of-sample buy and hold for long-only, profit factor at least 1.2, max

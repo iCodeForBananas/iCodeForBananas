@@ -233,6 +233,8 @@ site:
   (`app/lib/tradingAgent.ts`).
 - `scripts/backtest.ts`: the backtester from the command line, trading the
   way the dispatcher does, with an out-of-sample split.
+- `scripts/find-strategy.ts`: searches strategies, symbols and intervals
+  until a setting clears the deploy bar and its neighbours mostly do too.
 - `send_trading_review` (MCP, token): emails a review through SES to the
   owner only (`app/lib/tradingReviewEmail.ts`). Unused by default.
 
