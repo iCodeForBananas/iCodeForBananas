@@ -22,23 +22,23 @@ type ToolWindowsModule = typeof import("./toolWindow/ToolWindows");
 /** Likewise the tool windows (see WINDOW_TOOLS). */
 const loadToolWindows = (): Promise<ToolWindowsModule> => import("./toolWindow/ToolWindows");
 
-export type Category = "Music" | "Guitar" | "Trading" | "Tools" | "Education" | "Experiments";
+export type Category = "Music" | "Guitar" | "Tools" | "Education" | "Experiments";
 
-const CATEGORIES: Category[] = ["Music", "Guitar", "Trading", "Tools", "Education", "Experiments"];
+const CATEGORIES: Category[] = ["Music", "Guitar", "Tools", "Education", "Experiments"];
 
 /**
  * The header shows one mode's tools at a time; the picker in the top-left
  * corner swaps the menu between them.
  */
-export type Mode = "Music" | "Trading" | "Workout" | "Education" | "Analytics";
+export type Mode = "Music" | "Workout" | "Education" | "Analytics";
 
-const MODES: Mode[] = ["Music", "Trading", "Workout", "Education", "Analytics"];
+const MODES: Mode[] = ["Music", "Workout", "Education", "Analytics"];
 /** Analytics is for signed-in people only; its one page is behind sign-in too. */
 const PUBLIC_MODES: Mode[] = MODES.filter((m) => m !== "Analytics");
 const MODE_KEY = "header-mode";
 
 /** The header mode for each workspace (app/lib/workspaces.ts). */
-const WORKSPACE_MODE: Record<WorkspaceId, Mode> = { music: "Music", workout: "Workout", trading: "Trading", education: "Education" };
+const WORKSPACE_MODE: Record<WorkspaceId, Mode> = { music: "Music", workout: "Workout", education: "Education" };
 
 /**
  * Whether the page is running as an installed app. Each workspace installs as
@@ -97,8 +97,6 @@ export const LINKS: {
   { href: "/music/tuner", mode: "Music", text: "Tuner", category: "Guitar", topLevel: true },
   { href: "/music/voice-range", mode: "Music", text: "Voice Range", category: "Guitar", topLevel: true },
   // Tools
-  { href: "/trading/algo-backtest", mode: "Trading", text: "Backtester", category: "Tools", topLevel: true },
-  { href: "/trading/trading-leaderboard", mode: "Trading", text: "Leaderboard", category: "Tools", topLevel: true },
   { href: "/workout/workout-tracker", mode: "Workout", text: "Workout", category: "Tools", topLevel: true },
   { href: "/workout/timer", mode: "Workout", text: "Timer", category: "Tools", topLevel: true },
   { href: "/education/tools", mode: "Education", text: "All tools", category: "Education", topLevel: true },

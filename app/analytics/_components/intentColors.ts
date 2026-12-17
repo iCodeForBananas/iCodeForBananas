@@ -18,7 +18,6 @@ const SLOTS: Partial<Record<Intent, number>> = {
   "Browsing songs": 5,
   "Viewing workouts": 6,
   "Practicing music": 7,
-  Trading: 8,
 };
 
 const LIGHT = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];

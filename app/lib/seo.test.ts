@@ -37,10 +37,6 @@ describe("tool page SEO", () => {
     expect(crumbs["@type"]).toBe("BreadcrumbList");
   });
 
-  it("does not call a signed-in page a public app", () => {
-    expect(toolJsonLd("/trading/trading-leaderboard").map((x) => x["@type"])).toEqual(["BreadcrumbList"]);
-  });
-
   it("throws for a path nobody registered", () => {
     expect(() => toolMetadata("/nope")).toThrow();
   });
