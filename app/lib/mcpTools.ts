@@ -16,16 +16,21 @@ export const MCP_PATH = "/api/mcp";
 export const MCP_SERVER = {
   name: "io.github.iCodeForBananas/icodeforbananas",
   title: "iCodeForBananas",
-  version: "1.1.0",
+  version: "1.2.0",
   description: "Read public songs with chords and lyrics, workout logs and live paper-trading strategy stats.",
   protocolVersion: "2025-03-26",
   /** Sent to the model on connect: what is here and which tool to reach for. */
   instructions:
     "Read-only data from icodeforbananas.com, no login. get_songs lists the public songs (lead sheets); " +
     "get_song returns one song's chords and lyrics as ChordPro. get_workouts returns the owner's strength " +
-    "training log. get_trading_stats returns statistics for the owner's live paper-trading strategies. " +
+    "training log. get_trading_stats returns statistics for the owner's live paper-trading strategies; " +
+    "get_trading_review_data returns everything about them for a review (settings, fills, backtests, the " +
+    "strategy catalog), and send_trading_review emails a finished review to the owner (needs a token). " +
     "A song's web page is https://www.icodeforbananas.com/music/songwriter/share/<id>.",
 } as const;
+
+import { REVIEW_FILL_DAYS_DEFAULT, REVIEW_FILL_DAYS_MAX } from "./tradingReview";
+import { REVIEW_BODY_MAX, REVIEW_SUBJECT_MAX } from "./tradingReviewEmailContent";
 
 export const WORKOUT_DEFAULT_LIMIT = 50;
 export const WORKOUT_MAX_LIMIT = 500;
@@ -118,5 +123,52 @@ export const MCP_TOOLS = [
       additionalProperties: false,
     },
     annotations: { title: "Live trading statistics", readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "get_trading_review_data",
+    description:
+      "Everything about the live paper-trading strategies, for reviewing them and deciding what to cut, change or " +
+      "try next. Per deployment (paused and removing ones too): status, strategy id and a link to its source, " +
+      "symbol, interval, exact parameters, long/short, risk settings (position size, daily loss and drawdown " +
+      "limits), its last run (action, reason, error), the backtest result it was deployed from, live statistics " +
+      "(as get_trading_stats, with daily equity) and every fill in the window (time, side, shares, price, entry, " +
+      "trade P&L, equity after, reason). Also portfolio totals, notes on how figures are measured, and the strategy " +
+      "catalog: full parameter definitions for strategies in use and every other strategy available to try. " +
+      "Same JSON as GET https://www.icodeforbananas.com/api/trading/review.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        fill_days: {
+          type: "integer",
+          description: `Days of fills to include (default ${REVIEW_FILL_DAYS_DEFAULT}, max ${REVIEW_FILL_DAYS_MAX}).`,
+          minimum: 1,
+          maximum: REVIEW_FILL_DAYS_MAX,
+        },
+        deployment: {
+          type: "string",
+          description: 'Only deployments whose id, symbol or strategy id contains this, case-insensitive.',
+        },
+      },
+      additionalProperties: false,
+    },
+    annotations: { title: "Trading review data", readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "send_trading_review",
+    description:
+      "Email a finished trading strategy review to the site owner through Amazon SES. It only ever sends to the " +
+      "owner, and needs the review token the owner set on the server. body is Markdown (headings, bullets, " +
+      "**bold**, `code`), sent as both plain text and HTML.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        token: { type: "string", description: "The review email token (TRADING_REVIEW_EMAIL_TOKEN)." },
+        subject: { type: "string", description: "Subject line.", maxLength: REVIEW_SUBJECT_MAX },
+        body: { type: "string", description: "The review, in Markdown.", maxLength: REVIEW_BODY_MAX },
+      },
+      required: ["token", "body"],
+      additionalProperties: false,
+    },
+    annotations: { title: "Email trading review", readOnlyHint: false, destructiveHint: false, openWorldHint: true },
   },
 ];

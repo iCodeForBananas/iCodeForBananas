@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient as createAmplifyClient } from "@aws-amplifygen3/backend-client-js";
-import { createServerAdmin, defaultChainCredentialsProvider } from "@aws-amplifygen3/auth-js/server";
-import { amplifyBackendUrl } from "@/utils/backend/config";
+import { getOwnerBackend } from "@/app/lib/ownerBackend";
+import { loadTradingReviewData } from "@/app/lib/tradingReviewData";
+import { sendTradingReview } from "@/app/lib/tradingReviewEmail";
 import type { EquityCurveRow } from "@/app/lib/tradingEquity";
 import { filterDeployments, tradingStats } from "@/app/lib/tradingStats";
 import { songDetail, songSummary, withLabel } from "@/app/music/songwriter/mcpSong";
@@ -18,46 +18,16 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Headers": "Content-Type, Authorization, Mcp-Session-Id, Mcp-Protocol-Version",
 };
 
-// Public, read-only MCP server over the lead_sheets and workout_logs tables,
-// and the live trading equity snapshots (get_trading_stats).
-//
-// A remote MCP client has no login of its own to carry a user's session, so
-// the server signs with the deployment's own AWS role (SigV4,
-// amplifygen3:Connect) for service_role: no key to store, and RLS is
-// bypassed. An empty result therefore means zero rows, not zero permitted
-// rows; a real auth or config problem throws (see `if (error) throw error`
-// below each query). Single-user app: queries filter by the owner, found by
-// email, so the tools keep returning only its owner's data.
-const OWNER_EMAIL = "icodeforbananas@gmail.com";
-let ownerIdPromise: Promise<string> | null = null;
-
-function resolveOwnerId(): Promise<string> {
-  ownerIdPromise ??= createServerAdmin({ baseUrl: `${amplifyBackendUrl}/auth` })
-    .listUsers({ search: { field: "email", value: OWNER_EMAIL } })
-    .then(({ data, error }) => {
-      if (error) throw error;
-      const owner = data?.users.find((u) => u.email?.toLowerCase() === OWNER_EMAIL);
-      if (!owner) throw new Error(`No account for ${OWNER_EMAIL}`);
-      return owner.id;
-    })
-    .catch((err) => {
-      ownerIdPromise = null;
-      throw err;
-    });
-  return ownerIdPromise;
-}
-
-async function getBackend() {
-  if (!amplifyBackendUrl) throw new Error("Backend not configured");
-  const client = createAmplifyClient(amplifyBackendUrl, {
-    awsCredentialsProvider: defaultChainCredentialsProvider("mcp"),
-  });
-  return { db: client, ownerId: await resolveOwnerId() };
-}
-
+// Public MCP server over the lead_sheets and workout_logs tables and the live
+// paper-trading data. Read-only, except send_trading_review, which emails
+// only the owner and needs a token. It signs as service_role for the owner
+// (app/lib/ownerBackend.ts), so each query filters by ownerId itself.
 
 async function callTool(name: string, args: Record<string, unknown>): Promise<unknown> {
-  const { db, ownerId } = await getBackend();
+  // Needs no database: SES only.
+  if (name === "send_trading_review") return sendTradingReview(args);
+
+  const { db, ownerId } = await getOwnerBackend();
 
   if (name === "get_songs") {
     const { data, error } = await db
@@ -126,6 +96,10 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
     const deployment = typeof args.deployment === "string" ? args.deployment : undefined;
     const rows = filterDeployments((data ?? []) as EquityCurveRow[], deployment);
     return tradingStats(rows, Date.now(), args.include_equity_curve === true);
+  }
+
+  if (name === "get_trading_review_data") {
+    return loadTradingReviewData({ db, ownerId }, { fillDays: args.fill_days, deployment: args.deployment });
   }
 
   throw new Error(`Unknown tool: ${name}`);

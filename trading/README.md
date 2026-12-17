@@ -213,3 +213,26 @@ validation, metrics, and that the series is identical to the engine's.
 `npm run typecheck` here type-checks the stack, the runtime and the `app/` code
 it bundles (the root `tsconfig.json` excludes `trading/` so the Next build
 never needs the CDK packages).
+
+## Daily strategy review email
+
+A scheduled Claude task reviews the live strategies after the close and
+emails a short report: what to cut, what to change, what to try next. It
+needs no AWS access of its own; everything goes through the site:
+
+- `get_trading_review_data` (MCP, `/api/mcp`) or `GET /api/trading/review`:
+  every deployment's settings, last run, deploy-time backtest, live stats with
+  daily equity, fills (`?fill_days=30`), and the strategy catalog
+  (`app/lib/tradingReview.ts`).
+- `send_trading_review` (MCP): sends the review through SES to the owner only
+  (`app/lib/tradingReviewEmail.ts`).
+
+Setup, once, in the Amplify app's environment and SES:
+
+1. Set `TRADING_REVIEW_EMAIL_TOKEN` to a long random string; the scheduled
+   task passes it. Unset, the tool refuses.
+2. Optional: `TRADING_REVIEW_EMAIL_TO` (default the owner's address),
+   `TRADING_REVIEW_EMAIL_FROM` (default the recipient), `SES_REGION`
+   (default `us-east-1`).
+3. Verify the sender address in SES in that region, and allow
+   `ses:SendEmail` on it for the Amplify compute role.
