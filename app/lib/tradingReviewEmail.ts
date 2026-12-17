@@ -8,9 +8,14 @@
 // to the routine. Unset, the tool refuses.
 //
 // Setup: verify the sender (TRADING_REVIEW_EMAIL_FROM, else the recipient) in
-// SES in SES_REGION (default us-east-1), and allow ses:SendEmail on it for
-// the Amplify compute role. In the SES sandbox the recipient must be verified
-// too, which it is when it is the sender.
+// SES in SES_REGION (default us-east-1). In the SES sandbox the recipient must
+// be verified too, which it is when it is the sender.
+//
+// Production runs in Amplify's SCOPED permissions mode, where each
+// deployment's session policy leaves SES out, so the compute role can't send.
+// The client therefore signs with its own key: SES_ACCESS_KEY_ID and
+// SES_SECRET_ACCESS_KEY, an IAM user allowed only ses:SendEmail on the
+// sender identity. Unset, it falls back to the default credential chain.
 
 import { timingSafeEqual } from "node:crypto";
 import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
@@ -35,7 +40,12 @@ export async function sendTradingReview(args: Record<string, unknown>) {
   const to = process.env.TRADING_REVIEW_EMAIL_TO || OWNER_EMAIL;
   const from = process.env.TRADING_REVIEW_EMAIL_FROM || to;
 
-  client ??= new SESv2Client({ region: process.env.SES_REGION || "us-east-1" });
+  const accessKeyId = process.env.SES_ACCESS_KEY_ID;
+  const secretAccessKey = process.env.SES_SECRET_ACCESS_KEY;
+  client ??= new SESv2Client({
+    region: process.env.SES_REGION || "us-east-1",
+    ...(accessKeyId && secretAccessKey ? { credentials: { accessKeyId, secretAccessKey } } : {}),
+  });
   const res = await client.send(
     new SendEmailCommand({
       FromEmailAddress: `iCodeForBananas trading <${from}>`,

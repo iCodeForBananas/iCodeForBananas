@@ -234,5 +234,8 @@ Setup, once, in the Amplify app's environment and SES:
 2. Optional: `TRADING_REVIEW_EMAIL_TO` (default the owner's address),
    `TRADING_REVIEW_EMAIL_FROM` (default the recipient), `SES_REGION`
    (default `us-east-1`).
-3. Verify the sender address in SES in that region, and allow
-   `ses:SendEmail` on it for the Amplify compute role.
+3. Verify the sender address in SES in that region.
+4. Production runs in Amplify's SCOPED mode, whose per-deployment session
+   policy leaves SES out, so the compute role can't send. Create an IAM user
+   allowed only `ses:SendEmail` on the sender identity, and set its key as
+   sensitive variables `SES_ACCESS_KEY_ID` and `SES_SECRET_ACCESS_KEY`.
