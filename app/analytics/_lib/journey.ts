@@ -225,6 +225,7 @@ export const INTENTS = [
   "Editing freeform",
   "Browsing songs",
   "Viewing workouts",
+  "Trading",
   "Practicing music",
   "Learning",
   "Home",
@@ -247,6 +248,8 @@ export function pathIntent(e: Pick<UiEvent, "path" | "workspace">): Intent {
   if (/^\/workout\/workout-tracker(\/|$)/.test(p)) return "Viewing workouts";
   if (p === "/") return "Home";
   switch (e.workspace) {
+    case "Trading":
+      return "Trading";
     case "Workout":
       return "Viewing workouts";
     case "Music":

@@ -10,7 +10,7 @@ const ENDPOINT = SITE_URL + MCP_PATH;
 const TITLE = `${SITE_NAME} MCP Server`;
 const DESCRIPTION =
   `Yes, ${SITE_NAME} has a Model Context Protocol (MCP) server. Connect Claude, Claude Code, Cursor or any MCP client ` +
-  `to ${ENDPOINT} to read public songs with chords and lyrics, and workout logs. No API key needed.`;
+  `to ${ENDPOINT} to read public songs with chords and lyrics, workout logs and live trading strategy stats. No API key needed.`;
 
 export const metadata: Metadata = {
   ...pageMetadata({
@@ -82,7 +82,7 @@ export default function McpPage() {
       <h1 className='text-3xl font-bold mb-3'>{TITLE}</h1>
       <p className='text-ink-muted mb-8'>
         {SITE_NAME} has a <strong className='text-ink-primary'>Model Context Protocol (MCP)</strong> server, so AI
-        assistants like Claude, Claude Code and Cursor can read its public songs and workouts directly. Only songs marked Public are served. It is
+        assistants like Claude, Claude Code and Cursor can read its public songs, workouts and trading stats directly. Only songs marked Public are served. It is
         read-only and needs no API key.
       </p>
 

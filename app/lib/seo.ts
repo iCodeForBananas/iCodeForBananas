@@ -17,7 +17,9 @@ export interface ToolPage {
   description: string;
   keywords: string[];
   /** schema.org applicationCategory. */
-  category: "MusicApplication" | "EducationalApplication" | "GameApplication" | "HealthApplication" | "EntertainmentApplication";
+  category: "MusicApplication" | "EducationalApplication" | "GameApplication" | "HealthApplication" | "FinanceApplication" | "EntertainmentApplication";
+  /** Signed-in data only: titled and described, but not offered as a free public app in structured data. */
+  personal?: boolean;
 }
 
 export const TOOL_PAGES: ToolPage[] = [
@@ -201,6 +203,25 @@ export const TOOL_PAGES: ToolPage[] = [
     keywords: ["ASCII art", "ASCII movie", "Rick Roll ASCII", "Star Wars ASCII", "text animation", "terminal art"],
     category: "EntertainmentApplication",
   },
+  {
+    path: "/trading/algo-backtest",
+    name: "Algo Backtest",
+    title: "Algo Trading Strategy Backtester",
+    description:
+      "Backtest algorithmic trading strategies against real historical market data. Compare momentum, moving average, and custom strategies side by side.",
+    keywords: ["algorithmic trading", "backtesting", "strategy backtester", "trading strategies", "momentum strategy", "moving average crossover"],
+    category: "FinanceApplication",
+  },
+  {
+    path: "/trading/trading-leaderboard",
+    name: "Trading Leaderboard",
+    title: "Trading Strategy Leaderboard",
+    description:
+      "Live paper-trading strategies ranked by return, each indexed to $10,000, with equity curves, drawdown, and how each one is set to run.",
+    keywords: ["paper trading", "trading strategy leaderboard", "equity curve", "algo trading results", "strategy comparison"],
+    category: "FinanceApplication",
+    personal: true,
+  },
 ];
 
 const BY_PATH = new Map(TOOL_PAGES.map((t) => [t.path, t]));
@@ -257,6 +278,7 @@ export const PUBLISHER = { "@type": "Organization", name: SITE_NAME, url: SITE_U
 
 /**
  * schema.org for a tool page: a free web app, and where it sits in the site.
+ * A page showing only the signed-in user's data gets the breadcrumb alone.
  */
 export function toolJsonLd(path: string): Record<string, unknown>[] {
   const tool = toolPage(path);
@@ -269,6 +291,7 @@ export function toolJsonLd(path: string): Record<string, unknown>[] {
       { "@type": "ListItem", position: 2, name: tool.name, item: url },
     ],
   };
+  if (tool.personal) return [breadcrumb];
   return [
     {
       "@context": "https://schema.org",
@@ -292,6 +315,6 @@ export function toolJsonLd(path: string): Record<string, unknown>[] {
 
 /** Every indexable path that is not a song: the sitemap's fixed part. */
 /** Each workspace's front page, and Education's list of tools. */
-const WORKSPACE_PATHS = ["/music", "/workout", "/education", "/education/tools"];
+const WORKSPACE_PATHS = ["/music", "/workout", "/trading", "/education", "/education/tools"];
 
 export const STATIC_PATHS: string[] = ["/", ...WORKSPACE_PATHS, "/music/songs", "/mcp", ...TOOL_PAGES.map((t) => t.path)];

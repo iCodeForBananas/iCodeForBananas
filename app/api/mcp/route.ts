@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient as createAmplifyClient } from "@aws-amplifygen3/backend-client-js";
 import { createServerAdmin, defaultChainCredentialsProvider } from "@aws-amplifygen3/auth-js/server";
 import { amplifyBackendUrl } from "@/utils/backend/config";
+import type { EquityCurveRow } from "@/app/lib/tradingEquity";
+import { filterDeployments, tradingStats } from "@/app/lib/tradingStats";
 import { songDetail, songSummary, withLabel } from "@/app/music/songwriter/mcpSong";
 import { MCP_SERVER, MCP_TOOLS as TOOLS, WORKOUT_DEFAULT_LIMIT, WORKOUT_MAX_LIMIT } from "@/app/lib/mcpTools";
 import { SITE_URL } from "@/app/lib/site";
@@ -16,7 +18,8 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Headers": "Content-Type, Authorization, Mcp-Session-Id, Mcp-Protocol-Version",
 };
 
-// Public, read-only MCP server over the lead_sheets and workout_logs tables.
+// Public, read-only MCP server over the lead_sheets and workout_logs tables,
+// and the live trading equity snapshots (get_trading_stats).
 //
 // A remote MCP client has no login of its own to carry a user's session, so
 // the server signs with the deployment's own AWS role (SigV4,
@@ -112,6 +115,17 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
     const { data, error } = await query;
     if (error) throw error;
     return (data ?? []).map((row) => ({ ...row, weight_unit: "lbs" }));
+  }
+
+  if (name === "get_trading_stats") {
+    // The same RPC /trading/trading-leaderboard reads: one row per deployment that
+    // reported in the last 7 days, with its equity curve. Signed-in callers
+    // get their own; the service role has no session, so it names the owner.
+    const { data, error } = await db.rpc("trading_equity_curves", { p_user_id: ownerId });
+    if (error) throw error;
+    const deployment = typeof args.deployment === "string" ? args.deployment : undefined;
+    const rows = filterDeployments((data ?? []) as EquityCurveRow[], deployment);
+    return tradingStats(rows, Date.now(), args.include_equity_curve === true);
   }
 
   throw new Error(`Unknown tool: ${name}`);

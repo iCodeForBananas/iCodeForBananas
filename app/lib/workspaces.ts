@@ -4,7 +4,7 @@
  * own Radix Themes look, so each can be installed as a separate app and none
  * of them overlaps another.
  */
-export type WorkspaceId = "music" | "workout" | "education";
+export type WorkspaceId = "music" | "workout" | "trading" | "education";
 
 export interface Workspace {
   id: WorkspaceId;
@@ -16,9 +16,9 @@ export interface Workspace {
   mainView: string;
   /** Radix Themes props for the workspace's look. */
   theme: {
-    accentColor: "amber" | "grass" | "violet";
-    grayColor: "sand" | "olive" | "mauve";
-    radius: "small" | "medium" | "large" | "full";
+    accentColor: "amber" | "grass" | "blue" | "violet";
+    grayColor: "sand" | "olive" | "slate" | "mauve";
+    radius: "none" | "small" | "medium" | "large" | "full";
   };
   /** The installed app's colors: its icon tile, and its gray-1 (splash, title bar) dark and light. */
   appColors: { icon: string; background: string; light: string };
@@ -42,6 +42,15 @@ export const WORKSPACES: Record<WorkspaceId, Workspace> = {
     mainView: "/workout/workout-tracker",
     theme: { accentColor: "grass", grayColor: "olive", radius: "large" },
     appColors: { icon: "#46a758", background: "#111210", light: "#fcfdfc" },
+  },
+  trading: {
+    id: "trading",
+    name: "iCFB Trading",
+    shortName: "Trading",
+    description: "Backtest strategies and follow the live paper-trading leaderboard.",
+    mainView: "/trading/trading-leaderboard",
+    theme: { accentColor: "blue", grayColor: "slate", radius: "none" },
+    appColors: { icon: "#0090ff", background: "#111113", light: "#fcfcfd" },
   },
   education: {
     id: "education",

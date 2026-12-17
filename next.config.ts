@@ -14,7 +14,7 @@ const nextConfig: NextConfig = {
   // builds files from there.
   turbopack: { root: __dirname },
   // How long the browser's router reuses a page it already has before asking
-  // the server again. Going back to a song or a workout within a
+  // the server again. Going back to a song or the leaderboard within a
   // minute is then instant; the pages refresh their own data on mount.
   experimental: {
     staleTimes: { dynamic: 60, static: 600 },
@@ -37,6 +37,8 @@ const nextConfig: NextConfig = {
       // The guitar tools moved from /guitar/<tool> to /<tool>.
       { source: "/guitar", destination: "/", permanent: true },
       // /guitar/<tool>: app/guitar/[...tool]/route.ts, for the same reason.
+      // Trading Equity became the Trading Leaderboard.
+      { source: "/trading-equity", destination: "/trading/trading-leaderboard", permanent: true },
       // Old email links landed here; the backend's links open the page itself.
       { source: "/auth/callback", destination: "/login", permanent: false },
     ];

@@ -24,7 +24,7 @@ export async function GET() {
   const lines = [
     `# ${SITE_NAME}`,
     "",
-    `> Free tools in the browser at ${SITE_URL}: a songwriting editor for lead sheets and chord charts, an audio recorder, guitar tools (chord finder, scales, circle of fifths, progressions, tuner), a vocal range test, kids learning games, and a workout tracker. No install. ${SITE_NAME} also runs a public Model Context Protocol (MCP) server for AI assistants.`,
+    `> Free tools in the browser at ${SITE_URL}: a songwriting editor for lead sheets and chord charts, an audio recorder, guitar tools (chord finder, scales, circle of fifths, progressions, tuner), a vocal range test, kids learning games, a workout tracker, and an algorithmic trading backtester. No install. ${SITE_NAME} also runs a public Model Context Protocol (MCP) server for AI assistants.`,
     "",
     "## MCP server",
     "",

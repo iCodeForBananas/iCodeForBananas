@@ -5,12 +5,15 @@
 // give a page loaded with no connection something better than the browser's
 // dinosaur.
 //
-// Two things get cached, all scoped so the rest of the site keeps the
+// Three things get cached, all scoped so the rest of the site keeps the
 // original "network only" behavior:
 //   - /_next/static/* — Next names these by content hash, so a cached copy
 //     can never go stale; a new build gets new filenames instead of new
 //     content at an old one. Kept in their own cache, trimmed to the newest
 //     STATIC_MAX entries so old builds' chunks don't pile up forever.
+//   - /data/*.csv — the backtester's datasets, several MB each. Served from
+//     cache straight away and refreshed in the background, so a repeat run
+//     doesn't download them again. Trimmed to DATA_MAX files.
 //   - anything under /music/songwriter — network-first, falling back to
 //     whatever was last fetched successfully, or to the cache after
 //     NAV_TIMEOUT_MS when the network is there but not answering (a
@@ -21,7 +24,7 @@
 //     comes from here, and IndexedDB (see offlineCache.ts) supplies the song
 //     data once the shell boots.
 //
-// A third, for tools that need no server at all (OFFLINE_FIRST): the page
+// A fifth, for tools that need no server at all (OFFLINE_FIRST): the page
 // and every chunk it loads are cached when this worker installs, and the
 // page is always answered from that copy, never waiting on the network or
 // falling through to the offline page. A fresh copy is fetched behind it
@@ -39,13 +42,15 @@
 // same as the plain offline-page version this replaced.
 const CACHE = "icfb-shell-v7";
 const STATIC_CACHE = "icfb-static-v1";
+const DATA_CACHE = "icfb-data-v1";
 const PAGE_CACHE = "icfb-pages-v1";
-const KEEP = [CACHE, STATIC_CACHE, PAGE_CACHE];
+const KEEP = [CACHE, STATIC_CACHE, DATA_CACHE, PAGE_CACHE];
 const PAGE_MAX = 80;
 // Pre-cached song pages point at their build's chunks, so keep several
 // builds' worth: a page whose chunks were trimmed would not boot offline.
 const STATIC_MAX = 1500;
 const NAV_TIMEOUT_MS = 4000;
+const DATA_MAX = 40;
 const OFFLINE_URL = "/offline.html";
 // Tools that run entirely in the browser, so they always open from cache.
 const OFFLINE_FIRST = ["/workout/timer"];
@@ -83,6 +88,24 @@ async function cacheFirst(request) {
   const response = await fetch(request);
   if (response.ok) cache.put(request, response.clone()).then(() => trim(cache, STATIC_MAX));
   return response;
+}
+
+/** The cached copy now if there is one, and a fresh one fetched for next time. */
+async function staleWhileRevalidate(event, request) {
+  const cache = await caches.open(DATA_CACHE);
+  const cached = await cache.match(request);
+  const fresh = fetch(request).then(async (response) => {
+    if (response.ok) {
+      await cache.put(request, response.clone());
+      await trim(cache, DATA_MAX);
+    }
+    return response;
+  });
+  if (cached) {
+    event.waitUntil(fresh.catch(() => {}));
+    return cached;
+  }
+  return fresh;
 }
 
 /**
@@ -271,6 +294,11 @@ self.addEventListener("fetch", (event) => {
 
   if (url.pathname.startsWith("/_next/static/")) {
     event.respondWith(cacheFirst(request));
+    return;
+  }
+
+  if (url.pathname.startsWith("/data/") && url.pathname.endsWith(".csv")) {
+    event.respondWith(staleWhileRevalidate(event, request));
     return;
   }
 

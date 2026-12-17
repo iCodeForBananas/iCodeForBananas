@@ -40,7 +40,7 @@ import {
 } from "../_lib/journey";
 import { cn } from "@/app/lib/utils";
 
-const WORKSPACES = ["All", "Home", "Music", "Workout", "Education", "Other"] as const;
+const WORKSPACES = ["All", "Home", "Music", "Trading", "Workout", "Education", "Other"] as const;
 type Workspace = (typeof WORKSPACES)[number];
 
 const RANGES = [
@@ -296,7 +296,7 @@ export default function AnalyticsContent({ tab }: { tab: AnalyticsTab }) {
         </p>
       ) : !events.length ? (
         <p className={cn(card, "text-ink-muted")}>
-          Nothing recorded yet. Use any tool in Music, Workout or Education and its clicks show up here as journeys.
+          Nothing recorded yet. Use any tool in Music, Trading, Workout or Education and its clicks show up here as journeys.
         </p>
       ) : (
         <div className='flex flex-col gap-6'>

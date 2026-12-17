@@ -152,6 +152,7 @@ describe("intentions", () => {
     expect(intentOf({ path: "/music/songwriter", workspace: "Music" })).toBe("Browsing songs");
     expect(intentOf({ path: "/workout/workout-tracker", workspace: "Workout" })).toBe("Viewing workouts");
     expect(intentOf({ path: "/music/tuner", workspace: "Music" })).toBe("Practicing music");
+    expect(intentOf({ path: "/trading/trading-leaderboard", workspace: "Trading" })).toBe("Trading");
     expect(intentOf({ path: "/", workspace: "Home" })).toBe("Home");
   });
 

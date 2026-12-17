@@ -29,7 +29,7 @@ const CHECK = process.argv.includes("--check");
 
 /** Wrappers that spread caller props onto the real element: the caller names it. */
 /** app/<workspace>/<tool>: the workspace folder is not part of a name, so names read as before the split. */
-const WORKSPACE_DIRS = ["music", "workout", "education"];
+const WORKSPACE_DIRS = ["music", "workout", "trading", "education"];
 const SKIP_DIRS = [join(APP, "components", "ui"), join(APP, "api"), join(APP, "og")];
 
 const ALWAYS = new Set(["button", "a", "Link", "select", "textarea", "summary", "Button", "ToggleButton", "IconButton"]);

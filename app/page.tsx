@@ -9,15 +9,15 @@ import { PUBLISHER } from "./lib/seo";
 
 // What search results show for the site. The root page's title is not run
 // through the layout's "%s | iCodeForBananas" template, so it names the site itself.
-const TITLE = `${SITE_NAME}: Music, Workout and Learning Tools`;
+const TITLE = `${SITE_NAME}: Music, Workout, Trading and Learning Tools`;
 const DESCRIPTION =
-  "Free tools in the browser, in three workspaces you can each install as their own app: songwriting and guitar, workouts, and learning games for kids.";
+  "Free tools in the browser, in four workspaces you can each install as their own app: songwriting and guitar, workouts, trading backtests, and learning games for kids.";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
   title: { absolute: TITLE },
   description: DESCRIPTION,
-  keywords: ["songwriting tools", "chord progressions", "workout tracker", "kids learning games"],
+  keywords: ["songwriting tools", "chord progressions", "workout tracker", "strategy backtester", "kids learning games"],
   openGraph: {
     title: TITLE,
     description: DESCRIPTION,

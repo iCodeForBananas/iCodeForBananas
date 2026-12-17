@@ -16,14 +16,14 @@ export const MCP_PATH = "/api/mcp";
 export const MCP_SERVER = {
   name: "io.github.iCodeForBananas/icodeforbananas",
   title: "iCodeForBananas",
-  version: "1.2.0",
-  description: "Read public songs with chords and lyrics, and workout logs.",
+  version: "1.1.0",
+  description: "Read public songs with chords and lyrics, workout logs and live paper-trading strategy stats.",
   protocolVersion: "2025-03-26",
   /** Sent to the model on connect: what is here and which tool to reach for. */
   instructions:
     "Read-only data from icodeforbananas.com, no login. get_songs lists the public songs (lead sheets); " +
     "get_song returns one song's chords and lyrics as ChordPro. get_workouts returns the owner's strength " +
-    "training log. " +
+    "training log. get_trading_stats returns statistics for the owner's live paper-trading strategies. " +
     "A song's web page is https://www.icodeforbananas.com/music/songwriter/share/<id>.",
 } as const;
 
@@ -91,5 +91,32 @@ export const MCP_TOOLS = [
       },
       additionalProperties: false,
     },
+  },
+  {
+    name: "get_trading_stats",
+    description:
+      "Statistics on every live paper-trading strategy (AWS Lambdas trading Tradier's sandbox), for analyzing how " +
+      "they are doing. Per deployment: what it trades (strategy, description, symbol, bar interval, exact " +
+      "parameters, long only or long and short), when it started reporting, equity, return %, max and current " +
+      "drawdown %, open position, trades closed, wins, losses, win rate, and daily-return statistics (mean, " +
+      "standard deviation, best and worst day, share of up days, annualized Sharpe). Also portfolio totals and " +
+      "notes on how the figures are measured. Returns count from each deployment's first report, so a young " +
+      "deployment has few days and trades: weigh sample size before drawing conclusions.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        deployment: {
+          type: "string",
+          description:
+            'Only deployments whose id, symbol or strategy id contains this, case-insensitive, e.g. "AVGO" or "ibs".',
+        },
+        include_equity_curve: {
+          type: "boolean",
+          description: "Also return each deployment's daily equity, one value per trading day (default false).",
+        },
+      },
+      additionalProperties: false,
+    },
+    annotations: { title: "Live trading statistics", readOnlyHint: true, openWorldHint: false },
   },
 ];
