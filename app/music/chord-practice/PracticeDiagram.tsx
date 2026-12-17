@@ -1,4 +1,6 @@
 import type { ChordShape } from "@/app/lib/chordShapes";
+import { STANDARD_TUNING } from "@/app/lib/tunings";
+import { ROOTS } from "./lib/chordPractice";
 
 const STRINGS = 6;
 const GAP_X = 18;
@@ -7,8 +9,8 @@ const LEFT = 26;
 const TOP = 22;
 
 /**
- * A chord grip, drawn plain: no note names and no label, so it can be a quiz
- * question or a quiz answer without giving itself away. Up to the 5th fret it
+ * A chord grip with the note each fretted string sounds, and no chord label,
+ * so it can be a quiz question or a quiz answer. Up to the 5th fret it
  * is drawn from the nut, so where a grip sits is part of what is learned;
  * higher grips get a five-fret window marked with the fret it starts on.
  */
@@ -76,15 +78,13 @@ export default function PracticeDiagram({
         if (fret === 0)
           return <circle key={s} cx={x(s)} cy={TOP - 11} r={4.5} fill='none' stroke='currentColor' strokeWidth={1.3} />;
         const row = fret - start;
-        const finger = shape.fingers[s];
+        const note = ROOTS[(STANDARD_TUNING.midi[s] + fret) % 12];
         return (
           <g key={s}>
             <circle cx={x(s)} cy={y(row) + GAP_Y / 2} r={7.5} fill='var(--color-primary-solid)' />
-            {finger > 0 && (
-              <text x={x(s)} y={y(row) + GAP_Y / 2 + 4} fontSize={10} fontWeight={700} textAnchor='middle' fill='var(--color-ink-on-primary)'>
-                {finger}
-              </text>
-            )}
+            <text x={x(s)} y={y(row) + GAP_Y / 2 + 3.5} fontSize={note.length > 1 ? 8 : 10} fontWeight={700} textAnchor='middle' fill='var(--color-ink-on-primary)'>
+              {note}
+            </text>
           </g>
         );
       })}
