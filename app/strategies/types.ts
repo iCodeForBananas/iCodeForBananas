@@ -75,6 +75,12 @@ export interface StrategyDefinition {
   description: string;
   handler: StrategyHandler;
   parameters?: StrategyParameter[];
+  /**
+   * Bars a live deployment needs before its first signal, when the strategy
+   * knows better than strategyWarmup can measure: a multi-timeframe strategy
+   * needs whole days or weeks of bars, not a fixed count.
+   */
+  minBars?: (params: Record<string, number | boolean | string>, interval: string) => number;
 }
 
 // Parameter variation for batch testing

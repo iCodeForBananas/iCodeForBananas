@@ -46,3 +46,4 @@ next-env.d.ts
 
 .secrets/
 /amplify.local.json
+.cache/

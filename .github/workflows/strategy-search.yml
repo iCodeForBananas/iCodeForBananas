@@ -1,0 +1,88 @@
+# Fans scripts/find-strategy.ts out across machines: one job fetches the
+# universe's market data (scripts/fetch-universe.mjs), then `shards` jobs each
+# search every n-th candidate in parallel, and a last job merges their finds
+# into the `strategy-search` artifact. Backtests only: it deploys nothing.
+#
+# The daily trading agent starts it through the GitHub API (trading/AGENT.md):
+#   POST /repos/iCodeForBananas/iCodeForBananas/actions/workflows/strategy-search.yml/dispatches
+#   {"ref":"main","inputs":{"shards":"8","minutes":"20","want":"5"}}
+name: Strategy search
+
+on:
+  workflow_dispatch:
+    inputs:
+      shards:
+        description: Parallel search jobs (1-16)
+        default: "8"
+      minutes:
+        description: Search time per job
+        default: "20"
+      want:
+        description: Finds to stop at, per job and overall
+        default: "5"
+      args:
+        description: Extra find-strategy.ts arguments, e.g. --strategies mtf-breakout --intervals 1h,1d
+        default: ""
+      groups:
+        description: trading/universe.json groups to fetch
+        default: broad,sectors,macro,largeCaps
+
+permissions:
+  contents: read
+
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      shards: ${{ steps.shards.outputs.list }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/fetch-universe.mjs --groups "${{ inputs.groups }}"
+      - uses: actions/upload-artifact@v4
+        with: { name: market-data, path: .cache/market-data, retention-days: 1, include-hidden-files: true }
+      - id: shards
+        run: |
+          n=$(( ${{ inputs.shards }} < 1 ? 1 : ( ${{ inputs.shards }} > 16 ? 16 : ${{ inputs.shards }} ) ))
+          echo "list=$(node -e "console.log(JSON.stringify([...Array($n).keys()]))")" >> "$GITHUB_OUTPUT"
+
+  search:
+    needs: data
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.data.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with: { name: market-data, path: .cache/market-data }
+      - name: Search shard ${{ matrix.shard }}
+        run: |
+          npx tsx scripts/find-strategy.ts --shard "${{ matrix.shard }}/${{ strategy.job-total }}" --workers 1 \
+            --minutes "${{ inputs.minutes }}" --want "${{ inputs.want }}" ${{ inputs.args }} > shard-${{ matrix.shard }}.json
+      - uses: actions/upload-artifact@v4
+        with: { name: "shard-${{ matrix.shard }}", path: "shard-${{ matrix.shard }}.json", retention-days: 3 }
+
+  merge:
+    needs: search
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with: { pattern: "shard-*", merge-multiple: true, path: shards }
+      - run: npx tsx scripts/find-strategy.ts --want "${{ inputs.want }}" --merge "$(ls shards/*.json | paste -sd, -)" > strategy-search.json
+      - uses: actions/upload-artifact@v4
+        with: { name: strategy-search, path: strategy-search.json, retention-days: 14 }
+      - run: cat strategy-search.json >> "$GITHUB_STEP_SUMMARY"

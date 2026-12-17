@@ -1,0 +1,61 @@
+# Deploys the TradierTrading stack when the code the dispatcher Lambda bundles
+# changes on main (a new or edited strategy, the engine, the runtime), then
+# records which strategies the Lambda now carries in
+# trading/lambda-strategies.json, which the site checks before deploying one.
+#
+# Needs the repository variable AWS_TRADING_DEPLOY_ROLE_ARN: the role from the
+# TradierGithubDeploy stack (trading/lib/github-deploy-stack.ts). Without it
+# the job is skipped.
+name: Trading deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/strategies/**"
+      - "app/lib/backtest-engine.ts"
+      - "trading/runtime/**"
+      - "trading/lib/**"
+      - "trading/bin/**"
+      - "trading/settings.ts"
+  workflow_dispatch: {}
+
+concurrency:
+  group: trading-deploy
+  cancel-in-progress: false
+
+permissions:
+  id-token: write
+  contents: write
+
+jobs:
+  deploy:
+    if: vars.AWS_TRADING_DEPLOY_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm ci --no-audit --no-fund
+        working-directory: trading
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_TRADING_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+      - run: npx cdk deploy TradierTrading --require-approval never
+        working-directory: trading
+      - name: Record the strategies the Lambda carries
+        working-directory: trading
+        run: |
+          npx tsx scripts/lambda-strategies.ts
+          if ! git diff --quiet -- lambda-strategies.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add lambda-strategies.json
+            git commit -m "trading: record the strategies the dispatcher Lambda carries"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi

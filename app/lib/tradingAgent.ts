@@ -18,9 +18,12 @@ import { historyWindow } from "@/app/trading/algo-backtest/deployPrompt";
 import { deploymentToRow, validateAppDeployment, APP_INTERVALS, type AppDeploymentInput } from "@/trading/runtime/app-deployments";
 import { DEFAULTS, type Interval } from "@/trading/runtime/config";
 import type { OwnerBackend } from "./ownerBackend";
+import lambdaStrategies from "@/trading/lambda-strategies.json";
 
 /** Most deployments enabled at once; the agent has to cut one to add past it. */
 export const MAX_ENABLED = 20;
+/** Strategies the deployed dispatcher Lambda carries; see trading/scripts/lambda-strategies.ts. */
+export const LAMBDA_STRATEGIES = new Set<string>(lambdaStrategies.strategies);
 /** Fewest bars a deployment waits for, whatever its warmup says. */
 export const MIN_BARS_FLOOR = 50;
 
@@ -56,11 +59,16 @@ function reasonOf(v: unknown): string {
  * dispatcher's default and the warmup and history window worked out from the
  * strategy, or the reasons it can't be deployed. Pure.
  */
-export function buildAgentDeployment(args: Record<string, unknown>): { input: AppDeploymentInput } | { errors: string[] } {
+export function buildAgentDeployment(
+  args: Record<string, unknown>,
+  opts: { ignoreLambda?: boolean } = {},
+): { input: AppDeploymentInput } | { errors: string[] } {
   const errors: string[] = [];
   const strategyId = String(args.strategy_id ?? "");
   const strategy = AVAILABLE_STRATEGIES[strategyId];
   if (!strategy) return { errors: [`Unknown strategy_id "${strategyId}"`] };
+  if (!opts.ignoreLambda && !LAMBDA_STRATEGIES.has(strategyId))
+    return { errors: [`${strategyId} isn't in the dispatcher Lambda yet (trading/lambda-strategies.json): it trades once the trading deploy workflow has shipped it`] };
   const symbol = String(args.symbol ?? "").toUpperCase();
   const interval = String(args.interval ?? "");
   if (!(APP_INTERVALS as readonly string[]).includes(interval)) errors.push(`interval must be one of ${APP_INTERVALS.join(", ")}`);
@@ -72,8 +80,9 @@ export function buildAgentDeployment(args: Record<string, unknown>): { input: Ap
   const params: Record<string, ParamValue> = Object.fromEntries(defs.map((p) => [p.key, (raw[p.key] as ParamValue | undefined) ?? p.default]));
 
   const warmup = strategyWarmup(strategy, params);
-  if (warmup.kind === "unknown") errors.push(`Can't work out how many bars ${strategyId} needs: ${warmup.reason}`);
-  const minBars = Math.max(MIN_BARS_FLOOR, warmup.kind === "unknown" ? 0 : warmup.bars);
+  if (warmup.kind === "unknown" && !strategy.minBars) errors.push(`Can't work out how many bars ${strategyId} needs: ${warmup.reason}`);
+  const own = strategy.minBars?.(params, interval) ?? 0;
+  const minBars = Math.max(MIN_BARS_FLOOR, own, warmup.kind === "unknown" ? 0 : warmup.bars);
   const win = historyWindow(interval, minBars);
   if (!win.fits) errors.push(`${minBars} ${interval} bars don't fit in the ${win.historyDays} days of history Tradier keeps; use a longer interval or shorter periods`);
   if (errors.length) return { errors };

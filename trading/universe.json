@@ -1,0 +1,18 @@
+{
+  "description": "What scripts/find-strategy.ts searches beyond the bundled data. US-listed stocks and ETFs only: Tradier's sandbox trades equities, so crypto and futures can't be deployed. scripts/fetch-universe.mjs downloads these into .cache/market-data.",
+  "groups": {
+    "broad": ["SPY", "QQQ", "IWM", "DIA", "MDY", "RSP"],
+    "sectors": ["XLK", "XLF", "XLE", "XLV", "XLY", "XLP", "XLI", "XLB", "XLU", "XLRE", "XLC", "SMH", "XBI", "KRE", "XHB", "ITB", "XOP", "GDX"],
+    "macro": ["GLD", "SLV", "TLT", "IEF", "HYG", "LQD", "UUP", "USO", "EEM", "EFA", "FXI", "EWJ", "EWZ"],
+    "largeCaps": [
+      "AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "TSLA", "AVGO", "BRK.B", "JPM",
+      "V", "MA", "UNH", "LLY", "JNJ", "XOM", "CVX", "PG", "HD", "COST",
+      "WMT", "ABBV", "MRK", "PEP", "KO", "BAC", "WFC", "GS", "MS", "C",
+      "ORCL", "CRM", "ADBE", "AMD", "INTC", "QCOM", "TXN", "MU", "AMAT", "LRCX",
+      "NFLX", "DIS", "CMCSA", "T", "VZ", "TMUS", "CSCO", "IBM", "NOW", "INTU",
+      "CAT", "DE", "BA", "GE", "HON", "UPS", "LMT", "RTX", "UBER", "ABNB",
+      "MCD", "SBUX", "NKE", "LOW", "TGT", "PFE", "TMO", "ABT", "AMGN", "GILD",
+      "ISRG", "PLTR", "SHOP", "PYPL", "SQ", "COIN", "SOFI", "MSTR", "SNOW", "PANW"
+    ]
+  }
+}

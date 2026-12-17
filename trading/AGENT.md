@@ -4,7 +4,8 @@ A scheduled Claude task runs this every weekday after the close (4:52 PM ET).
 It reviews the live paper strategies, acts on what the evidence supports, and
 reports in its project thread. Everything it can change is paper trading on
 Tradier's sandbox: the dispatcher refuses any other host
-(`runtime/tradier.ts`). It changes no code and commits nothing.
+(`runtime/tradier.ts`). The only code it may write is a new strategy file
+(see "Writing new strategies").
 
 ## Tools
 
@@ -32,14 +33,63 @@ mcp get_trading_review_data '{"fill_days":30}'
   It trades the way the dispatcher does and ranks by the in-sample stretch
   only; `outOfSamplePct` is the honest number. Bundled data ends mid-November
   2026, so live results are the newer evidence.
-- Search until something deployable turns up:
-  `npx tsx scripts/find-strategy.ts --want 2 --minutes 15`. It sweeps every
-  strategy over every symbol and interval with data (shuffled by date, so each
-  day explores somewhere new), skips symbols with an enabled deployment, and
-  returns only settings that clear the bar in rule 5 *and* whose grid
-  neighbours mostly pass too. Each find carries ready `deploy_paper_strategy`
-  arguments (add the token and a reason). Narrow it with `--strategies`,
-  `--symbols`, `--intervals`, `--shorts true|false`; `--seed` repeats a search.
+- **Market data.** The bundled `public/data` covers about 30 symbols. Fetch
+  the wider universe first (`trading/universe.json`: broad and sector ETFs,
+  macro ETFs, about 80 large caps; US equities only, since Tradier trades
+  nothing else): `node scripts/fetch-universe.mjs` (skips anything fetched in
+  the last 3 days; `--groups sectors,macro` to narrow). Intraday history from
+  Yahoo is short (5 to 30 minute bars: about 60 days), so prefer 1h and 1d
+  finds unless the intraday one has plenty of trades.
+- **Search until something deployable turns up:**
+  `npx tsx scripts/find-strategy.ts --want 3 --minutes 15`. It sweeps every
+  strategy over every symbol and interval with data (5min to 1d), shuffled by
+  date so each day explores somewhere new, one process per core. It skips
+  symbols with an enabled deployment and returns only settings that clear the
+  bar in rule 5 *and* whose grid neighbours mostly pass too. Each find carries
+  ready `deploy_paper_strategy` arguments (add the token and a reason) and
+  `deployableNow`. Narrow it with `--strategies`, `--symbols`, `--intervals`,
+  `--shorts true|false`; `--seed` repeats a search.
+- **Bigger searches on GitHub Actions** (8 to 16 machines at once, about 20
+  minutes): start `.github/workflows/strategy-search.yml`, wait for it, and
+  read its `strategy-search` artifact:
+  ```
+  gh api -X POST repos/iCodeForBananas/iCodeForBananas/actions/workflows/strategy-search.yml/dispatches \
+    -f ref=main -f inputs[shards]=12 -f inputs[minutes]=20 -f inputs[want]=5
+  gh api "repos/iCodeForBananas/iCodeForBananas/actions/workflows/strategy-search.yml/runs?per_page=1"   # status, id
+  gh api repos/iCodeForBananas/iCodeForBananas/actions/runs/<id>/artifacts                             # archive_download_url
+  gh api <archive_download_url> > search.zip && unzip -o search.zip
+  ```
+  Use it when the local search finds nothing, or once a week to sweep wide.
+- **Multi-timeframe strategies:** `mtf-trend-pullback` and `mtf-breakout` take
+  their trend from the last finished day (intraday bars) or week (daily bars)
+  of the same series (`app/strategies/higher-timeframe.ts`), so they run live
+  on one interval like everything else.
+- **What the dispatcher Lambda carries:** `trading/lambda-strategies.json`.
+  The site refuses to deploy a strategy that isn't in it; a find with
+  `deployableNow: false` waits for the trading deploy workflow (below).
+
+## Writing new strategies
+
+When the searches find nothing deployable two runs in a row, and at most once
+a week otherwise, write one new strategy instead of only tuning old ones:
+
+1. One idea the catalog lacks (look at what exists first). One file,
+   `app/strategies/<id>.ts`, in the style of the others: parameters with
+   sensible min, max and step, a handler that reads only `series` up to
+   `index` (never ahead), and `minBars` if it needs whole days or weeks of
+   history. Register it in `app/strategies/index.ts` under an
+   `// Agent-written` comment. Touch nothing else: not other strategies, the
+   engine, the runtime or the site.
+2. Search it: `find-strategy.ts --strategies <id> --want 3`. If nothing
+   clears the bar, delete it and say so in the report. Don't tune it until
+   it passes.
+3. If it passes, ship it the way the repo's CLAUDE.md says: `npx tsc
+   --noEmit`, `npx eslint <changed files>`, `npm run build`, `npm test`, then
+   commit to your working branch, push, and fast-forward main
+   (`git push origin HEAD:main`). Never push red.
+4. The push to main runs `.github/workflows/trading-deploy.yml`, which
+   redeploys the Lambda and adds the strategy to `lambda-strategies.json`.
+   Deploy it on a later run, once it shows up there.
 
 ## Rules
 
@@ -80,6 +130,7 @@ The run's final message is the report, in its thread in the project:
 - Nothing changed and nothing is near a rule: one line, `No changes today.`
   plus the portfolio's return today and overall.
 - Otherwise: one summary sentence, then **Did** (each action, the deployment
-  id and the numbers behind it), **Watching** (at most 3), and **Next**
-  (what would make it act tomorrow). Under 300 words, no em dashes.
+  id and the numbers behind it, and any strategy written and shipped),
+  **Searched** (how much: candidates, backtests, local or Actions),
+  **Watching** (at most 3), and **Next** (what would make it act tomorrow). Under 300 words, no em dashes.
 - If a tool fails, report the exact error and what was and wasn't done.

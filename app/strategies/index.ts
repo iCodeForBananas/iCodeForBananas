@@ -42,6 +42,8 @@ import squeezeMomentum from './squeeze-momentum';
 import parabolicSar from './parabolic-sar';
 import hullMa from './hull-ma';
 import moneyFlowIndex from './money-flow-index';
+import mtfTrendPullback from './mtf-trend-pullback';
+import mtfBreakout from './mtf-breakout';
 
 export const AVAILABLE_STRATEGIES: Record<string, StrategyDefinition> = {
   // Trend Following
@@ -90,6 +92,9 @@ export const AVAILABLE_STRATEGIES: Record<string, StrategyDefinition> = {
   'vwap-trend': vwapTrend,
   // Price Action
   'candlestick-patterns': candlestickPatterns,
+  // Multi-timeframe (higher-timeframe trend from the same bars)
+  'mtf-trend-pullback': mtfTrendPullback,
+  'mtf-breakout': mtfBreakout,
 };
 
 export * from './types';

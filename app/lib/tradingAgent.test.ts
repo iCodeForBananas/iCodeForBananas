@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { buildAgentDeployment, MIN_BARS_FLOOR, requireAgentToken, withAgentLog } from "./tradingAgent";
+import { AVAILABLE_STRATEGIES } from "@/app/strategies";
+import { buildAgentDeployment, LAMBDA_STRATEGIES, MIN_BARS_FLOOR, requireAgentToken, withAgentLog } from "./tradingAgent";
 
 describe("buildAgentDeployment", () => {
   it("fills the dispatcher's default risk and works out warmup and history", () => {
@@ -63,5 +64,18 @@ describe("requireAgentToken", () => {
     expect(() => requireAgentToken("secret-token")).not.toThrow();
     process.env.TRADING_AGENT_TOKEN = "agent";
     expect(() => requireAgentToken("agent")).not.toThrow();
+  });
+});
+
+describe("the dispatcher Lambda's strategies", () => {
+  it("are all in the registry", () => {
+    for (const id of LAMBDA_STRATEGIES) expect(AVAILABLE_STRATEGIES[id], id).toBeDefined();
+  });
+  it("gate deploys of strategies newer than the Lambda, unless asked to ignore it", () => {
+    const fresh = Object.keys(AVAILABLE_STRATEGIES).find((id) => !LAMBDA_STRATEGIES.has(id));
+    if (!fresh) return;
+    const r = buildAgentDeployment({ strategy_id: fresh, symbol: "SPY", interval: "1h" });
+    expect("errors" in r && r.errors[0]).toMatch(/isn't in the dispatcher Lambda/);
+    expect("input" in buildAgentDeployment({ strategy_id: fresh, symbol: "SPY", interval: "1h" }, { ignoreLambda: true })).toBe(true);
   });
 });
