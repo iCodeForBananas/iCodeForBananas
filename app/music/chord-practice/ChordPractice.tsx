@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Volume2 } from "lucide-react";
+import { Volume2, X } from "lucide-react";
 import BentoPageLayout from "@/app/components/BentoPageLayout";
 import { Button } from "@/app/components/ui/button";
 import { ToggleButton } from "@/app/components/ui/toggle-button";
@@ -98,7 +98,6 @@ export default function ChordPractice() {
               question={phase.questions[phase.index]}
               number={phase.index + 1}
               total={phase.questions.length}
-              correct={phase.picks.filter((p, i) => p === phase.questions[i].answer).length}
               maxFret={settings.range}
               onNext={(pick) => {
                 const picks = [...phase.picks, pick];
@@ -224,7 +223,6 @@ function Round({
   question,
   number,
   total,
-  correct,
   maxFret,
   onNext,
   onQuit,
@@ -232,7 +230,6 @@ function Round({
   question: Question;
   number: number;
   total: number;
-  correct: number;
   maxFret: number;
   onNext: (pick: number) => void;
   onQuit: () => void;
@@ -286,18 +283,6 @@ function Round({
 
   return (
     <section data-track-view='chord-practice.round' className='flex-1 min-h-0 flex flex-col gap-3 sm:gap-6'>
-      <div className='flex items-center justify-between text-base text-ink-muted sm:text-lg'>
-        <span>
-          Question {number} of {total}
-        </span>
-        <span>{correct} right</span>
-        <Button data-track='chord-practice.quit' variant='ghost' size='lg' onClick={onQuit}>
-          Quit
-        </Button>
-      </div>
-      <div className='h-2.5 rounded-full bg-surface-sunken overflow-hidden'>
-        <div className='h-full bg-primary-solid' style={{ width: `${((number - 1) / total) * 100}%` }} />
-      </div>
 
       {kind === "name-it" ? (
         <div className='flex-1 min-h-0 flex flex-col items-center gap-2 sm:gap-4'>
@@ -348,6 +333,24 @@ function Round({
           </div>
         </div>
       )}
+      </div>
+
+      {/* Progress along the bottom; the score waits for the end. */}
+      <div className='flex shrink-0 items-center gap-2'>
+        <div
+          role='progressbar'
+          aria-label='Progress'
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={number - 1}
+          aria-valuetext={`Question ${number} of ${total}`}
+          className='h-4 flex-1 rounded-full bg-surface-sunken overflow-hidden'
+        >
+          <div className='h-full rounded-full bg-primary-solid transition-[width] duration-200 ease-ui motion-reduce:transition-none' style={{ width: `${((number - 1) / total) * 100}%` }} />
+        </div>
+        <Button data-track='chord-practice.quit' variant='ghost' size='icon' onClick={onQuit} aria-label='Quit' title='Quit'>
+          <X className='h-5 w-5' />
+        </Button>
       </div>
     </section>
   );
