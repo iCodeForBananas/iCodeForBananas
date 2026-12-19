@@ -14,6 +14,7 @@ import { authHref, useReturnTo } from "@/app/lib/useReturnTo";
 import { ANALYTICS_TABS } from "@/app/analytics/_lib/tabs";
 import { workspaceOf, type WorkspaceId } from "@/app/lib/workspaces";
 import { APP_PARAM, toolApp } from "@/app/lib/toolApps";
+import { TOOL_PAGES } from "@/app/lib/seo";
 
 type HeaderMenuModule = typeof import("./HeaderMenu");
 /** The dropdown loads on first use; hovering a trigger starts it early. */
@@ -111,6 +112,20 @@ export const LINKS: {
   // Experiments
 ];
 
+/**
+ * The name of the tool a path is in (a song open in the songwriter is still
+ * the Songwriter), for the header's top-left corner on phones: the page itself
+ * no longer repeats it as a title.
+ */
+const PAGE_NAMES = [...TOOL_PAGES.map((t) => ({ href: t.path, name: t.name })), ...LINKS.map((l) => ({ href: l.href, name: l.text }))];
+export function pageNameOf(path: string): string | undefined {
+  let best: { href: string; name: string } | undefined;
+  for (const p of PAGE_NAMES) {
+    if ((path === p.href || path.startsWith(`${p.href}/`)) && (!best || p.href.length > best.href.length)) best = p;
+  }
+  return best?.name;
+}
+
 /** The hamburger button and the gap before it, in px. */
 const HAMBURGER_SPACE = 40;
 
@@ -170,6 +185,7 @@ export default function Header() {
   const toolSlugInApp = useInstalledTool();
   const tool = installed && toolSlugInApp ? toolApp(toolSlugInApp) : undefined;
   const inApp = installed && (!!workspace || !!tool);
+  const pageName = pageNameOf(pathname);
   const [mode, setModeState] = useState<Mode>(() => modeOf(pathname) ?? "Music");
   const setMode = (m: Mode) => {
     setModeState(m);
@@ -273,18 +289,26 @@ export default function Header() {
           data-track='header.logo'
           href={tool ? tool.tool.path : inApp && workspace ? `/${workspace.id}` : "/"}
           className={cn(
-            "shrink-0 font-display text-14 font-semibold uppercase tracking-[0.18em] text-primary-text",
+            "min-w-0 truncate font-display text-14 font-semibold uppercase tracking-[0.18em] text-primary-text lg:shrink-0",
             focusRing
           )}
         >
           {tool ? (
             tool.tool.name
-          ) : inApp && workspace ? (
-            workspace.shortName
           ) : (
             <>
-              <span className='hidden sm:inline'>iCodeForBananas</span>
-              <span className='sm:hidden'>iCFB</span>
+              {/* On a phone, the open tool's name; on a desktop the nav already lights it. */}
+              {pageName && <span className='lg:hidden'>{pageName}</span>}
+              <span className={cn(pageName && "hidden lg:inline")}>
+                {inApp && workspace ? (
+                  workspace.shortName
+                ) : (
+                  <>
+                    <span className='hidden sm:inline'>iCodeForBananas</span>
+                    <span className='sm:hidden'>iCFB</span>
+                  </>
+                )}
+              </span>
             </>
           )}
         </Link>

@@ -37,7 +37,9 @@ export default function BentoPageLayout({
         <div
           className={`flex flex-col flex-1 min-h-0 rounded-none border-none bg-surface-base overflow-hidden${maxWidth ? ` ${maxWidth} mx-auto` : ""}${boxClassName ? ` ${boxClassName}` : ""}`}
         >
-          {hideTitle ? (
+          {/* The page's name is in the header's top-left corner, so here it is
+              for screen readers only; the row stays for breadcrumbs and actions. */}
+          {(hideTitle || (!breadcrumbs?.length && !headerActions && !titleAdornment)) ? (
             <h1 className='sr-only'>{title}</h1>
           ) : (
           <div className='shrink-0'>
@@ -51,7 +53,7 @@ export default function BentoPageLayout({
               <div className='flex flex-col gap-1 min-w-0'>
                 {breadcrumbs && breadcrumbs.length > 0 && <Breadcrumbs items={breadcrumbs} className='-ml-2' />}
                 <div className='flex items-center gap-3'>
-                  <Heading as='h1' size={{ initial: "5", sm: "6" }} weight='bold' className={titleClassName}>
+                  <Heading as='h1' size={{ initial: "5", sm: "6" }} weight='bold' className={`sr-only ${titleClassName ?? ""}`}>
                     {title}
                   </Heading>
                   {titleAdornment}

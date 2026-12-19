@@ -649,7 +649,7 @@ function VoiceRangeTester() {
 
   return (
     <div className={cn("flex w-full flex-1 flex-col gap-4 p-4", !inWindow && "sm:p-6")}>
-      {!inWindow && <h1 className='font-display text-20 font-semibold text-ink-primary'>Voice Range</h1>}
+      {!inWindow && <h1 className='sr-only'>Voice Range</h1>}
 
       {/* The test's card takes the rest of the page, with its content in the middle. */}
       {step === "intro" && (

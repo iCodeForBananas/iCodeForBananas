@@ -28,7 +28,7 @@ export default function LearningProgressContent() {
 
   return (
     <div data-track-view='learning-progress.learning-progress' className='w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 text-ink-primary'>
-      <h1 className='text-2xl font-black mb-1'>Learning Progress</h1>
+      <h1 className='sr-only'>Learning Progress</h1>
       <p className='text-sm text-ink-muted mb-6'>Kept on this device only. Nothing is sent anywhere.</p>
       {games.map((g) => (
         <section data-track-view='learning-progress.section' key={g.title} className='mb-10' aria-labelledby={`${g.storageKey}-h`}>
