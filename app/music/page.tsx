@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import { SITE_NAME } from "@/app/lib/site";
-import { WORKSPACES } from "@/app/lib/workspaces";
-import SignedInRedirect from "@/app/components/workspace/SignedInRedirect";
 import MusicHome from "./MusicHome";
 
 const TITLE = `Songwriting Tool for Chord Charts & Progressions | ${SITE_NAME} Music`;
@@ -16,12 +14,7 @@ export const metadata: Metadata = {
   openGraph: { title: TITLE, description: DESCRIPTION, type: "website", url: "/music", siteName: SITE_NAME, locale: "en_US" },
 };
 
-/** The Music workspace's front page. Signed in, straight to the songs. */
+/** The Music workspace's front page: what it does and every tool in it. */
 export default function MusicPage() {
-  return (
-    <>
-      <SignedInRedirect to={WORKSPACES.music.mainView} />
-      <MusicHome />
-    </>
-  );
+  return <MusicHome />;
 }

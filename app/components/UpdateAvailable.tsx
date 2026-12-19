@@ -39,7 +39,7 @@ export default function UpdateAvailable() {
   if (!ready) return null;
 
   return (
-    <div className='fixed bottom-4 left-4 right-4 z-[70] sm:left-auto sm:w-80 print:hidden'>
+    <div className='fixed bottom-[calc(1rem+var(--mode-bar-h,0px))] left-4 right-4 z-[70] sm:left-auto sm:w-80 print:hidden'>
       <Bento className='p-0 shadow-overlay'>
         <div className='flex items-center gap-3 p-4'>
           <RefreshCw className='h-5 w-5 shrink-0 text-primary-text' aria-hidden='true' />

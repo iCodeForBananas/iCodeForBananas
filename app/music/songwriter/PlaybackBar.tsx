@@ -136,7 +136,7 @@ export function PlaybackBar({
   const progress = duration > 0 ? (time / duration) * 100 : 0;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-[60] border-t border-line-subtle bg-surface-base/95 backdrop-blur border-line-subtle bg-surface-sunken/95 print:hidden">
+    <div className="fixed inset-x-0 bottom-[var(--mode-bar-h,0px)] z-[60] border-t border-line-subtle bg-surface-base/95 backdrop-blur border-line-subtle bg-surface-sunken/95 print:hidden">
       <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-3">
         {/* Scrubber */}
         <div className="flex items-center gap-3">

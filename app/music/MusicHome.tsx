@@ -15,6 +15,8 @@ import {
   Target,
 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
+import ToolCards from "@/app/components/workspace/ToolCards";
+import { workspaceTools } from "@/app/components/workspace/WorkspaceLanding";
 
 /*
  * The Music workspace's front page: one line on why, then the list of what it does.
@@ -66,6 +68,17 @@ export default function MusicHome() {
             </Link>
           </div>
         </div>
+      </section>
+
+      <section
+        data-track-view='music-home.tools'
+        aria-labelledby='tools-heading'
+        className='mx-auto flex max-w-6xl flex-col gap-5 px-5 pt-10 sm:gap-8 sm:px-6 sm:pt-20'
+      >
+        <h2 id='tools-heading' className='font-display text-2xl font-semibold sm:text-4xl'>
+          The tools
+        </h2>
+        <ToolCards tools={workspaceTools("music")} track='music-home.tool' />
       </section>
 
       <section

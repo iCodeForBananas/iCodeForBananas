@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
-import { Download, X } from "lucide-react";
+import { Download, Share, X } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { Bento } from "@/app/components/ui/bento";
 import { track } from "@/app/lib/analytics";
@@ -33,6 +33,21 @@ declare global {
     __installPromptEvent?: BeforeInstallPromptEvent | null;
   }
 }
+
+/**
+ * iPhone and iPad browsers never fire beforeinstallprompt: the only way in is
+ * Share, then Add to Home Screen. There the card says so instead. (iPadOS
+ * reports itself as a Mac, so a touch screen gives it away.)
+ */
+function isIos(): boolean {
+  const ua = navigator.userAgent;
+  return /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+}
+const isStandalone = () =>
+  window.matchMedia("(display-mode: standalone)").matches || ("standalone" in navigator && navigator.standalone === true);
+const noSubscription = () => () => {};
+/** An iPhone or iPad browser tab, where the card gives the Share steps. */
+const useIosBrowser = () => useSyncExternalStore(noSubscription, () => isIos() && !isStandalone(), () => false);
 
 /** How long "Not now" keeps the card away. */
 const SNOOZE_DAYS = 30;
@@ -68,6 +83,9 @@ export default function InstallPrompt() {
   const workspace = appOf(usePathname() ?? "/");
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [visible, setVisible] = useState(false);
+  const ios = useIosBrowser();
+  /** Bumped by a snooze on iOS, so the card re-reads it. */
+  const [, setSnoozes] = useState(0);
 
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
@@ -99,7 +117,7 @@ export default function InstallPrompt() {
 
   useEffect(() => {
     // Already running as an installed app — there's nothing to offer.
-    if (window.matchMedia("(display-mode: standalone)").matches) return;
+    if (isStandalone() || isIos()) return;
 
     // The event usually landed before this component existed, so start by
     // taking whatever the layout parked on the window.
@@ -158,13 +176,17 @@ export default function InstallPrompt() {
   const dismiss = () => {
     track("install_prompt_dismiss");
     if (workspace) snooze(workspace.id);
-    setVisible(false);
+    // On iOS the snooze alone hides it, so the next app's pages still offer theirs.
+    if (ios) setSnoozes((n) => n + 1);
+    else setVisible(false);
   };
 
-  if (!visible || !deferred || !workspace || snoozed(workspace.id)) return null;
+  // On iOS it shows on every app's pages until that app is snoozed, so moving
+  // to another app offers that one.
+  if (!workspace || snoozed(workspace.id) || (ios ? false : !visible || !deferred)) return null;
 
   return (
-    <div className='fixed bottom-4 left-4 right-4 z-[70] sm:left-auto sm:w-80 print:hidden'>
+    <div className='fixed bottom-[calc(1rem+var(--mode-bar-h,0px))] left-4 right-4 z-[70] sm:left-auto sm:w-80 print:hidden'>
       {/* An overlay, so it takes the overlay surface and the overlay shadow —
           the one place a shadow is allowed to be noticeable, because this has
           to read as detached from whatever page is behind it. */}
@@ -175,7 +197,13 @@ export default function InstallPrompt() {
           <div className='min-w-0 flex-1'>
             <p className='text-13 font-medium text-ink-primary'>Install {workspace.name}</p>
             <p className='mt-1 text-12 text-ink-muted'>
-              Add it to your home screen — full screen, no address bar.
+              {ios ? (
+                <>
+                  Tap <Share className='inline h-3.5 w-3.5 -translate-y-px' aria-label='Share' /> Share, then Add to Home Screen. It opens full screen, on its own.
+                </>
+              ) : (
+                "Add it to your home screen — full screen, no address bar."
+              )}
             </p>
           </div>
           <Button
@@ -190,13 +218,21 @@ export default function InstallPrompt() {
           </Button>
         </div>
         <div className='flex gap-2 px-4 pb-4'>
-          <Button data-track='install-prompt.not-now' variant='secondary' size='lg' onClick={dismiss} className='flex-1'>
-            Not now
-          </Button>
-          <Button data-track='install-prompt.install' variant='primary' size='lg' onClick={install} className='flex-[2]'>
-            <Download className='h-4 w-4' />
-            Install
-          </Button>
+          {ios ? (
+            <Button data-track='install-prompt.got-it' variant='secondary' size='lg' onClick={dismiss} className='flex-1'>
+              Got it
+            </Button>
+          ) : (
+            <>
+              <Button data-track='install-prompt.not-now' variant='secondary' size='lg' onClick={dismiss} className='flex-1'>
+                Not now
+              </Button>
+              <Button data-track='install-prompt.install' variant='primary' size='lg' onClick={install} className='flex-[2]'>
+                <Download className='h-4 w-4' />
+                Install
+              </Button>
+            </>
+          )}
         </div>
       </Bento>
     </div>

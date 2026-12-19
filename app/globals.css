@@ -689,4 +689,15 @@ optgroup {
   outline-offset: 2px;
 }
 
-
+/* The mobile mode bar (app/components/ModeBar.tsx) takes the bottom of the
+   screen below lg. Anything pinned to the bottom sits this much higher. */
+@media (max-width: 63.99rem) {
+  :root:has(#mode-bar) {
+    --mode-bar-h: 3.5rem;
+  }
+}
+@media print {
+  :root {
+    --mode-bar-h: 0px;
+  }
+}

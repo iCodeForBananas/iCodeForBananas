@@ -4,7 +4,7 @@ import { cn } from "@/app/lib/utils";
 import { TOOL_PAGES } from "@/app/lib/seo";
 import { WORKSPACES, type WorkspaceId } from "@/app/lib/workspaces";
 import ToolCards, { type ToolCard } from "./ToolCards";
-import SignedInRedirect from "./SignedInRedirect";
+import SignInLink from "./SignInLink";
 
 const focusRing =
   "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
@@ -27,9 +27,8 @@ export function workspaceTools(id: WorkspaceId, extra: ToolCard[] = []): ToolCar
 }
 
 /**
- * A workspace's front page, for visitors who aren't signed in: what it is,
- * the way in, and its tools. Signed in, it goes straight to the workspace's
- * main view instead.
+ * A workspace's front page, and where its installed app opens: what it is,
+ * the way in, and every tool it has with what each one does.
  */
 export default function WorkspaceLanding({
   id,
@@ -47,7 +46,6 @@ export default function WorkspaceLanding({
   const ws = WORKSPACES[id];
   return (
     <>
-      <SignedInRedirect to={ws.mainView} />
       <main data-track-view={`${id}-home.page`} className='flex-1 bg-surface-base'>
         <section data-track-view={`${id}-home.hero`} className='border-b border-line-subtle bg-surface-sunken'>
           <div className='mx-auto flex max-w-6xl flex-col gap-4 px-5 py-10 sm:gap-6 sm:px-6 sm:py-24'>
@@ -58,9 +56,7 @@ export default function WorkspaceLanding({
               <Link data-track={`${id}-home.cta`} href={cta.href} className={ctaPrimary}>
                 {cta.label} <ArrowRight className='h-4 w-4' aria-hidden />
               </Link>
-              <Link data-track={`${id}-home.sign-in`} href={`/login?returnTo=${encodeURIComponent(ws.mainView)}`} className={ctaSecondary}>
-                Sign in
-              </Link>
+              <SignInLink track={`${id}-home.sign-in`} href={`/login?returnTo=${encodeURIComponent(ws.mainView)}`} className={ctaSecondary} />
             </div>
           </div>
         </section>

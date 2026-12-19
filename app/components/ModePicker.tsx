@@ -15,7 +15,7 @@ import { cn } from "@/app/lib/utils";
  * Green and blue give up a little chroma to stay in gamut at the dark theme's
  * lightness.
  */
-const COLORS: Record<string, string> = {
+export const COLORS: Record<string, string> = {
   Music: "var(--ds-color-primary-text)",
   Trading: "oklch(from var(--ds-color-primary-text) l calc(c * 0.85) 150)",
   Workout: "oklch(from var(--ds-color-primary-text) l calc(c * 0.85) 250)",

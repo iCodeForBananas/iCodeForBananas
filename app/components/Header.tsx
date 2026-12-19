@@ -8,6 +8,7 @@ import { Button } from "@/app/components/ui/button";
 import { useAuth } from "@/app/hooks/useAuth";
 import { cn } from "@/app/lib/utils";
 import ModePicker from "./ModePicker";
+import ModeBar from "./ModeBar";
 import { isWindowTool } from "./toolWindow/tools";
 import { authHref, useReturnTo } from "@/app/lib/useReturnTo";
 import { ANALYTICS_TABS } from "@/app/analytics/_lib/tabs";
@@ -288,7 +289,12 @@ export default function Header() {
           )}
         </Link>
 
-        {!inApp && <ModePicker modes={user ? MODES : PUBLIC_MODES} value={shownMode} onChange={setMode} />}
+        {/* Below lg the mode switch is the icon bar along the bottom instead. */}
+        {!inApp && (
+          <div className='hidden lg:contents'>
+            <ModePicker modes={user ? MODES : PUBLIC_MODES} value={shownMode} onChange={setMode} />
+          </div>
+        )}
 
         <nav
           data-track-view='header.nav'
@@ -458,6 +464,8 @@ export default function Header() {
           </nav>
         </>
       )}
+
+      {!inApp && <ModeBar modes={PUBLIC_MODES} value={shownMode} onChange={setMode} />}
 
       {ToolWindows && windows.length > 0 && (
         <ToolWindows open={windows} onFocus={toFront} onClose={(href) => setWindows((w) => w.filter((h) => h !== href))} />

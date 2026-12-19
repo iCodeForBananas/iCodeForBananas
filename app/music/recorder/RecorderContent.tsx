@@ -1009,7 +1009,7 @@ export default function RecorderContent({ songId }: { songId?: string } = {}) {
             data-track='recorder.stop-2'
             type='button'
             onClick={stop}
-            className='fixed bottom-6 left-1/2 z-40 flex h-14 -translate-x-1/2 items-center gap-3 rounded-full bg-danger px-6 text-17 font-semibold text-ink-on-primary shadow-xl lg:hidden'
+            className='fixed bottom-[calc(1.5rem+var(--mode-bar-h,0px))] left-1/2 z-40 flex h-14 -translate-x-1/2 items-center gap-3 rounded-full bg-danger px-6 text-17 font-semibold text-ink-on-primary shadow-xl lg:hidden'
             data-testid='floating-stop'
           >
             <span className='h-4 w-4 rounded-sm bg-ink-on-primary' aria-hidden />
