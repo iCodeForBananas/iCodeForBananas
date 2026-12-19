@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Volume2 } from "lucide-react";
 import BentoPageLayout from "@/app/components/BentoPageLayout";
 import { Button } from "@/app/components/ui/button";
 import { ToggleButton } from "@/app/components/ui/toggle-button";
+import { cn } from "@/app/lib/utils";
 import { shapeMidi, strum } from "@/app/lib/strum";
 import { STANDARD_TUNING } from "@/app/lib/tunings";
 import type { ChordShape } from "@/app/lib/chordShapes";
@@ -84,9 +85,12 @@ export default function ChordPractice() {
   const start = () => setPhase({ name: "play", questions: makeSession(pool, Math.random, ROUNDS, range), index: 0, picks: [] });
 
   return (
-    <BentoPageLayout title='Chord Practice'>
-      <div className='flex-1 min-h-0 overflow-y-auto px-4 pb-6 sm:px-8'>
-        <div className='min-h-full flex flex-col'>
+    // In a round the progress row says where you are; the title's room goes to the chord.
+    <BentoPageLayout title='Chord Practice' hideTitle={phase.name === "play"}>
+      <div className={cn("flex-1 min-h-0 overflow-y-auto px-4 pb-3 sm:px-8 sm:pb-6", phase.name === "play" && "pt-2 sm:pt-4")}>
+        {/* A round is held to the screen's height, so it never scrolls: the
+            diagrams shrink to fit. Setup and results scroll as usual. */}
+        <div className={phase.name === "play" ? "h-full flex flex-col" : "min-h-full flex flex-col"}>
           {phase.name === "setup" && <Setup settings={settings} onChange={update} pool={pool} onStart={start} />}
           {phase.name === "play" && (
             <Round
@@ -213,6 +217,9 @@ function Setup({ settings, onChange, pool, onStart }: { settings: Settings; onCh
   );
 }
 
+/** How long an answer stays up before the next question. */
+const AUTO_ADVANCE_MS = 2000;
+
 function Round({
   question,
   number,
@@ -243,6 +250,18 @@ function Round({
     [pick, chord]
   );
 
+  // Two seconds to take in the answer, then on to the next question on its
+  // own. Next (or Enter) still skips the wait.
+  const onNextRef = useRef(onNext);
+  useEffect(() => {
+    onNextRef.current = onNext;
+  });
+  useEffect(() => {
+    if (pick === null) return;
+    const t = window.setTimeout(() => onNextRef.current(pick), AUTO_ADVANCE_MS);
+    return () => window.clearTimeout(t);
+  }, [pick]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -258,7 +277,7 @@ function Round({
   }, [choose, pick, onNext, options.length]);
 
   const optionClass = (i: number) => {
-    const base = "flex flex-col items-center justify-center gap-1 rounded-xl border-2 bg-surface-raised p-4 transition-colors";
+    const base = "flex min-h-0 flex-col items-center justify-center gap-1 rounded-xl border-2 bg-surface-raised p-2 transition-colors sm:p-4";
     if (!answered) return `${base} border-line-subtle hover:border-line-strong focus-visible:outline-2 focus-visible:outline-focus`;
     if (i === answer) return `${base} border-success`;
     if (i === pick) return `${base} border-danger`;
@@ -266,8 +285,8 @@ function Round({
   };
 
   return (
-    <section data-track-view='chord-practice.round' className='flex-1 flex flex-col gap-6'>
-      <div className='flex items-center justify-between text-lg text-ink-muted'>
+    <section data-track-view='chord-practice.round' className='flex-1 min-h-0 flex flex-col gap-3 sm:gap-6'>
+      <div className='flex items-center justify-between text-base text-ink-muted sm:text-lg'>
         <span>
           Question {number} of {total}
         </span>
@@ -280,39 +299,48 @@ function Round({
         <div className='h-full bg-primary-solid' style={{ width: `${((number - 1) / total) * 100}%` }} />
       </div>
 
-      <div className='flex-1 flex flex-col items-center justify-center gap-4'>
-        {kind === "name-it" ? (
-          <>
-            <p className='text-3xl'>What chord is this?</p>
-            <PracticeDiagram shape={chord.shape} maxFret={maxFret} size={3.2} className='max-h-[40vh]' />
-          </>
-        ) : (
-          <>
-            <p className='text-3xl'>Which grip is</p>
-            <p className='text-8xl font-bold'>{chord.name}</p>
-          </>
-        )}
-      </div>
+      {kind === "name-it" ? (
+        <div className='flex-1 min-h-0 flex flex-col items-center gap-2 sm:gap-4'>
+          <p className='shrink-0 text-xl sm:text-3xl'>What chord is this?</p>
+          <div className='flex-1 min-h-0 w-full flex justify-center'>
+            <PracticeDiagram shape={chord.shape} maxFret={maxFret} size={3.2} className='h-full' />
+          </div>
+        </div>
+      ) : (
+        <div className='flex flex-col items-center sm:flex-1 sm:justify-center'>
+          <p className='text-xl sm:text-3xl'>Which grip is</p>
+          <p className='text-6xl font-bold sm:text-8xl'>{chord.name}</p>
+        </div>
+      )}
 
-      <div className='grid grid-cols-2 gap-4 md:grid-cols-4'>
+      <div className={cn("grid grid-cols-2 gap-2 sm:gap-4 md:grid-cols-4", kind === "find-it" && "flex-1 min-h-0 grid-rows-2 md:grid-rows-1")}>
         {options.map((o, i) => (
           <button data-track='chord-practice.option' key={o.id} type='button' disabled={answered} onClick={() => choose(i)} className={optionClass(i)}>
-            <span className='text-sm text-ink-muted'>{i + 1}</span>
-            {kind === "name-it" ? <span className='text-5xl font-semibold py-10'>{o.name}</span> : <PracticeDiagram shape={o.shape} maxFret={maxFret} size={2.4} className='max-h-[32vh]' />}
-            {answered && kind === "find-it" && <span className='text-xl font-semibold'>{o.name}</span>}
+            {/* The key to press; dropped on short phones, which have no keyboard and no room. */}
+            <span className='text-sm text-ink-muted max-sm:[@media(max-height:640px)]:hidden'>{i + 1}</span>
+            {kind === "name-it" ? (
+              <span className='text-3xl font-semibold sm:text-5xl sm:py-10'>{o.name}</span>
+            ) : (
+              <div className='flex-1 min-h-0 w-full flex justify-center'>
+                <PracticeDiagram shape={o.shape} maxFret={maxFret} size={2.4} className='h-full' />
+              </div>
+            )}
+            {answered && kind === "find-it" && <span className='text-lg font-semibold sm:text-xl'>{o.name}</span>}
           </button>
         ))}
       </div>
 
+      {/* Its room is kept before the answer too, so nothing above jumps when it appears. */}
+      <div className='h-12 shrink-0 sm:h-auto sm:min-h-16'>
       {answered && (
-        <div className='flex flex-wrap items-center justify-between gap-3 min-h-16'>
-          <p className={pick === answer ? "text-2xl text-success font-semibold" : "text-2xl text-danger font-semibold"}>
+        <div className='flex h-full items-center justify-between gap-2 sm:flex-wrap sm:gap-3'>
+          <p className={cn("text-lg font-semibold sm:text-2xl", pick === answer ? "text-success" : "text-danger")}>
             {pick === answer ? "Right!" : `That's ${chord.name}.`}{" "}
-            <span className='font-normal text-ink-muted'>({chord.label})</span>
+            <span className='hidden font-normal text-ink-muted sm:inline'>({chord.label})</span>
           </p>
-          <div className='flex gap-2'>
+          <div className='flex shrink-0 gap-2'>
             <Button data-track='chord-practice.hear-it' variant='secondary' size='xl' onClick={() => play(chord.shape)} aria-label='Hear it again'>
-              <Volume2 className='w-5 h-5' /> Hear it
+              <Volume2 className='w-5 h-5' /> <span className='hidden sm:inline'>Hear it</span>
             </Button>
             <Button data-track='chord-practice.next' variant='primary' size='xl' onClick={() => onNext(pick)} autoFocus>
               {number === total ? "See results" : "Next"}
@@ -320,6 +348,7 @@ function Round({
           </div>
         </div>
       )}
+      </div>
     </section>
   );
 }
