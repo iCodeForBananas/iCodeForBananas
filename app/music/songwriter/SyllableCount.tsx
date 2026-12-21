@@ -1,7 +1,7 @@
 import { lineSyllables } from "./syllables";
 
 /**
- * Edit mode's count of the syllables sung in a line, set after its last word.
+ * The count of the syllables sung in a line, set after its last word.
  * Lines that sit in the same spot of a song scan best with the same count.
  */
 export default function SyllableCount({ line }: { line: string }) {

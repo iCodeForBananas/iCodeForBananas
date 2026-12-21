@@ -549,7 +549,7 @@ const SheetContent = memo(function SheetContent({
                         large={fullscreen}
                         showTime={!!timeline}
                         bpm={beatTempo}
-                        trailing={editing ? <SyllableCount line={displayLine} /> : undefined}
+                        trailing={<SyllableCount line={displayLine} />}
                       />
                     </>
                   );
