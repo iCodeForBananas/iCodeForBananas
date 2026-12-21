@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  capoForShapes,
   chordsInKey,
   keyForProgression,
   numeralQuery,
@@ -108,5 +109,21 @@ describe("searching by numerals", () => {
 
   it("finds nothing past the end of a pattern", () => {
     expect(find("I-IV-V-I-", "I–IV–V")).toBe(false);
+  });
+});
+
+describe("capoForShapes", () => {
+  const k = (tonic: string, mode: "major" | "minor" = "major") => ({ tonic, mode });
+  it("is the fret that makes the shapes sound in the song's key", () => {
+    expect(capoForShapes(k("G"), k("D"))).toBe(5);
+    expect(capoForShapes(k("D"), k("C"))).toBe(2);
+    expect(capoForShapes(k("D"), k("D"))).toBe(0);
+  });
+  it("wraps upward rather than asking for a negative fret", () => {
+    expect(capoForShapes(k("C"), k("D"))).toBe(10);
+  });
+  it("compares keys of different modes through their relative major", () => {
+    expect(capoForShapes(k("G"), k("E", "minor"))).toBe(0);
+    expect(capoForShapes(k("A", "minor"), k("G"))).toBe(5);
   });
 });

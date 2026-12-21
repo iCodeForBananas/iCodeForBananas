@@ -1797,6 +1797,7 @@ export default function PreviewLeadSheet({ params }: { params: Promise<{ id: str
       onClose={closeProgressions}
       songKey={sheet.key}
       transposeSteps={transposeSteps}
+      capo={sheet.capo ?? 0}
       pinned={pinnedProgressions}
       onPinnedChange={(next) => void savePinnedProgressions(next)}
     />

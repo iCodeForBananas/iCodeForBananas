@@ -17,6 +17,7 @@ import {
 } from "@/app/lib/progressionCatalog";
 import {
   KEY_NOTES,
+  capoForShapes,
   chordsInKey,
   keyForProgression,
   keyLabel,
@@ -44,6 +45,8 @@ export interface ProgressionsPanelProps {
   /** The sheet's key as written, and the preview's transposition, so the chords match the song on screen. */
   songKey: string | null | undefined;
   transposeSteps: number;
+  /** The song's capo fret, 0 for none: the panel then starts on the shapes you play. */
+  capo?: number;
   /** Pinned names, in pin order. */
   pinned: string[];
   onPinnedChange: (next: string[]) => void;
@@ -54,15 +57,19 @@ export interface ProgressionsPanelProps {
  * the song's key, with the ones being tried for this song pinned at the top.
  * Pins ride on the sheet, so they come back wherever the song is opened.
  */
-export default function ProgressionsPanel({ onClose, songKey, transposeSteps, pinned, onPinnedChange }: ProgressionsPanelProps) {
+export default function ProgressionsPanel({ onClose, songKey, transposeSteps, capo = 0, pinned, onPinnedChange }: ProgressionsPanelProps) {
   const portal = useSongbookPortal();
   const [query, setQuery] = useState("");
   const [feeling, setFeeling] = useState<FeelingFilter>(null);
 
   // Starts on the song's key (C when it has none); a pick here only changes
   // what the panel shows, never the song.
+  // With a capo on, it starts on the shapes under your fingers (a song in G
+  // with capo 5 is played in D), and says where the capo goes for any other.
   const [picked, setPicked] = useState<ResolvedKey | null>(null);
-  const song = picked ?? parseSongKey(songKey, transposeSteps) ?? { tonic: "C", mode: "major" };
+  const sounding = parseSongKey(songKey, transposeSteps);
+  const song = picked ?? parseSongKey(songKey, transposeSteps - capo) ?? { tonic: "C", mode: "major" };
+  const capoHere = sounding && capoForShapes(sounding, song);
   const pinnedList = resolvePinned(pinned);
   // Numerals search the pattern from its first chord ("v-" finds what opens on
   // a minor v); anything else searches names, styles and descriptions, and any
@@ -109,6 +116,13 @@ export default function ProgressionsPanel({ onClose, songKey, transposeSteps, pi
               </ToggleButton>
             ))}
           </div>
+          {sounding && (capo > 0 || capoHere !== 0) && (
+            <p className={styles.progCapo} aria-live='polite'>
+              To play {keyLabel(song)} shapes in this song ({keyLabel(sounding)}):{" "}
+              <strong>{capoHere ? `capo ${capoHere}` : "no capo"}</strong>
+              {capoHere === capo ? " (where it is now)" : ""}
+            </p>
+          )}
         </section>
 
         {pinnedList.length > 0 && (

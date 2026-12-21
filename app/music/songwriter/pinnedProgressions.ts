@@ -38,6 +38,17 @@ export function parseSongKey(key: string | null | undefined, transposeSteps = 0)
 }
 
 /**
+ * The capo fret that lets shapes in `shapes` sound in `sounding`: G with
+ * capo 5 plays D shapes, so D shapes against a song in G want capo 5. Keys in
+ * different modes compare through their relative major (E minor shapes play
+ * the same notes as G). 0 means no capo.
+ */
+export function capoForShapes(sounding: ResolvedKey, shapes: ResolvedKey): number {
+  const major = (k: ResolvedKey) => (SEMI[k.tonic] + (k.mode === "minor" ? 3 : 0)) % 12;
+  return (major(sounding) - major(shapes) + 12) % 12;
+}
+
+/**
  * The key a progression is played in for this song. A progression in the
  * song's own mode takes its tonic; one in the other mode moves to the relative
  * key, so a minor loop in a song in C plays in A minor — the same seven notes,

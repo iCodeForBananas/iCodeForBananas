@@ -166,6 +166,15 @@
   gap: var(--ds-space-4);
 }
 
+.progCapo {
+  font-size: var(--ds-font-size-15);
+  color: var(--ds-color-text-muted);
+}
+
+.progCapo strong {
+  color: var(--ds-color-primary-text);
+}
+
 .progModes {
   display: grid;
   grid-template-columns: 1fr 1fr;
