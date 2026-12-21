@@ -38,6 +38,7 @@ export default function InlineLineInput({
   onClose,
   onStep,
   leading,
+  trailing,
   chordOut,
   className = "relative",
 }: {
@@ -67,6 +68,8 @@ export default function InlineLineInput({
   onStep?: (dir: 1 | -1, text: string, caretX: number | null) => boolean;
   /** Shown before the line, in the margin: the line's drag grip. */
   leading?: ReactNode;
+  /** Drawn after the line's last word, worked out from the text as typed. */
+  trailing?: (text: string) => ReactNode;
   /**
    * Somewhere else a chord dragged out of this line can go (another line of
    * the song): the bar to show at a point, and the drop, given the line as
@@ -150,6 +153,7 @@ export default function InlineLineInput({
         {/* What shows: the line inked as the sheet inks it. */}
         <p aria-hidden className={`${doc} pointer-events-none`}>
           {inked(text)}
+          {trailing?.(text)}
         </p>
         {/* What's typed in: the same text, unpainted, laid over it. */}
         <div

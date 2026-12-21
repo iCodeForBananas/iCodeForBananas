@@ -32,6 +32,7 @@ import { SongTakes } from "../../SongTakes";
 import { PrintChords } from "../../PrintChords";
 import { sheetToSong } from "../../song";
 import InlineLineInput, { openLineAt } from "../../InlineLineInput";
+import SyllableCount from "../../SyllableCount";
 import { stepLine } from "../../lineStep";
 import { LINE_POS_ATTR, readLineDrop, useSheetChordDrag, type LineDrop } from "../../SheetChordDrag";
 import { moveChordBetweenLines, placeChordFromText, storedDropOffset } from "../../chordMove";
@@ -510,6 +511,7 @@ const SheetContent = memo(function SheetContent({
                           label={`${sectionName}, new line`}
                           autoFocus
                           large={fullscreen}
+                          trailing={(text) => <SyllableCount line={text} />}
                           onCommit={(text, another) =>
                             editing.onCommit({ sectionIndex, lineIndex }, text, true, another)
                           }
@@ -547,6 +549,7 @@ const SheetContent = memo(function SheetContent({
                         large={fullscreen}
                         showTime={!!timeline}
                         bpm={beatTempo}
+                        trailing={editing ? <SyllableCount line={displayLine} /> : undefined}
                       />
                     </>
                   );
@@ -602,6 +605,7 @@ const SheetContent = memo(function SheetContent({
                             onStep={(dir, text, x) => editing.onStep(pos, dir, text, x)}
                             onDelete={(expected) => editing.onDelete(pos, expected)}
                             leading={onMoveLine ? grip : null}
+                            trailing={(text) => <SyllableCount line={text} />}
                             chordOut={{
                               marker: (x, y) => readLineDrop(x, y)?.marker ?? null,
                               drop: (text, token, x, y) => {

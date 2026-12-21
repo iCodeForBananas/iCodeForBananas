@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { WifiOff } from "lucide-react";
 import { Badge } from "@radix-ui/themes";
 import ChordHoverPopover from "../../components/ChordHoverPopover";
@@ -274,6 +274,7 @@ export function ChordLyricLine({
   large = false,
   showTime = false,
   bpm = DEFAULT_BPM,
+  trailing,
 }: {
   line: string;
   large?: boolean;
@@ -281,6 +282,8 @@ export function ChordLyricLine({
   showTime?: boolean;
   /** The song's tempo, which is what a beat marker's chip is read against. */
   bpm?: number;
+  /** Drawn after the last word, e.g. edit mode's syllable count. */
+  trailing?: ReactNode;
 }) {
   const marker = parseTimeMarker(line, bpm);
   const body = marker ? stripTimeMarker(line) : line;
@@ -300,6 +303,7 @@ export function ChordLyricLine({
       >
         {timeChip}
         {body || "\u00A0"}
+        {trailing}
       </p>
     );
   }
@@ -319,6 +323,7 @@ export function ChordLyricLine({
           <span className="leadsheet-lyric text-ink-primary">{seg.lyric}</span>
         </span>
       ))}
+      {trailing}
     </p>
   );
 }
