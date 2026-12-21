@@ -114,7 +114,7 @@ export const LINKS: {
 
 /**
  * The name of the tool a path is in (a song open in the songwriter is still
- * the Songwriter), for the header's top-left corner on phones: the page itself
+ * the Songwriter), for the header's top-left corner: the page itself
  * no longer repeats it as a title.
  */
 const PAGE_NAMES = [...TOOL_PAGES.map((t) => ({ href: t.path, name: t.name })), ...LINKS.map((l) => ({ href: l.href, name: l.text }))];
@@ -297,9 +297,9 @@ export default function Header() {
             tool.tool.name
           ) : (
             <>
-              {/* On a phone, the open tool's name; on a desktop the nav already lights it. */}
-              {pageName && <span className='lg:hidden'>{pageName}</span>}
-              <span className={cn(pageName && "hidden lg:inline")}>
+              {/* The open tool's name, in place of the site's; elsewhere the site's. */}
+              {pageName && <span>{pageName}</span>}
+              <span className={cn(pageName && "hidden")}>
                 {inApp && workspace ? (
                   workspace.shortName
                 ) : (
