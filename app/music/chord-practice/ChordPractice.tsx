@@ -9,7 +9,10 @@ import { cn } from "@/app/lib/utils";
 import { shapeMidi, strum } from "@/app/lib/strum";
 import { STANDARD_TUNING } from "@/app/lib/tunings";
 import type { ChordShape } from "@/app/lib/chordShapes";
+import { useAuth } from "@/app/hooks/useAuth";
 import PracticeDiagram from "./PracticeDiagram";
+import WeakSpots from "./WeakSpots";
+import { recordAnswer } from "./lib/answerLog";
 import {
   ALL_TYPES,
   buildPool,
@@ -58,7 +61,9 @@ const toggle = (list: string[], item: string, offered: string[]) =>
 
 const play = (shape: ChordShape) => strum(shapeMidi(shape.frets, STANDARD_TUNING.midi));
 
-type Phase = { name: "setup" } | { name: "play"; questions: Question[]; index: number; picks: number[] } | { name: "done"; questions: Question[]; picks: number[] };
+/** A round's questions, and the frets its diagrams show (wider for weak spots past the range). */
+type RoundPlan = { questions: Question[]; maxFret: number; again: () => void };
+type Phase = { name: "setup" } | ({ name: "play"; index: number; picks: number[] } & RoundPlan) | ({ name: "done"; picks: number[] } & RoundPlan);
 
 /**
  * Chord Practice: pick how far up the neck to go, then twenty questions on the
@@ -82,7 +87,15 @@ export default function ChordPractice() {
   const pool = useMemo(() => buildPool(settings.range, settings.roots, settings.types), [settings]);
   // Everything within the frets: where wrong answers come from when the picks alone are too few.
   const range = useMemo(() => buildPool(settings.range), [settings.range]);
-  const start = () => setPhase({ name: "play", questions: makeSession(pool, Math.random, ROUNDS, range), index: 0, picks: [] });
+  const start = () => setPhase({ name: "play", questions: makeSession(pool, Math.random, ROUNDS, range), maxFret: settings.range, again: start, index: 0, picks: [] });
+  // Signed in, every answer is kept, and the misses become weak spots to practise.
+  const { user } = useAuth();
+  const practiceWeak = (ids: string[]) => {
+    const chords = buildPool(12).filter((c) => ids.includes(c.id));
+    if (chords.length === 0) return;
+    const maxFret = Math.max(settings.range, ...chords.map((c) => c.highestFret));
+    setPhase({ name: "play", questions: makeSession(chords, Math.random, ROUNDS, buildPool(maxFret)), maxFret, again: () => practiceWeak(ids), index: 0, picks: [] });
+  };
 
   return (
     // In a round the progress row says where you are; the title's room goes to the chord.
@@ -91,24 +104,27 @@ export default function ChordPractice() {
         {/* A round is held to the screen's height, so it never scrolls: the
             diagrams shrink to fit. Setup and results scroll as usual. */}
         <div className={phase.name === "play" ? "h-full flex flex-col" : "min-h-full flex flex-col"}>
-          {phase.name === "setup" && <Setup settings={settings} onChange={update} pool={pool} onStart={start} />}
+          {phase.name === "setup" && (
+            <Setup settings={settings} onChange={update} pool={pool} onStart={start} weakSpots={<WeakSpots userId={user?.id ?? null} onPractice={practiceWeak} />} />
+          )}
           {phase.name === "play" && (
             <Round
               key={phase.index}
               question={phase.questions[phase.index]}
               number={phase.index + 1}
               total={phase.questions.length}
-              maxFret={settings.range}
+              maxFret={phase.maxFret}
+              onAnswer={user ? recordAnswer : undefined}
               onNext={(pick) => {
                 const picks = [...phase.picks, pick];
-                if (phase.index + 1 >= phase.questions.length) setPhase({ name: "done", questions: phase.questions, picks });
+                if (phase.index + 1 >= phase.questions.length) setPhase({ ...phase, name: "done", picks });
                 else setPhase({ ...phase, index: phase.index + 1, picks });
               }}
               onQuit={() => setPhase({ name: "setup" })}
             />
           )}
           {phase.name === "done" && (
-            <Results questions={phase.questions} picks={phase.picks} maxFret={settings.range} onAgain={start} onSetup={() => setPhase({ name: "setup" })} />
+            <Results questions={phase.questions} picks={phase.picks} maxFret={phase.maxFret} onAgain={phase.again} onSetup={() => setPhase({ name: "setup" })} />
           )}
         </div>
       </div>
@@ -116,7 +132,19 @@ export default function ChordPractice() {
   );
 }
 
-function Setup({ settings, onChange, pool, onStart }: { settings: Settings; onChange: (s: Settings) => void; pool: PracticeChord[]; onStart: () => void }) {
+function Setup({
+  settings,
+  onChange,
+  pool,
+  onStart,
+  weakSpots,
+}: {
+  settings: Settings;
+  onChange: (s: Settings) => void;
+  pool: PracticeChord[];
+  onStart: () => void;
+  weakSpots: React.ReactNode;
+}) {
   const byRow = TYPE_ROWS.map((g) => ({ label: g.label, chords: pool.filter((c) => rowOf(c.type) === g.label) })).filter((g) => g.chords.length);
   const allRoots = settings.roots.length === ROOTS.length;
 
@@ -125,6 +153,8 @@ function Setup({ settings, onChange, pool, onStart }: { settings: Settings; onCh
       <p className='text-lg text-ink-muted'>
         Pick how far up the neck to go. Every question stays inside those frets, so you can master one zone before moving up.
       </p>
+
+      {weakSpots}
 
       <div>
         <p className='text-sm font-semibold text-ink-muted uppercase tracking-wider mb-3'>Up to fret</p>
@@ -226,6 +256,7 @@ function Round({
   maxFret,
   onNext,
   onQuit,
+  onAnswer,
 }: {
   question: Question;
   number: number;
@@ -233,6 +264,8 @@ function Round({
   maxFret: number;
   onNext: (pick: number) => void;
   onQuit: () => void;
+  /** Told each answer as it's given, to keep it (signed in only). */
+  onAnswer?: (question: Question, pick: number) => void;
 }) {
   const [pick, setPick] = useState<number | null>(null);
   const answered = pick !== null;
@@ -243,8 +276,9 @@ function Round({
       if (pick !== null) return;
       setPick(i);
       play(chord.shape);
+      onAnswer?.(question, i);
     },
-    [pick, chord]
+    [pick, chord, onAnswer, question]
   );
 
   // Two seconds to take in the answer, then on to the next question on its
