@@ -56,7 +56,7 @@ export function WeakSpotsList({ spots, onPractice }: { spots: WeakSpot[]; onPrac
                   <span className='block text-sm text-ink-muted'>
                     {[
                       s.confusedWith && `Mixed up with ${s.confusedWith}`,
-                      s.weakerAt && (s.weakerAt === "name-it" ? "harder to name" : "harder to find"),
+                      s.weakerAt && { "name-it": "harder to name", "find-it": "harder to find", "notes-it": "notes harder to recall" }[s.weakerAt],
                     ]
                       .filter(Boolean)
                       .join(", ")}

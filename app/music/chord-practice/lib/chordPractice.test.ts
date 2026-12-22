@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALL_TYPES, buildPool, chordName, DEFAULT_TYPES, fretsKey, makeQuestion, makeSession, ROOTS, ROUNDS } from "./chordPractice";
+import { ALL_TYPES, buildPool, chordName, chordNotes, DEFAULT_TYPES, fretsKey, makeQuestion, makeSession, ROOTS, ROUNDS } from "./chordPractice";
 
 /** A seeded random source, so a session is the same every run. */
 const seeded = (seed: number) => () => {
@@ -62,7 +62,7 @@ describe("makeQuestion", () => {
 
   it("offers four choices, exactly one of them right", () => {
     for (const chord of pool) {
-      for (const kind of ["name-it", "find-it"] as const) {
+      for (const kind of ["name-it", "find-it", "notes-it"] as const) {
         const q = makeQuestion(chord, kind, pool, seeded(chord.id.length));
         expect(q.options).toHaveLength(4);
         expect(q.options[q.answer]).toBe(chord);
@@ -72,6 +72,9 @@ describe("makeQuestion", () => {
           const gripNames = pool.filter((c) => fretsKey(c.shape) === fretsKey(chord.shape)).map((c) => c.name);
           for (const o of others) expect(gripNames).not.toContain(o.name);
           expect(new Set(q.options.map((o) => o.name)).size).toBe(4);
+        } else if (kind === "notes-it") {
+          // Four different sets of notes, however they're ordered.
+          expect(new Set(q.options.map((o) => chordNotes(o).split(" ").sort().join(" "))).size).toBe(4);
         } else {
           // No wrong grip may also be a way to play the chord asked for.
           const grips = pool.filter((c) => c.name === chord.name).map((c) => fretsKey(c.shape));
@@ -108,5 +111,16 @@ describe("makeSession", () => {
 
   it("is empty for an empty pool", () => {
     expect(makeSession([], seeded(1))).toEqual([]);
+  });
+});
+
+describe("chordNotes", () => {
+  it("spells a chord root first", () => {
+    expect(chordNotes({ root: "C", type: "Major" })).toBe("C E G");
+    expect(chordNotes({ root: "G", type: "Major" })).toBe("G B D");
+    expect(chordNotes({ root: "A", type: "Minor" })).toBe("A C E");
+    expect(chordNotes({ root: "D", type: "7" })).toBe("D F# A C");
+    expect(chordNotes({ root: "C", type: "Add9" })).toBe("C E G D");
+    expect(chordNotes({ root: "B", type: "m7" })).toBe("B D F# A");
   });
 });

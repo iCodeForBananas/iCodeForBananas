@@ -16,6 +16,7 @@ import { recordAnswer } from "./lib/answerLog";
 import {
   ALL_TYPES,
   buildPool,
+  chordNotes,
   DEFAULT_TYPES,
   FRET_RANGES,
   makeSession,
@@ -320,8 +321,8 @@ function Round({
 
   return (
     <section data-track-view='chord-practice.round' className='flex-1 min-h-0 flex flex-col gap-2 sm:gap-4'>
-      {/* No question line: a grip asks for its name, a name asks for its grip. */}
-      <h2 className='sr-only'>{kind === "name-it" ? "What chord is this?" : `Which grip is ${chord.name}?`}</h2>
+      {/* No question line: a grip asks for its name; a name asks for its grip, or its notes. */}
+      <h2 className='sr-only'>{kind === "name-it" ? "What chord is this?" : kind === "find-it" ? `Which grip is ${chord.name}?` : `Which notes make ${chord.name}?`}</h2>
       <p className='sr-only' aria-live='polite'>
         {result}
       </p>
@@ -349,12 +350,14 @@ function Round({
             <span className='hidden text-sm text-ink-muted sm:block'>{i + 1}</span>
             {kind === "name-it" ? (
               <span className='text-[min(2.25rem,9vw)] font-semibold sm:text-5xl sm:py-10'>{o.name}</span>
+            ) : kind === "notes-it" ? (
+              <span className='text-center text-[min(1.75rem,7vw)] font-semibold leading-tight sm:text-4xl sm:py-8'>{chordNotes(o)}</span>
             ) : (
               <div className='flex-1 min-h-0 w-full flex justify-center'>
                 <PracticeDiagram shape={o.shape} maxFret={maxFret} size={4} className='h-full' />
               </div>
             )}
-            {answered && kind === "find-it" && <span className='text-lg font-semibold max-sm:absolute max-sm:right-2 max-sm:top-1 sm:text-xl'>{o.name}</span>}
+            {answered && kind !== "name-it" && <span className='text-lg font-semibold max-sm:absolute max-sm:right-2 max-sm:top-1 sm:text-xl'>{o.name}</span>}
           </button>
         ))}
       </div>
@@ -430,6 +433,7 @@ function Results({
                 className='flex flex-col items-center gap-1 rounded-lg border border-line-subtle bg-surface-raised p-3 hover:border-line-strong'
               >
                 <span className='text-xl font-semibold'>{c.name}</span>
+                <span className='text-sm text-ink-muted'>{chordNotes(c)}</span>
                 <PracticeDiagram shape={c.shape} maxFret={maxFret} size={1.8} />
               </button>
             ))}

@@ -35,6 +35,37 @@ const SUFFIX: Record<string, string> = {
 };
 export const chordName = (root: string, type: string) => `${root}${SUFFIX[type] ?? type}`;
 
+/**
+ * Each type's notes as semitones above the root, in the order they're spelled
+ * out: root, third, fifth, then the colour notes. A 9 is written as 2, a 13 as
+ * 9: the note is what counts, not the octave.
+ */
+const FORMULA: Record<string, number[]> = {
+  Major: [0, 4, 7],
+  Minor: [0, 3, 7],
+  Maj7: [0, 4, 7, 11],
+  "7": [0, 4, 7, 10],
+  m7: [0, 3, 7, 10],
+  mMaj7: [0, 3, 7, 11],
+  Sus2: [0, 2, 7],
+  Sus4: [0, 5, 7],
+  Add9: [0, 4, 7, 2],
+  "6": [0, 4, 7, 9],
+  "9": [0, 4, 7, 10, 2],
+  Maj9: [0, 4, 7, 11, 2],
+  "13": [0, 4, 7, 10, 2, 9],
+  Maj13: [0, 4, 7, 11, 2, 9],
+  m6: [0, 3, 7, 9],
+  m9: [0, 3, 7, 10, 2],
+  m11: [0, 3, 7, 10, 2, 5],
+};
+
+/** The notes in a chord, root first, spelled as the roots are: "C E G", "A C E G". */
+export const chordNotes = (chord: { root: string; type: string }): string => {
+  const root = ROOTS.indexOf(chord.root);
+  return (FORMULA[chord.type] ?? [0]).map((s) => ROOTS[(root + s) % 12]).join(" ");
+};
+
 /** Which Chord Chart row a type sits in: "Triads", "7th Chords", ... */
 export const rowOf = (type: string) => TYPE_ROWS.find((g) => (g.types as readonly string[]).includes(type))?.label ?? "";
 
@@ -81,12 +112,13 @@ export const buildPool = (maxFret: number, roots: readonly string[] = ROOTS, typ
   return pool;
 };
 
-export type QuestionKind = "name-it" | "find-it";
+export type QuestionKind = "name-it" | "find-it" | "notes-it";
+export const QUESTION_KINDS: readonly QuestionKind[] = ["name-it", "find-it", "notes-it"];
 
 export interface Question {
   kind: QuestionKind;
   chord: PracticeChord;
-  /** name-it: chord names to choose from. find-it: grips to choose from. */
+  /** name-it: chord names to choose from. find-it: grips. notes-it: the notes in each. */
   options: PracticeChord[];
   /** Index into options of the right answer. */
   answer: number;
@@ -138,8 +170,14 @@ export const makeQuestion = (
 
   const candidates: PracticeChord[] = [];
   const used = new Set<string>();
+  // Note sets: two chords with the same notes (C6 and Am7) can't both be offered.
+  const notes = (c: PracticeChord) => [...chordNotes(c).split(" ")].sort().join(" ");
+  if (kind === "notes-it") used.add(notes(chord));
   for (const c of pool) {
-    if (kind === "name-it") {
+    if (kind === "notes-it") {
+      if (used.has(notes(c))) continue;
+      used.add(notes(c));
+    } else if (kind === "name-it") {
       if (sameGrip.has(c.name) || used.has(c.name)) continue;
       used.add(c.name);
     } else {
@@ -172,5 +210,5 @@ export const makeSession = (pool: PracticeChord[], rng: Rng = Math.random, round
   }
   return order
     .slice(0, rounds)
-    .map((chord) => makeQuestion(chord, rng() < 0.5 ? "name-it" : "find-it", choices, rng, chosen));
+    .map((chord) => makeQuestion(chord, QUESTION_KINDS[Math.min(QUESTION_KINDS.length - 1, Math.floor(rng() * QUESTION_KINDS.length))], choices, rng, chosen));
 };
