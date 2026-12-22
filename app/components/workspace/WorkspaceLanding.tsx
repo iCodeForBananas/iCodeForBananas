@@ -49,7 +49,6 @@ export default function WorkspaceLanding({
       <main data-track-view={`${id}-home.page`} className='flex-1 bg-surface-base'>
         <section data-track-view={`${id}-home.hero`} className='border-b border-line-subtle bg-surface-sunken'>
           <div className='mx-auto flex max-w-6xl flex-col gap-4 px-5 py-10 sm:gap-6 sm:px-6 sm:py-24'>
-            <p className='text-sm font-semibold uppercase tracking-widest text-primary-text'>{ws.shortName}</p>
             <h1 className='max-w-4xl text-balance font-display text-[2rem] font-semibold leading-[1.15] sm:text-6xl sm:leading-tight'>{headline}</h1>
             <p className='max-w-2xl text-base text-ink-muted sm:text-xl'>{lede}</p>
             <div className='flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap'>

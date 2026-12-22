@@ -185,7 +185,11 @@ export default function Header() {
   const toolSlugInApp = useInstalledTool();
   const tool = installed && toolSlugInApp ? toolApp(toolSlugInApp) : undefined;
   const inApp = installed && (!!workspace || !!tool);
-  const pageName = pageNameOf(pathname);
+  // In a tool's installed app, its own pages show its name; anywhere else
+  // that app wanders to shows where it is. A workspace's front page shows
+  // the workspace.
+  const inTool = !!tool && (pathname === tool.tool.path || pathname.startsWith(`${tool.tool.path}/`));
+  const pageName = inTool ? tool.tool.name : (pageNameOf(pathname) ?? workspace?.shortName);
   const [mode, setModeState] = useState<Mode>(() => modeOf(pathname) ?? "Music");
   const setMode = (m: Mode) => {
     setModeState(m);
@@ -293,22 +297,11 @@ export default function Header() {
             focusRing
           )}
         >
-          {tool ? (
-            tool.tool.name
-          ) : (
+          {/* The open tool's or workspace's name, in place of the site's. */}
+          {pageName ?? (
             <>
-              {/* The open tool's name, in place of the site's; elsewhere the site's. */}
-              {pageName && <span>{pageName}</span>}
-              <span className={cn(pageName && "hidden")}>
-                {inApp && workspace ? (
-                  workspace.shortName
-                ) : (
-                  <>
-                    <span className='hidden sm:inline'>iCodeForBananas</span>
-                    <span className='sm:hidden'>iCFB</span>
-                  </>
-                )}
-              </span>
+              <span className='hidden sm:inline'>iCodeForBananas</span>
+              <span className='sm:hidden'>iCFB</span>
             </>
           )}
         </Link>
