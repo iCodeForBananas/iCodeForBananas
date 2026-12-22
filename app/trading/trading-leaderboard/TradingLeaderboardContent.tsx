@@ -9,7 +9,7 @@ import ClientOnly from "@/app/lib/ClientOnly";
 import BentoPageLayout from "@/app/components/BentoPageLayout";
 import { Bento } from "@/app/components/ui/bento";
 import { Button } from "@/app/components/ui/button";
-import { STARTING_CAPITAL, formatAge, summarize, type EquityCurveRow, type EquitySummary } from "@/app/lib/tradingEquity";
+import { formatAge, summarize, type EquityCurveRow, type EquitySummary } from "@/app/lib/tradingEquity";
 import { deploymentDetails, type DeploymentConfig } from "@/app/lib/deploymentDetails";
 import { tradingStats } from "@/app/lib/tradingStats";
 import { backtestReference, correlations, parsePriceCsv, type BacktestReference } from "@/app/lib/backtestReference";
@@ -22,7 +22,7 @@ import { DEFAULT_SORT, nextSort, sortCurves, type Sort, type SortKey } from "./l
 import { loadDeploymentConfigs, loadEquityCurves, loadSnapshotPnl, loadTradeLedgers } from "@/app/lib/tradingHistorySource";
 import { useAuth } from "@/app/hooks/useAuth";
 import PageLoading from "@/app/components/PageLoading";
-import { colorAt, dashAt, money } from "./series";
+import { colorAt, dashAt } from "./series";
 
 // Recharts is most of this page's JavaScript; it loads while the curves are fetched.
 const EquityChart = dynamic(() => import("./EquityChart"), { ssr: false });
@@ -169,21 +169,29 @@ function Stat({ label, value, tone = "", detail }: { label: string; value: strin
   );
 }
 
-const signedMoney = (n: number) => {
-  const r = Math.round(n);
-  return `${r >= 0 ? "+" : "−"}${money(Math.abs(r))}`;
-};
+/**
+ * How far a deployment is along the road to live trading: a proven edge that
+ * matches its backtest is furthest, then a proven edge, then enough data
+ * with no edge yet, then too little data; a losing one is out.
+ */
+function liveRank(go: GoLive | undefined): number {
+  if (!go) return 0;
+  const { status } = go.sample;
+  if (status === "edge") return go.divergence?.status === "in-line" || go.divergence?.status === "better" ? 4 : 3;
+  if (status === "unproven") return 2;
+  if (status === "insufficient") return 1;
+  return 0;
+}
 
 /**
- * The headline numbers across every deployment: the combined P&L in dollars
- * (each on its own allocation), the best and worst, and how many have enough
- * data for their results to mean anything.
+ * The headline numbers across every deployment: which one is closest to
+ * going live, the best and worst, and how many have enough data for their
+ * results to mean anything.
  */
-function SummaryStrip({ curves, rows, enough }: { curves: EquitySummary[]; rows: EquityCurveRow[]; enough: (c: EquitySummary) => boolean }) {
-  const allocated = new Map(rows.map((r) => [r.deployment_id, r.starting_equity]));
-  const capital = curves.reduce((s, c) => s + (allocated.get(c.id) ?? STARTING_CAPITAL), 0);
-  const pnl = curves.reduce((s, c) => s + ((allocated.get(c.id) ?? STARTING_CAPITAL) * c.returnPct) / 100, 0);
-  const pct = capital > 0 ? (pnl / capital) * 100 : 0;
+function SummaryStrip({ curves, goLive, enough }: { curves: EquitySummary[]; goLive: Map<string, GoLive>; enough: (c: EquitySummary) => boolean }) {
+  const closest = [...curves].sort((a, b) => liveRank(goLive.get(b.id)) - liveRank(goLive.get(a.id)) || b.returnPct - a.returnPct)[0];
+  const closestGo = goLive.get(closest.id);
+  const judged = liveRank(closestGo) >= 2;
   const byReturn = [...curves].sort((a, b) => b.returnPct - a.returnPct);
   const best = byReturn[0];
   const worst = byReturn[byReturn.length - 1];
@@ -191,7 +199,12 @@ function SummaryStrip({ curves, rows, enough }: { curves: EquitySummary[]; rows:
   return (
     <Bento size="1" className="!p-0">
       <dl className="grid grid-cols-2 lg:grid-cols-4 [&>div]:border-line-subtle max-lg:[&>div:nth-child(-n+2)]:border-b max-lg:[&>div:nth-child(odd)]:border-r lg:[&>div:not(:first-child)]:border-l">
-        <Stat label="Combined P&L" value={signedMoney(pnl)} tone={returnClass(pnl)} detail={`${signedPct(pct)} on ${money(capital)}`} />
+        <Stat
+          label="Closest to live"
+          value={judged ? closest.label : "None yet"}
+          tone={judged && liveRank(closestGo) >= 3 ? "text-success" : ""}
+          detail={judged ? `${closest.strategy} · ${closestGo?.divergence?.status === "in-line" || closestGo?.divergence?.status === "better" ? `${closestGo.sample.label}, matches backtest` : closestGo?.sample.label}` : "None has enough data to judge yet"}
+        />
         <Stat label="Best" value={signedPct(best.returnPct)} tone={returnClass(best.returnPct)} detail={`${best.label} · ${best.strategy}`} />
         <Stat label="Worst" value={signedPct(worst.returnPct)} tone={returnClass(worst.returnPct)} detail={`${worst.label} · ${worst.strategy}`} />
         <Stat label="Enough data" value={`${ready} of ${curves.length}`} detail={`${SAMPLE.minTrades} trades and ${SAMPLE.minDays} days each`} />
@@ -301,7 +314,7 @@ export function TradingLeaderboardView({
 
   return (
     <div className="flex flex-1 flex-col gap-4">
-      <SummaryStrip curves={curves} rows={rows} enough={enough} />
+      <SummaryStrip curves={curves} goLive={goLive} enough={enough} />
 
       {/* Until the handle is dragged, the chart takes whatever height the
           table leaves, never under 340px; after, the height dragged to. */}
