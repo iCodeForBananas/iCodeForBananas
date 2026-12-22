@@ -117,6 +117,7 @@ export default function InlineLineInput({
   useEffect(() => {
     const el = editRef.current;
     if (!el) return;
+    noFocusZoom();
     if (!opened.current) el.textContent = value;
     if (!autoFocus || opened.current) return;
     opened.current = true;
@@ -142,9 +143,10 @@ export default function InlineLineInput({
   };
 
   const size = large ? "text-[1.5em]" : "text-[1em]";
-  // The same type as ChordLyricLine draws the line in, so nothing shifts. On a
-  // touch screen 16px is the floor: iOS zooms into anything editable set smaller.
-  const doc = `leadsheet-doc whitespace-pre-wrap break-words leading-relaxed ${size} [@media(pointer:coarse)]:text-[max(1em,16px)]`;
+  // The same type as ChordLyricLine draws the line in, at every screen size,
+  // so nothing shifts. iOS's zoom into small editable text is stopped by
+  // `noFocusZoom` instead of by enlarging the text.
+  const doc = `leadsheet-doc whitespace-pre-wrap break-words leading-relaxed ${size}`;
 
   return (
     <div className={className}>
@@ -244,6 +246,18 @@ export default function InlineLineInput({
       {drag.overlay}
     </div>
   );
+}
+
+/**
+ * iOS Safari zooms the page into any editable text under 16px when it takes
+ * focus. A viewport `maximum-scale=1` stops that, and on iOS only: Safari
+ * still lets a person pinch to zoom with it set, where Android would not.
+ */
+function noFocusZoom() {
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (!ios) return;
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+  if (meta && !/maximum-scale/.test(meta.content)) meta.content += ", maximum-scale=1";
 }
 
 /** The line as the sheet inks it: every [..] in the chord colour, the rest as lyric. */
