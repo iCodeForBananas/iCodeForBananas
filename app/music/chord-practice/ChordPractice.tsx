@@ -217,7 +217,7 @@ function Setup({ settings, onChange, pool, onStart }: { settings: Settings; onCh
 }
 
 /** How long an answer stays up before the next question. */
-const AUTO_ADVANCE_MS = 2000;
+const AUTO_ADVANCE_MS = 1000;
 
 function Round({
   question,
