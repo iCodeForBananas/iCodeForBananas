@@ -2,7 +2,7 @@ import { parseChordPro, type Song } from "@/app/lib/chordPro";
 import { legacyToSong, type LegacySheet } from "./legacy";
 
 /** A stored row, during the period where it may be in either shape. */
-export type StoredSheet = LegacySheet & { chordpro?: string | null };
+type StoredSheet = LegacySheet & { chordpro?: string | null };
 
 /**
  * The song a row holds, whichever shape it is in.
@@ -16,6 +16,3 @@ export function sheetToSong(sheet: StoredSheet): Song {
   if (sheet.chordpro) return parseChordPro(sheet.chordpro);
   return legacyToSong(sheet);
 }
-
-/** Whether a row still needs converting. Counted, so the fallback can retire. */
-export const isLegacyShape = (sheet: StoredSheet): boolean => !sheet.chordpro;

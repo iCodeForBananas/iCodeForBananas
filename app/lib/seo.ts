@@ -226,14 +226,14 @@ export const TOOL_PAGES: ToolPage[] = [
 
 const BY_PATH = new Map(TOOL_PAGES.map((t) => [t.path, t]));
 
-export function toolPage(path: string): ToolPage {
+function toolPage(path: string): ToolPage {
   const tool = BY_PATH.get(path);
   if (!tool) throw new Error(`No tool page registered for ${path}`);
   return tool;
 }
 
 /** The site-wide link preview, drawn by app/opengraph-image.tsx. */
-export const DEFAULT_OG_IMAGE = "/opengraph-image";
+const DEFAULT_OG_IMAGE = "/opengraph-image";
 
 /**
  * A page's metadata. A page that sets `openGraph` replaces the layout's whole

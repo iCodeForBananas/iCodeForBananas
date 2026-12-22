@@ -32,7 +32,7 @@ export function chordSymbol(note: string, type: string, power = false): string {
   return power ? `${note}5` : `${note}${SUFFIX[type] ?? type}`;
 }
 
-export interface ProgressionInput {
+interface ProgressionInput {
   name: string;
   /** Roman numerals, e.g. "I V vi IV". */
   pattern: string;

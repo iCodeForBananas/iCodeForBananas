@@ -9,7 +9,7 @@ import { workspaceOf, type Workspace } from "./workspaces";
  * without one taking over the others' pages. A tool's id is the last part of
  * its path, as the link previews use (app/og/[tool]).
  */
-export interface ToolApp {
+interface ToolApp {
   slug: string;
   tool: ToolPage;
   workspace: Workspace | null;
@@ -19,7 +19,7 @@ export interface ToolApp {
 
 const SITE_COLOR = "#ffc53d";
 
-export const toolSlug = (path: string): string => path.split("/").pop()!;
+const toolSlug = (path: string): string => path.split("/").pop()!;
 
 // Built on first use: seo.ts imports this file, so TOOL_PAGES is not there yet
 // while it loads.

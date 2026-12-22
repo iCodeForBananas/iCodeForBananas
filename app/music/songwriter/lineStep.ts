@@ -1,5 +1,5 @@
 /** Where a line sits on the sheet: its section, and its line within it. */
-export interface LineAt {
+interface LineAt {
   sectionIndex: number;
   lineIndex: number;
 }

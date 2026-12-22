@@ -24,7 +24,7 @@ export interface PromptDeployment {
   divergence: Divergence | null;
 }
 
-export interface PromptInput {
+interface PromptInput {
   deployments: PromptDeployment[];
   correlations: Correlation[];
   /** When the data was read, epoch ms. */
@@ -49,7 +49,7 @@ const whole = (n: number | null | undefined) => (has(n) ? String(Math.round(n)) 
 /** 2026-11-09 as 11-09, enough with the year in the header. */
 const shortDate = (iso: string) => iso.slice(5);
 
-export function deploymentLabel(s: Pick<DeploymentStats, "symbol" | "barInterval">): string {
+function deploymentLabel(s: Pick<DeploymentStats, "symbol" | "barInterval">): string {
   return `${s.symbol} ${s.barInterval.replace("min", "m")}`;
 }
 

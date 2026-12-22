@@ -12,7 +12,7 @@ export interface Sort {
 export const DEFAULT_SORT: Sort = { key: "return", dir: "desc" };
 
 /** The direction a column sorts in on its first click: best first. */
-export const FIRST_DIR: Record<SortKey, SortDir> = {
+const FIRST_DIR: Record<SortKey, SortDir> = {
   label: "asc",
   return: "desc",
   divergence: "asc",

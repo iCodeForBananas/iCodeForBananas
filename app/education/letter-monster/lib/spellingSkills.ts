@@ -206,9 +206,5 @@ export const SPELLING_SKILLS: SpellingSkill[] = [
   },
 ];
 
-export function findSpellingSkill(key: string): SpellingSkill | undefined {
-  return SPELLING_SKILLS.find((s) => s.key === key);
-}
-
 /** Every word in the game, for telling whether a letter makes some other word. */
 export const ALL_WORDS: ReadonlySet<string> = new Set(SPELLING_SKILLS.flatMap((s) => s.words));

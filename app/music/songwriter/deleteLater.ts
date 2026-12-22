@@ -21,14 +21,14 @@ import { forgetWrite, trackWrite } from "./pendingWrites";
 export const UNDO_MS = 10_000;
 const KEY = "songwriter:pendingDeletes";
 
-export interface PendingDelete {
+interface PendingDelete {
   id: string;
   title: string;
   /** When the delete is sent, in epoch ms. */
   due: number;
 }
 
-export interface DeleteState {
+interface DeleteState {
   pending: readonly PendingDelete[];
   /** Deleted on the server this session, so a stale list can't bring them back. */
   gone: ReadonlySet<string>;

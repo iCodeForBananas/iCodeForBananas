@@ -83,12 +83,6 @@ export interface StrategyDefinition {
   minBars?: (params: Record<string, number | boolean | string>, interval: string) => number;
 }
 
-// Parameter variation for batch testing
-export interface ParameterVariation {
-  key: string;
-  values: (number | boolean | string)[];
-}
-
 // Result for a single parameterized backtest run
 export interface ParameterizedResult {
   params: Record<string, number | boolean | string>;

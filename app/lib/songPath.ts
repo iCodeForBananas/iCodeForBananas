@@ -8,7 +8,7 @@ import type { FeelingProgression } from "./progressionCatalog";
  * them, and the pitches to sound them with.
  */
 
-export interface PathChord {
+interface PathChord {
   roman: string;
   /** "Am", "F", "Bdim": a symbol the ChordPro grammar reads. */
   symbol: string;
@@ -85,7 +85,7 @@ export function placeChords(line: string, chords: string[], placement?: number[]
 }
 
 /** The written lines, trimmed, blank ones dropped. */
-export const lyricLines = (lyrics: string): string[] =>
+const lyricLines = (lyrics: string): string[] =>
   lyrics.split("\n").map((l) => l.trim()).filter(Boolean);
 
 /**
@@ -116,13 +116,7 @@ export function chordMidi(note: string, quality: ChordQuality): number[] {
 }
 
 /** Where a song is on the way out: being written, recorded, or done. */
-export type Stage = "writing" | "recorded" | "finished";
-
-export const STAGES: { id: Stage; label: string; blurb: string }[] = [
-  { id: "writing", label: "Writing", blurb: "Words and chords taking shape." },
-  { id: "recorded", label: "Recorded", blurb: "Has a take on this device." },
-  { id: "finished", label: "Finished", blurb: "Done and out the door." },
-];
+type Stage = "writing" | "recorded" | "finished";
 
 export function stageOf(finished: boolean | undefined, takeCount: number): Stage {
   if (finished) return "finished";

@@ -35,7 +35,7 @@ export const DEFAULT_BPM = 120;
 
 const isBeats = (raw: string) => raw[0] === "b" || raw[0] === "B";
 
-export interface TimeMarker {
+interface TimeMarker {
   start: number;
   end: number | null;
   /** True when written in beats, so the tempo — not the clock — placed it. */
@@ -76,12 +76,6 @@ export function readTempo(rawText: string, fallback: number = DEFAULT_BPM): numb
   return fallback;
 }
 
-export function hasTimeMarkers(sections: Section[]): boolean {
-  return sections.some((s) =>
-    (s.content ?? "").split("\n").some((line) => parseTimeMarker(line) !== null)
-  );
-}
-
 function toSeconds(raw: string, bpm: number): number {
   if (isBeats(raw)) return (parseFloat(raw.slice(1)) * 60) / Math.max(1, bpm);
   const [mins, secs] = raw.includes(":") ? raw.split(":") : ["0", raw];
@@ -89,7 +83,7 @@ function toSeconds(raw: string, bpm: number): number {
 }
 
 /** Beats a moment falls on — the writing half of the beat parser. */
-export function toBeats(seconds: number, bpm: number): number {
+function toBeats(seconds: number, bpm: number): number {
   return (Math.max(0, seconds) * Math.max(1, bpm)) / 60;
 }
 
@@ -101,7 +95,7 @@ export function formatTime(seconds: number): string {
 }
 
 /** `m:ss` for a marker written back into the sheet — the format the parser reads. */
-export function formatMarker(seconds: number): string {
+function formatMarker(seconds: number): string {
   return formatTime(seconds);
 }
 
@@ -110,7 +104,7 @@ export function formatMarker(seconds: number): string {
  * moves. Rounded to a thousandth of a beat, which is far finer than anything
  * anyone drags and keeps the text readable.
  */
-export function formatBeatMarker(seconds: number, bpm: number): string {
+function formatBeatMarker(seconds: number, bpm: number): string {
   return `b${Math.round(toBeats(seconds, bpm) * 1000) / 1000}`;
 }
 

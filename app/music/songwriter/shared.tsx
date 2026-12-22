@@ -122,11 +122,6 @@ export const SECTION_TYPES: SectionType[] = [
   "other",
 ];
 
-export const KEYS = [
-  "C","C#","D","D#","E","F","F#","G","G#","A","A#","B",
-  "Cm","C#m","Dm","D#m","Em","Fm","F#m","Gm","G#m","Am","A#m","Bm",
-];
-
 // ─── Offline indicator ────────────────────────────────────────────────────────
 
 export function OfflineBadge() {
@@ -139,16 +134,6 @@ export function OfflineBadge() {
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-
-export function makeSection(type: SectionType = "verse"): Section {
-  return {
-    id: crypto.randomUUID(),
-    type,
-    label: type.charAt(0).toUpperCase() + type.slice(1),
-    content: "",
-    notes: "",
-  };
-}
 
 /** The type a section name reads as — "Chorus 2" is a chorus, "Vamp" is other. */
 export function inferSectionType(label: string): SectionType {
@@ -197,7 +182,7 @@ export function migrateSection(s: Section): Section {
 // ─── Print / document title ───────────────────────────────────────────────────
 
 /** What a printed song should be called — also the Save-as-PDF filename. */
-export function printableTitle(title: string | undefined): string {
+function printableTitle(title: string | undefined): string {
   return title?.trim() || "Untitled Lead Sheet";
 }
 

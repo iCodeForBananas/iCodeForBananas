@@ -11,7 +11,7 @@
  * anything outside the five lifts doesn't count.
  */
 
-export const WINDOW_DAYS = 14;
+const WINDOW_DAYS = 14;
 
 /** Workouts per lift in WINDOW_DAYS, in program order. */
 export const PROGRAM_TARGETS: Record<string, number> = {
@@ -26,9 +26,8 @@ export const WORKOUTS = {
   A: ["Squat", "Bench Press", "Barbell Row"],
   B: ["Squat", "Overhead Press", "Deadlift"],
 } as const;
-export type WorkoutName = keyof typeof WORKOUTS;
 
-export interface LiftCoverage {
+interface LiftCoverage {
   exercise: string;
   /** Days it was logged in the window. */
   days: number;

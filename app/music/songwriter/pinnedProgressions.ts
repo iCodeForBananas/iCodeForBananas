@@ -5,7 +5,7 @@ import { chordSymbol } from "./fromProgression";
 
 // The pins themselves (names on the song's metadata) live in pinnedNames.ts,
 // apart from the catalog, so the song pages can read them without loading it.
-export { PINNED_KEY, pinnedFromMetadata, togglePin } from "./pinnedNames";
+export { pinnedFromMetadata, togglePin } from "./pinnedNames";
 
 /** The pinned progressions themselves, in pin order. A name the catalog no longer has drops out. */
 export function resolvePinned(pinned: string[], catalog: FeelingProgression[] = PROGRESSIONS): FeelingProgression[] {

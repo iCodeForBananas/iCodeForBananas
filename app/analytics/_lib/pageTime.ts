@@ -19,7 +19,7 @@ export function pageKey(path: string): string {
   );
 }
 
-export interface PageVisit {
+interface PageVisit {
   session: string;
   page: string;
   path: string;

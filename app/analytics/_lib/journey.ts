@@ -4,9 +4,7 @@
  * and the tests share one definition of "a journey".
  */
 
-import type { TrackerEvent, TrackerEventKind } from "@/packages/ui-tracker/src";
-
-export type UiEventKind = TrackerEventKind;
+import type { TrackerEvent } from "@/packages/ui-tracker/src";
 
 /**
  * A recorded event (see packages/ui-tracker), with `workspace` set to the
@@ -25,7 +23,7 @@ export interface Session {
 }
 
 /** A visit ends after this long with nothing recorded. */
-export const SESSION_GAP_MS = 30 * 60 * 1000;
+const SESSION_GAP_MS = 30 * 60 * 1000;
 
 /**
  * Groups events into sessions: by the recorder's session id, then split
@@ -70,7 +68,7 @@ export function stepKey(e: Pick<UiEvent, "kind" | "action" | "label">, byLabel =
   return byLabel && e.label ? `${e.action} · ${e.label}` : e.action;
 }
 
-export interface FunnelStep {
+interface FunnelStep {
   key: string;
   /** Sessions that reached this step, having reached every earlier one in order. */
   reached: number;
@@ -113,7 +111,7 @@ export function funnel(sessions: Session[], steps: string[], byLabel = false): F
   }));
 }
 
-export interface Transition {
+interface Transition {
   from: string;
   to: string;
   count: number;
@@ -138,7 +136,7 @@ export function transitions(sessions: Session[], byLabel = false): Transition[] 
     .sort((a, b) => b.count - a.count || a.from.localeCompare(b.from));
 }
 
-export interface ActionCount {
+interface ActionCount {
   key: string;
   count: number;
   sessions: number;
@@ -239,7 +237,7 @@ export function intentOf(e: Pick<UiEvent, "path" | "workspace" | "intent">): Int
 }
 
 /** The intention a page implies on its own, before any mode switch on it. */
-export function pathIntent(e: Pick<UiEvent, "path" | "workspace">): Intent {
+function pathIntent(e: Pick<UiEvent, "path" | "workspace">): Intent {
   const p = e.path.replace(/\/+$/, "") || "/";
   if (/^\/(login|register|reset-password|auth)(\/|$)/.test(p)) return "Signing in";
   if (/^\/music\/songwriter\/[^/]+\/edit$/.test(p)) return "Editing freeform";
@@ -262,7 +260,7 @@ export function pathIntent(e: Pick<UiEvent, "path" | "workspace">): Intent {
 }
 
 /** One uninterrupted stretch of a session spent on a single intention. */
-export interface IntentVisit {
+interface IntentVisit {
   session: string;
   intent: Intent;
   start: number;
@@ -441,7 +439,7 @@ export interface ChainStep {
 }
 
 /** Runs of at least this many events fold into one repeat or toggle step. */
-export const LOOP_MIN = 3;
+const LOOP_MIN = 3;
 
 /**
  * A session as a chain: consecutive repeats of one action fold into a
@@ -614,7 +612,7 @@ export function intentFlow(sessions: Session[], depth = 6): { nodes: FlowNode[];
 /** Stands in for "nothing came next": the session ended after the action. */
 export const LEFT = "Left the site";
 
-export interface NextAction {
+interface NextAction {
   key: string;
   count: number;
   /** count / every time the action happened. */
@@ -622,7 +620,7 @@ export interface NextAction {
   medianMs: number | null;
 }
 
-export interface ActionDetail {
+interface ActionDetail {
   key: string;
   count: number;
   /** Every wait from this action to the next, for the histogram. */
@@ -665,7 +663,7 @@ export function actionDetail(sessions: Session[], key: string, byLabel = false):
 }
 
 /** Wait buckets on a roughly logarithmic scale: a 2s pause and a 2m one land far apart. */
-export const WAIT_BINS = [
+const WAIT_BINS = [
   { label: "<1s", max: 1_000 },
   { label: "1–3s", max: 3_000 },
   { label: "3–10s", max: 10_000 },

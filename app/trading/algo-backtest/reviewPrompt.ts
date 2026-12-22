@@ -22,7 +22,7 @@ function effective(run: RunSettings, params: Record<string, ParamValue>) {
 }
 
 /** The costs the run charged, or null when it charged none. */
-export function costsText(run: RunSettings): string | null {
+function costsText(run: RunSettings): string | null {
   const parts = [run.commissionBps > 0 && `${n(run.commissionBps)} bps commission`, run.slippageBps > 0 && `${n(run.slippageBps)} bps slippage`].filter(Boolean);
   return parts.length ? `${parts.join(" and ")} per fill (each entry and each exit)` : null;
 }

@@ -27,7 +27,7 @@ export interface Key {
   minor: boolean;
 }
 
-export interface Chord {
+interface Chord {
   /** 0-11, C is 0. */
   rootPitchClass: number;
   /** Everything after the root: "m7", "sus4", "maj7#11". Carried, never parsed. */

@@ -38,7 +38,7 @@ export const LAYER_LABELS: Record<KitLayer, string> = {
   shimmer: "Percussion",
 };
 
-export function normalizeLayers(raw: unknown): KitLayer[] {
+function normalizeLayers(raw: unknown): KitLayer[] {
   if (!Array.isArray(raw)) return [];
   return KIT_LAYERS.filter((l) => raw.includes(l));
 }
@@ -125,7 +125,7 @@ export function kitIsSilent(kit: KitSettings): boolean {
 
 // ── Presets ───────────────────────────────────────────────────────────────────
 
-export interface KitPreset {
+interface KitPreset {
   name: string;
   group: string;
   /** The one line the card has room for. */

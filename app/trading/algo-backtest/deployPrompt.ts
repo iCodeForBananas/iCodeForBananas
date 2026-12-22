@@ -55,12 +55,12 @@ export const LIVE_INTERVALS: Record<string, string> = { "1m": "1min", "5m": "5mi
 export const BARS_PER_SESSION: Record<string, number> = { "1min": 390, "5min": 78, "15min": 26, "30min": 13, "1h": 7, "1d": 1 };
 
 /** Tradier keeps 40 days of intraday timesales and years of daily bars; config.ts enforces both. */
-export const maxHistoryDays = (interval: string) => (interval === "1d" ? 3650 : 40);
+const maxHistoryDays = (interval: string) => (interval === "1d" ? 3650 : 40);
 
 /** Sessions any window of `days` calendar days holds, at worst: weekends, a holiday a month, today's unfinished session. */
 export const guaranteedSessions = (days: number) => Math.max(0, Math.floor((days * 5) / 7) - Math.ceil(days / 30) - 1);
 
-export interface HistoryWindow {
+interface HistoryWindow {
   /** Calendar days that always hold minBars bars, or the most allowed when none do. */
   historyDays: number;
   fits: boolean;
@@ -82,7 +82,7 @@ export function historyWindow(interval: string, minBars: number): HistoryWindow 
 // --- The entry. ---
 
 /** One line of the entry: a literal value, or UNKNOWN with what's missing. */
-export interface EntryField {
+interface EntryField {
   key: string;
   /** The literal value, or null when it can't be known. */
   value: string | null;

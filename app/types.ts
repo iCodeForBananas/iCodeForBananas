@@ -18,34 +18,7 @@ export enum PositionSide {
   SHORT = "SHORT",
 }
 
-export interface Position {
-  id: string;
-  side: PositionSide;
-  entryPrice: number;
-  size: number;
-  entryTime: number;
-  exitPrice?: number;
-  exitTime?: number;
-  stopLoss?: number; // Initial stop loss at entry
-  currentStopLoss?: number; // Trailing stop loss (updates as trade progresses)
-  pnl?: number;
-  status: "open" | "closed";
-}
-
-export interface Account {
-  balance: number;
-  riskPercentage: number;
-}
-
 // Algo Backtest Types
-
-export interface TradeSignal {
-  type: "entry" | "exit";
-  side: PositionSide;
-  price: number;
-  time: number;
-  reason: string;
-}
 
 export interface BacktestTrade {
   id: string;
@@ -60,32 +33,6 @@ export interface BacktestTrade {
   /** Per-bar trailing stop prices, recorded from entry to exit. Only present when
    *  a stop was active (EMA-based or fixed percentage). Used for chart visualization. */
   trailingSeries?: { time: number; price: number }[];
-}
-
-export interface BacktestResult {
-  trades: BacktestTrade[];
-  totalPnl: number;
-  totalPnlPercent: number;
-  winRate: number;
-  totalTrades: number;
-  winningTrades: number;
-  losingTrades: number;
-  averageWin: number;
-  averageLoss: number;
-  profitFactor: number;
-  maxDrawdown: number;
-  maxDrawdownPercent: number;
-  sharpeRatio: number;
-  buyAndHoldPnl: number;
-  buyAndHoldPnlPercent: number;
-  equityCurve: { time: number; equity: number }[];
-}
-
-export interface StrategyCondition {
-  id: string;
-  name: string;
-  code: string;
-  description: string;
 }
 
 // Extended price point with computed indicators for strategy

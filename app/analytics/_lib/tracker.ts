@@ -13,7 +13,7 @@ import { sendBatch } from "./remote";
 const IGNORED = /^\/analytics(\/|$)/;
 
 /** The header workspace a path belongs to, "Home" for the front page, else "Other". */
-export function workspaceOf(pathname: string): string {
+function workspaceOf(pathname: string): string {
   if (pathname === "/") return "Home";
   return LINKS.find((l) => pathname === l.href || pathname.startsWith(`${l.href}/`))?.mode ?? "Other";
 }

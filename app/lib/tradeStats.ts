@@ -101,7 +101,7 @@ function stdev(xs: number[]): number | null {
 }
 
 /** Per-trade returns in percent of the equity each was sized from. */
-export function tradeReturns(trades: ClosedTrade[]): number[] {
+function tradeReturns(trades: ClosedTrade[]): number[] {
   return trades.filter((t) => t.base > 0).map((t) => (t.pnl / t.base) * 100);
 }
 

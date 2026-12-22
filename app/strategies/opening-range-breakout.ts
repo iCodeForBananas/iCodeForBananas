@@ -52,7 +52,7 @@ const parameters: StrategyParameter[] = [
   },
 ];
 
-export interface OpeningRange {
+interface OpeningRange {
   high: number;
   low: number;
 }

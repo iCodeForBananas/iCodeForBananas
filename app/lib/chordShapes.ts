@@ -6,7 +6,6 @@ export interface ChordShape {
 export const sharpNotes = ["A", "A#", "B", "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#"];
 export const flatNotes = ["A", "Bb", "B", "C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab"];
 export const chordTypes = ["Major", "Minor", "6", "7", "m7", "Sus2", "Sus4", "Add9", "9", "13", "Maj7", "Maj9", "Maj13"];
-export const stringNotes = ["E", "A", "D", "G", "B", "E"];
 
 export const sharpToFlat: Record<string, string> = {
   "A#": "Bb",

@@ -18,7 +18,7 @@ const parameters: StrategyParameter[] = [
   { key: 'exitOnZero', name: 'Exit on Zero Cross', description: 'Hold until momentum crosses zero instead of exiting when it fades', type: 'boolean', default: false },
 ];
 
-export interface Squeeze {
+interface Squeeze {
   /** 1 while the bands are inside the channel, 0 when not, NaN while warming up. */
   on: number[];
   momentum: number[];

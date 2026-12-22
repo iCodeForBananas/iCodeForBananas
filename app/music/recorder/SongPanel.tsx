@@ -21,7 +21,7 @@ function loadAutoscroll(): boolean {
   }
 }
 
-export type SongState =
+type SongState =
   | { status: "loading" }
   | { status: "missing" }
   | { status: "ready"; sheet: LeadSheet };

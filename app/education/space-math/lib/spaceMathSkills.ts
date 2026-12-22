@@ -118,7 +118,7 @@ export type ProblemType =
 // The parent-facing groupings for the progress page. Deliberately not the
 // same as Common Core strands — a parent doesn't think in "2.NBT.A.2", they
 // think "counting" or "times tables".
-export type SubjectAreaId =
+type SubjectAreaId =
   | "counting"
   | "add-subtract"
   | "place-value"
@@ -129,7 +129,7 @@ export type SubjectAreaId =
   | "geometry"
   | "data";
 
-export interface SubjectAreaDef {
+interface SubjectAreaDef {
   id: SubjectAreaId;
   label: string;
   description: string;
@@ -147,7 +147,7 @@ export const SUBJECT_AREAS: SubjectAreaDef[] = [
   { id: "data", label: "Graphs & Data", description: "Reading picture graphs and bar graphs" },
 ];
 
-export interface SkillDef {
+interface SkillDef {
   key: string; // stable id — the game topic key, the DB skill_id, the UI key. Never reused.
   type: ProblemType;
   min: number;
@@ -280,10 +280,6 @@ export const SKILLS: SkillDef[] = [
   { key: "g3-area", type: "area", min: 2, max: 9, name: "Area of rectangles", subject: "measurement", standard: "3.MD.C.7" },
   { key: "g3-perimeter", type: "perimeter", min: 2, max: 12, name: "Perimeter of polygons", subject: "measurement", standard: "3.MD.D.8" },
 ];
-
-export function skillsBySubject(subject: SubjectAreaId): SkillDef[] {
-  return SKILLS.filter((s) => s.subject === subject);
-}
 
 export function findSkill(key: string): SkillDef | undefined {
   return SKILLS.find((s) => s.key === key);

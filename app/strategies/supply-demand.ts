@@ -42,9 +42,9 @@
 
 import { StrategyDefinition, StrategyHandler, StrategyParameter, OHLCBar } from './types';
 
-export type ZoneSource = 'base' | 'pivot';
+type ZoneSource = 'base' | 'pivot';
 
-export interface ZoneParams {
+interface ZoneParams {
   zoneSource: ZoneSource;
   atrPeriod: number;
   impulseAtr: number;
@@ -56,7 +56,7 @@ export interface ZoneParams {
 }
 
 /** Per-bar event flags, decided at that bar's close. */
-export const EVENT = {
+const EVENT = {
   DEMAND_BOUNCE: 1,
   SUPPLY_BOUNCE: 2,
   DEMAND_BROKEN: 4,
@@ -65,7 +65,7 @@ export const EVENT = {
   SUPPLY_TOUCHED: 32,
 } as const;
 
-export interface ZoneSeries {
+interface ZoneSeries {
   events: Uint8Array;
   /** Nearest active demand zone under the close after each bar, NaN if none. */
   demandTop: Float64Array;
@@ -93,7 +93,7 @@ interface Zone {
 // and the cap keeps a pass over a million minute bars linear.
 const MAX_ZONES = 24;
 
-export const DEFAULT_ZONE_PARAMS: ZoneParams = {
+const DEFAULT_ZONE_PARAMS: ZoneParams = {
   zoneSource: 'base',
   atrPeriod: 14,
   impulseAtr: 1.5,

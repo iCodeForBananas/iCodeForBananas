@@ -60,30 +60,30 @@ export interface TopicDef {
 // All the scheduler needs of a skill is its key; the ladder is the order of
 // the list. Letter Monster passes its own list where Space Math's is the
 // default.
-export interface Rung {
+interface Rung {
   key: string;
 }
 
 // While learning, how many questions until a topic comes back. High rungs
 // let a firming-up skill fade back within a session.
-export const INTERVAL_STEPS = [1, 2, 4, 8, 16, 32, 60];
+const INTERVAL_STEPS = [1, 2, 4, 8, 16, 32, 60];
 
 // The learning-ladder rung a topic must reach (three right in a row from a
 // fresh start) before it can count as mastered.
-export const LEARNED_INTERVAL = 8;
+const LEARNED_INTERVAL = 8;
 
 // Mastery also needs right answers on this many different days...
-export const MASTERY_DAYS = 2;
+const MASTERY_DAYS = 2;
 
 // ...and this accuracy over the last RECENT_WINDOW answers (at least
 // MIN_RECENT of them).
-export const MASTERY_ACCURACY = 0.8;
-export const RECENT_WINDOW = 10;
-export const MIN_RECENT = 5;
+const MASTERY_ACCURACY = 0.8;
+const RECENT_WINDOW = 10;
+const MIN_RECENT = 5;
 
 // Once mastered, days until each review. A right answer on a due review
 // moves one step along; a miss steps back.
-export const REVIEW_DAYS = [1, 3, 7, 14, 30, 60];
+const REVIEW_DAYS = [1, 3, 7, 14, 30, 60];
 
 // Misses in a row on a mastered skill that send it back to practicing.
 export const DEMOTE_AFTER_MISSES = 2;
@@ -93,7 +93,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // How many not-yet-learned topics may be unlocked at once. New material is
 // only handed out when the learner is under this many, which keeps the
 // progression linear instead of dumping the whole syllabus in at once.
-export const LEARNING_CAP = 3;
+const LEARNING_CAP = 3;
 
 // Momentum needed before skills still being practiced come back into the mix.
 export const PRACTICE_MOMENTUM = 2;
@@ -176,7 +176,7 @@ function stepDown(interval: number): number {
 }
 
 // Climbed the learning ladder but not yet confirmed on a second day.
-export function awaitingConfirmation(r: TopicRecord | undefined): boolean {
+function awaitingConfirmation(r: TopicRecord | undefined): boolean {
   return !!r && !r.learned && r.interval >= LEARNED_INTERVAL;
 }
 
@@ -345,7 +345,7 @@ export function selectFromLadder<T extends Rung>(
 }
 
 // Share right over the recent window, or null until there are enough answers.
-export function accuracyOfRecent(r: TopicRecord): number | null {
+function accuracyOfRecent(r: TopicRecord): number | null {
   return r.recent.length >= MIN_RECENT ? r.recent.filter(Boolean).length / r.recent.length : null;
 }
 

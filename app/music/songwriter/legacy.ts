@@ -164,7 +164,7 @@ export function legacyContent(sheet: LegacySheet): string[] {
   return out;
 }
 
-export interface Verdict {
+interface Verdict {
   ok: boolean;
   /** What differs, when something does. Empty when the conversion is sound. */
   differences: string[];

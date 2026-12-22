@@ -9,7 +9,7 @@ export interface AppUser {
   email?: string | null;
 }
 
-export interface AuthFailure {
+interface AuthFailure {
   message: string;
   code?: string;
   status?: number;

@@ -37,7 +37,7 @@ const TYPE_BY_QUALITY: Record<string, string> = {
 /** Sharps where the notes of an [A, A#, …] array start at A. */
 const PC_TO_SHARP = (pc: number): string => sharpNotes[(pc + 3) % 12];
 
-export interface UsedChord {
+interface UsedChord {
   /** As it reads on the sheet, after any transposition: "F#m7", "G/B". */
   symbol: string;
   /** The shape to draw, in standard tuning, or null when the library has none. */

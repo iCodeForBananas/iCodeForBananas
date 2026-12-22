@@ -11,7 +11,7 @@ import { Button } from "@/app/components/ui/button";
 import type { DeploymentConfig } from "@/app/lib/deploymentDetails";
 import { useDeploymentActions, type DeploymentControlsProps } from "./DeploymentControls";
 
-export interface DeploymentMenuProps {
+interface DeploymentMenuProps {
   id: string;
   label: string;
   config: DeploymentConfig | undefined;

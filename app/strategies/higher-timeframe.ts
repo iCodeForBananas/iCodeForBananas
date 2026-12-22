@@ -24,7 +24,7 @@ export function isIntraday(series: { time: number }[]): boolean {
 }
 
 /** Each bar's higher-timeframe period, as a comparable key. */
-export function periodKeys(series: { time: number }[]): (string | number)[] {
+function periodKeys(series: { time: number }[]): (string | number)[] {
   return isIntraday(series) ? series.map((b) => etDay.format(b.time)) : series.map((b) => weekOf(b.time));
 }
 

@@ -498,7 +498,7 @@ function normalizeLane(raw: unknown): number[] {
   return lane;
 }
 
-export function normalizeGrid(raw: unknown): DrumGrid | null {
+function normalizeGrid(raw: unknown): DrumGrid | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   const grid = emptyGrid();
@@ -614,7 +614,7 @@ export function normalizeDrumSettings(raw: unknown): DrumSettings {
 }
 
 /** Index of a pattern by name; falls back to the first pattern. */
-export function patternIndex(name: string): number {
+function patternIndex(name: string): number {
   const i = DRUM_PATTERNS.findIndex((p) => p.name === name);
   return i === -1 ? 0 : i;
 }

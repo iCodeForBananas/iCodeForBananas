@@ -22,7 +22,7 @@ export const MATH_CATALOG: Catalog = { skills: SKILLS, subjects: SUBJECT_AREAS }
 const RECENT_DAYS = 14;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export interface SkillTotals {
+interface SkillTotals {
   correct: number;
   total: number;
   sessions: number;
@@ -32,7 +32,7 @@ export interface SkillTotals {
   mastered: boolean; // right now; a skill can lose mastery after repeated misses
 }
 
-export interface RecentRow {
+interface RecentRow {
   skillId: string;
   sessionId: string;
   correct: boolean;
@@ -41,12 +41,12 @@ export interface RecentRow {
 
 // One day's play, kept for good (a few dozen bytes a day) so growth can be
 // charted over months, not only the RECENT_DAYS of raw rows.
-export interface DayTotals {
+interface DayTotals {
   questions: number;
   correct: number;
 }
 
-export interface ProgressData {
+interface ProgressData {
   version: 1;
   skills: Record<string, SkillTotals>;
   recent: RecentRow[];
@@ -161,7 +161,7 @@ export function saveProgress(data: ProgressData, key: string = PROGRESS_KEY) {
 
 export type SkillStatus = "mastered" | "practicing" | "not-started";
 
-export interface SkillStat {
+interface SkillStat {
   key: string;
   name: string;
   standard: string;

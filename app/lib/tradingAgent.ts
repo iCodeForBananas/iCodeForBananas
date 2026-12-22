@@ -21,7 +21,7 @@ import type { OwnerBackend } from "./ownerBackend";
 import lambdaStrategies from "@/trading/lambda-strategies.json";
 
 /** Most deployments enabled at once; the agent has to cut one to add past it. */
-export const MAX_ENABLED = 20;
+const MAX_ENABLED = 20;
 /** Strategies the deployed dispatcher Lambda carries; see trading/scripts/lambda-strategies.ts. */
 export const LAMBDA_STRATEGIES = new Set<string>(lambdaStrategies.strategies);
 /** Fewest bars a deployment waits for, whatever its warmup says. */
@@ -29,7 +29,7 @@ export const MIN_BARS_FLOOR = 50;
 
 type ParamValue = number | boolean | string;
 
-export interface AgentLogEntry {
+interface AgentLogEntry {
   at: string;
   action: "deploy" | "pause" | "remove";
   reason: string;

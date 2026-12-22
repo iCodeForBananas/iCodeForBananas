@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Card, Flex, Text } from "@radix-ui/themes";
 import { cn } from "@/app/lib/utils";
 
-export interface BentoProps extends Omit<React.ComponentProps<typeof Card>, "title"> {
+interface BentoProps extends Omit<React.ComponentProps<typeof Card>, "title"> {
   /** Small uppercase label in the header. */
   title?: ReactNode;
   /** Shown on hover over the title, for a panel that needs a word of explanation. */

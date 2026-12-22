@@ -92,7 +92,7 @@ function loadIframeApi(): Promise<YTNamespace> {
   return apiPromise;
 }
 
-export type YouTubeStatus = "idle" | "loading" | "ready" | "error";
+type YouTubeStatus = "idle" | "loading" | "ready" | "error";
 
 interface Session {
   /** Which player this state describes — `videoId@offset`, or null for no video. */
@@ -111,7 +111,7 @@ const blankSession = (key: string | null): Session => ({
   duration: 0,
 });
 
-export interface YouTubeTransport {
+interface YouTubeTransport {
   playback: Playback;
   status: YouTubeStatus;
   /** Ref callback for the element the player replaces — see `YouTubePanel`. */

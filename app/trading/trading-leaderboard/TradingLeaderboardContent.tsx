@@ -259,7 +259,7 @@ function Legend({
 }
 
 /** What the page shows, given the curves. Colors follow each curve's position in `curves`. */
-export function TradingLeaderboardView({
+function TradingLeaderboardView({
   curves,
   rows,
   now,

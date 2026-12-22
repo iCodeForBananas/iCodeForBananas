@@ -42,7 +42,7 @@ export type Placement =
   /** About the song as a whole; `orphaned` when its line can't be found. */
   | { kind: "general"; orphaned: boolean };
 
-export const MAX_QUOTE = 500;
+const MAX_QUOTE = 500;
 
 const linesOf = (section: AnchorSection) => (section.content ?? "").split("\n");
 

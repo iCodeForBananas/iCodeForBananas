@@ -14,9 +14,7 @@ import { DEFAULT_BPM, parseTimeMarker } from "./timing";
 // alone so chords keep rendering as chords.
 
 /** Layers the scheduler knows how to play. Adding a sound? Add its name here. */
-export const CUE_LAYERS = ["drum", "claps", "shimmer"] as const;
-
-export type CueLayer = (typeof CUE_LAYERS)[number];
+const CUE_LAYERS = ["drum", "claps", "shimmer"] as const;
 
 const LAYER_SET: ReadonlySet<string> = new Set(CUE_LAYERS);
 
@@ -38,7 +36,7 @@ const MODIFIERS: ReadonlySet<string> = new Set(["fade-in", "fade-out"]);
  * written as rather than as nothing; CUE_LAYERS is what decides whether a
  * bracket is a cue at all, and it is not in that.
  */
-export const LAYER_LABELS: Record<string, string> = {
+const LAYER_LABELS: Record<string, string> = {
   drum: "drums",
   claps: "claps",
   shimmer: "shimmer",
@@ -46,9 +44,9 @@ export const LAYER_LABELS: Record<string, string> = {
   all: "everything",
 };
 
-export const layerLabel = (layer: string) => LAYER_LABELS[layer] ?? layer;
+const layerLabel = (layer: string) => LAYER_LABELS[layer] ?? layer;
 
-export interface CueTokens {
+interface CueTokens {
   /** Layer names to start. */
   starts: string[];
   /** Layer names to stop — "all" is a wildcard for everything playing. */
@@ -57,7 +55,7 @@ export interface CueTokens {
   fadeOut: boolean;
 }
 
-export interface CueEvent extends CueTokens {
+interface CueEvent extends CueTokens {
   time: number;
 }
 
@@ -132,16 +130,9 @@ export function getCueTagInfo(line: string): { label: string; isStop: boolean } 
   return { label: `${layers.map(layerLabel).join(", ")} ${isStop ? "out" : "in"}`, isStop };
 }
 
-/** The tag as it is written into a sheet — the writing half of the parser. */
-export function formatCueTag(layers: string[], stop: boolean, fade: boolean): string {
-  const words = layers.map((layer) => (stop ? `/${layer}` : layer));
-  if (fade) words.push(stop ? "fade-out" : "fade-in");
-  return `[${words.join(", ")}]`;
-}
-
 // ─── Events ───────────────────────────────────────────────────────────────────
 
-export interface LineCueEvent extends CueEvent {
+interface LineCueEvent extends CueEvent {
   lineIndex: number;
 }
 

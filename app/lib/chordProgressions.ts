@@ -10,7 +10,7 @@ import { sharpNotes, sharpToFlat, flatToSharp } from "./chordShapes";
 
 export type ChordQuality = "Major" | "Minor" | "Diminished";
 
-export interface ProgressionChord {
+interface ProgressionChord {
   roman: string;
   degree: number; // semitones above the tonic
   quality: ChordQuality;

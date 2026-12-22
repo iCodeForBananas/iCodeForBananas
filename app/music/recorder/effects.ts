@@ -9,7 +9,7 @@
  */
 import { PRESETS } from "@/desktop/recorder/renderer/effects.js";
 
-export interface PresetOption {
+interface PresetOption {
   key: string;
   label: string;
 }
@@ -41,7 +41,7 @@ export function isDry(fx: FxSettings): boolean {
 }
 
 /** One recorded channel and the input it came from. */
-export interface Track {
+interface Track {
   /** Index into the take's files. */
   file: number;
   /** Channel within that file. */

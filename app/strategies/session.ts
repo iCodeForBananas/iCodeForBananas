@@ -10,7 +10,7 @@ const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-export const SESSION_OPEN = 9 * 60 + 30;
+const SESSION_OPEN = 9 * 60 + 30;
 export const SESSION_CLOSE = 16 * 60;
 
 /** UTC ms of the nth Sunday (1-based) of a month at a given UTC hour. */
@@ -21,7 +21,7 @@ function nthSunday(year: number, month: number, n: number, utcHour: number): num
 }
 
 /** Hours New York is behind UTC at this instant: 4 in daylight time, 5 otherwise. */
-export function nyOffsetHours(time: number): number {
+function nyOffsetHours(time: number): number {
   const year = new Date(time).getUTCFullYear();
   // Since 2007: 2:00 local on the second Sunday of March to 2:00 local on the first Sunday of November.
   const start = nthSunday(year, 2, 2, 7);
@@ -36,7 +36,7 @@ export function nyClock(time: number): { day: number; minute: number } {
   return { day, minute: Math.floor((local - day * DAY) / MINUTE) };
 }
 
-export interface SessionInfo {
+interface SessionInfo {
   /** New York date of each bar. */
   day: number[];
   /** Minute of the New York day the bar starts. */

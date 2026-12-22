@@ -44,7 +44,7 @@ export function midpointArray(series: OHLCBar[], period: number): number[] {
   return result;
 }
 
-export interface IchimokuLines {
+interface IchimokuLines {
   tenkan: number;
   kijun: number;
   /** The cloud at this bar: computed `displacement` bars back, as plotted. */

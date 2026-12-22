@@ -28,7 +28,7 @@ function fxListFor(tracks: { input: 1 | 2 }[], fx: FxSettings) {
   });
 }
 
-export interface Playback {
+interface Playback {
   stop: () => void;
   /** Resolves when the take and its tail have finished, or it was stopped. */
   ended: Promise<void>;

@@ -130,41 +130,6 @@ export function getDefaultParams(strategyId: string): Record<string, number | bo
   return defaults;
 }
 
-// Generate parameter variations for batch testing
-export function generateParameterVariations(
-  strategy: StrategyDefinition,
-  variations: { key: string; values: (number | boolean | string)[] }[]
-): Record<string, number | boolean | string>[] {
-  if (variations.length === 0 || !strategy.parameters) {
-    return [getDefaultParams(strategy.id)];
-  }
-
-  // Start with default values
-  const defaults = getDefaultParams(strategy.id);
-  
-  // Filter to only variations with actual values
-  const validVariations = variations.filter((v) => v.values.length > 0);
-  
-  if (validVariations.length === 0) {
-    return [defaults];
-  }
-  
-  // Generate cartesian product of all valid variations
-  let result: Record<string, number | boolean | string>[] = [{ ...defaults }];
-  
-  for (const variation of validVariations) {
-    const newResult: Record<string, number | boolean | string>[] = [];
-    for (const existing of result) {
-      for (const value of variation.values) {
-        newResult.push({ ...existing, [variation.key]: value });
-      }
-    }
-    result = newResult;
-  }
-  
-  return result;
-}
-
 // Create a human-readable label for a parameter set
 export function createParamLabel(params: Record<string, number | boolean | string>): string {
   const parts: string[] = [];

@@ -34,19 +34,16 @@ export const PATTERN_NAMES: Record<PatternId, { bull: string; bear: string }> = 
 
 export const ALL_PATTERNS = Object.keys(PATTERN_NAMES) as PatternId[];
 
-export const body = (b: OHLCBar) => Math.abs(b.close - b.open);
-export const range = (b: OHLCBar) => b.high - b.low;
-export const upperShadow = (b: OHLCBar) => b.high - Math.max(b.open, b.close);
-export const lowerShadow = (b: OHLCBar) => Math.min(b.open, b.close) - b.low;
-export const isBull = (b: OHLCBar) => b.close > b.open;
-export const isBear = (b: OHLCBar) => b.close < b.open;
-export const bodyMid = (b: OHLCBar) => (b.open + b.close) / 2;
-
-/** A doji: open and close within a tenth of the range. */
-export const isDoji = (b: OHLCBar) => range(b) > 0 && body(b) <= 0.1 * range(b);
+const body = (b: OHLCBar) => Math.abs(b.close - b.open);
+const range = (b: OHLCBar) => b.high - b.low;
+const upperShadow = (b: OHLCBar) => b.high - Math.max(b.open, b.close);
+const lowerShadow = (b: OHLCBar) => Math.min(b.open, b.close) - b.low;
+const isBull = (b: OHLCBar) => b.close > b.open;
+const isBear = (b: OHLCBar) => b.close < b.open;
+const bodyMid = (b: OHLCBar) => (b.open + b.close) / 2;
 
 /** Average body of the `n` bars before `index`, NaN without them. */
-export function averageBody(series: OHLCBar[], index: number, n = 10): number {
+function averageBody(series: OHLCBar[], index: number, n = 10): number {
   if (index < n) return NaN;
   let sum = 0;
   for (let i = index - n; i < index; i++) sum += body(series[i]);
@@ -58,7 +55,7 @@ export function averageBody(series: OHLCBar[], index: number, n = 10): number {
  * the pattern's first bar is above the close just before it (a decline), +1 for
  * a rise, 0 when flat or `bars` is 0 (context off, always allowed).
  */
-export function priorTrend(series: OHLCBar[], firstBar: number, bars: number): -1 | 0 | 1 {
+function priorTrend(series: OHLCBar[], firstBar: number, bars: number): -1 | 0 | 1 {
   if (bars <= 0) return 0;
   const end = firstBar - 1;
   const begin = end - bars;
@@ -67,10 +64,10 @@ export function priorTrend(series: OHLCBar[], firstBar: number, bars: number): -
   return d < 0 ? -1 : d > 0 ? 1 : 0;
 }
 
-export type Direction = 1 | -1 | 0;
+type Direction = 1 | -1 | 0;
 
 /** Bars each pattern spans, so its context is measured before its first bar. */
-export const PATTERN_BARS: Record<PatternId, number> = {
+const PATTERN_BARS: Record<PatternId, number> = {
   engulfing: 2, hammer: 1, star: 3, piercing: 2, harami: 2, soldiers: 3, 'inside-bar': 2,
 };
 

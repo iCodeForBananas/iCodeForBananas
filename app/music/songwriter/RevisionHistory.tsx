@@ -133,7 +133,6 @@ export function RevisionHistory({
   const [loading, setLoading]   = useState(true);
   const [selA, setSelA]         = useState<Revision | null>(null);
   const [selB, setSelB]         = useState<Revision | null>(null);
-  const [restoring, setRestoring] = useState(false);
 
   // Load revisions
   const load = useCallback(async () => {

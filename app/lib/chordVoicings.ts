@@ -54,13 +54,6 @@ export const CHORD_TYPE_TOOLTIPS: Record<string, string> = {
   m11:   "A minor chord stacked with a 7th, 9th, and 11th — dense, atmospheric, very little sense of resolving anywhere",
 };
 
-export const GROUP_TOOLTIPS: Record<string, string> = {
-  Triads:        "Three-note chords — the foundation of all harmony. Major and Minor are the two you'll use most",
-  "7th Chords":  "Four-note chords with an added 7th — common in jazz, blues, and R&B",
-  "Sus / Add":   "Chords that swap or add one note for an open, unresolved, or colorful sound",
-  Extended:      "Chords built by stacking more notes beyond the 7th — used in jazz for rich, sophisticated harmony",
-};
-
 // ── Format helpers ────────────────────────────────────────────────────────────
 
 const NO_SPACE_TYPES = ["6", "7", "m7", "9", "13", "m6", "m9", "m11", "mMaj7"];
@@ -73,7 +66,7 @@ export const formatChordLabel = (note: string, type: string) => {
 
 // ── Voicings ─────────────────────────────────────────────────────────────────
 
-export interface LabeledShape {
+interface LabeledShape {
   shape: ChordShape;
   label: string;
   position?: string;

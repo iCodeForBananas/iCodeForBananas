@@ -13,7 +13,7 @@
 
 import { StrategyDefinition, StrategyHandler, StrategyParameter, OHLCBar } from './types';
 
-export interface RegressionArrays {
+interface RegressionArrays {
   /** Annualized log-regression slope times R², in percent. */
   score: number[];
   /** Biggest single-bar move inside the window, in percent. */

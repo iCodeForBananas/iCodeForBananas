@@ -6,7 +6,7 @@ import { ToggleButton } from "@/app/components/ui/toggle-button";
 import { Button } from "@/app/components/ui/button";
 import styles from "./songwriter.module.css";
 
-export type EditorMode = "play" | "lines" | "free";
+type EditorMode = "play" | "lines" | "free";
 
 const MODES: { id: EditorMode; label: string; icon: React.ReactNode }[] = [
   { id: "play", label: "Play", icon: <Eye className='w-[18px] h-[18px]' /> },

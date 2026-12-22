@@ -30,7 +30,7 @@ export interface ForkSource {
   author_name?: string | null;
 }
 
-export interface ForkRow {
+interface ForkRow {
   user_id: string;
   title: string;
   artist: string | null;

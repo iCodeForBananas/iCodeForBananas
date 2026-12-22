@@ -150,10 +150,3 @@ export async function clearPendingEdit(id: string): Promise<void> {
   if (!db) return;
   await db.delete("pending", id);
 }
-
-/** Every song with edits that haven't reached the backend yet. */
-export async function getAllPendingEdits(): Promise<PendingEdit[]> {
-  const db = await getDb();
-  if (!db) return [];
-  return db.getAll("pending");
-}

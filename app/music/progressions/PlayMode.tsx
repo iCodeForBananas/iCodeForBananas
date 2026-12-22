@@ -9,7 +9,7 @@ import { Button } from "@/app/components/ui/button";
 import { bestFit } from "./playFit";
 import { shapeMidi, strum } from "@/app/lib/strum";
 
-export interface PlayChord {
+interface PlayChord {
   roman: string;
   label: string;
   shape: ChordShape | null;

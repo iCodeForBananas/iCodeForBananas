@@ -84,7 +84,7 @@ export function kitWavFileName(
 
 // ── Render ────────────────────────────────────────────────────────────────────
 
-export interface KitRenderOptions {
+interface KitRenderOptions {
   kit: KitSettings;
   bpm: number;
   /** Seconds of loop; the file runs `kitRenderTail` longer than this. */

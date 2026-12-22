@@ -9,7 +9,7 @@ import type { FeelingProgression } from "./progressionCatalog";
 // its first. A chord followed by itself (the blues' I–I) is left out: holding
 // a chord longer is not a new one.
 
-export interface NextChord {
+interface NextChord {
   /** Roman numeral, spelled as the catalog spells it. */
   roman: string;
   /** How many times it follows the last chord across the catalog. */

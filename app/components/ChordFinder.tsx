@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { Button } from "@/app/components/ui/button";
 import { Badge, Card, Text } from "@radix-ui/themes";
 import { Bento } from "@/app/components/ui/bento";

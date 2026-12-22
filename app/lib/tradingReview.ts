@@ -85,7 +85,7 @@ function strategyCatalogEntry(s: StrategyDefinition) {
   };
 }
 
-export interface ReviewInput {
+interface ReviewInput {
   now: number;
   fillDays: number;
   stats: TradingStats;
@@ -170,5 +170,3 @@ export function tradingReview({ now, fillDays, stats, deployments, fills, strate
     },
   };
 }
-
-export type TradingReview = ReturnType<typeof tradingReview>;

@@ -80,7 +80,7 @@
  *   https://fitnessvolt.com/rpe-training/how-much-should-i-barbell-row/
  */
 
-export type LiftGroup = "push" | "pull" | "legs";
+type LiftGroup = "push" | "pull" | "legs";
 
 /** [percentile, weightLbs] boundaries between one band and the next, ascending. */
 type PercentileTable = [percentile: number, weightLbs: number][];

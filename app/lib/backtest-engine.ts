@@ -105,7 +105,7 @@ export interface RiskRange {
  * carry them, so its label shows the stop it was run with and a rerun of
  * that result uses the same one.
  */
-export const RISK_PARAM_KEYS = {
+const RISK_PARAM_KEYS = {
   stopLossPercent: "stopLossPercent",
   atrStopMultiple: "atrStopMultiple",
   takeProfitPercent: "takeProfitPercent",

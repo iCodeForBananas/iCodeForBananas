@@ -94,7 +94,7 @@ export function summarize(row: EquityCurveRow): EquitySummary {
   };
 }
 
-export type MergedRow = { t: number } & Record<string, number>;
+type MergedRow = { t: number } & Record<string, number>;
 
 /**
  * One row per moment any deployment reported, each deployment holding its last

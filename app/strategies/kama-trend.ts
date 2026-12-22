@@ -45,7 +45,7 @@ export function getKamaArray(series: OHLCBar[], erPeriod: number, fastLength: nu
 }
 
 /** Kaufman's filter at `index`: `mult` standard deviations of the last `window` KAMA changes. */
-export function kamaFilterAt(kama: number[], index: number, window: number, mult: number): number {
+function kamaFilterAt(kama: number[], index: number, window: number, mult: number): number {
   if (index - window < 0 || Number.isNaN(kama[index - window])) return NaN;
   let sum = 0, sumSq = 0;
   for (let i = index - window + 1; i <= index; i++) {

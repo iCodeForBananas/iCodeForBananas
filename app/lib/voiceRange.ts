@@ -32,7 +32,7 @@ export interface NoteRange {
   high: number;
 }
 
-export const rangeSpan = (r: NoteRange): number => r.high - r.low;
+const rangeSpan = (r: NoteRange): number => r.high - r.low;
 
 /**
  * The part of a range that can be sung all night. The bottom few notes of
@@ -48,7 +48,7 @@ export function comfortableRange(full: NoteRange): NoteRange {
   return { low, high };
 }
 
-export interface VoiceType {
+interface VoiceType {
   name: string;
   low: number;
   high: number;
@@ -162,7 +162,7 @@ export function centsFromTarget(sungMidi: number, targetMidi: number): number {
   return diff - 1200 * Math.round(diff / 1200);
 }
 
-export type Accuracy = "spot on" | "close" | "wandering";
+type Accuracy = "spot on" | "close" | "wandering";
 
 /** A word for an average miss, in cents. A quarter of a semitone is hard to hear. */
 export const accuracyFor = (avgAbsCents: number): Accuracy =>

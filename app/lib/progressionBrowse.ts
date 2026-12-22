@@ -85,19 +85,19 @@ const COMMON_CHORDS = {
   minor: new Set(["i", "iv", "V", "VI", "III", "VII"]),
 };
 
-export const POPULARITY_TIERS = [
+const POPULARITY_TIERS = [
   { id: "hit", label: "Top hits", blurb: "The progressions behind most of popular music, and the same loops started on a different chord." },
   { id: "common", label: "Common", blurb: "Short loops built only from the key's everyday chords." },
   { id: "uncommon", label: "Uncommon", blurb: "Longer phrases, or a single borrowed chord for colour." },
   { id: "rare", label: "Rarely used", blurb: "Several borrowed or chromatic chords: distinctive, and rarely heard." },
 ] as const;
 
-export type PopularityTier = (typeof POPULARITY_TIERS)[number]["id"];
+type PopularityTier = (typeof POPULARITY_TIERS)[number]["id"];
 
 const isRotation = (a: string[], b: string[]): boolean =>
   a.length === b.length && a.some((_, shift) => a.every((x, i) => x === b[(i + shift) % b.length]));
 
-export interface Popularity {
+interface Popularity {
   tier: PopularityTier;
   /** Lower is more familiar; orders progressions within and across tiers. */
   score: number;
@@ -146,13 +146,13 @@ export const popularityOf = (p: FeelingProgression, catalog: FeelingProgression[
 
 // ── Filtering, counting and grouping ──
 
-export interface BrowseFilter extends ProgressionFilter {
+interface BrowseFilter extends ProgressionFilter {
   genre?: GenreId | null;
   /** Exact number of chords in the pattern. */
   chords?: number | null;
 }
 
-export const matchesBrowse = (p: FeelingProgression, f: BrowseFilter): boolean =>
+const matchesBrowse = (p: FeelingProgression, f: BrowseFilter): boolean =>
   matchesProgression(p, f) &&
   (!f.genre || genresOf(p).includes(f.genre)) &&
   (!f.chords || chordCount(p) === f.chords);
@@ -173,7 +173,7 @@ export const countBy = <K extends string | number>(
 
 export type SortOrder = "feeling" | "popular" | "rare";
 
-export interface ListGroup {
+interface ListGroup {
   id: string;
   label: string;
   blurb: string;

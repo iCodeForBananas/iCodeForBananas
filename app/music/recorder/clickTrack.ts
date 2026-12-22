@@ -4,7 +4,7 @@
  * get recorded, so it is on the take only if a microphone hears it.
  */
 
-export interface Beat {
+interface Beat {
   /** Counted from 0 at the start. */
   index: number;
   /** Seconds, on the same clock as `start`. */

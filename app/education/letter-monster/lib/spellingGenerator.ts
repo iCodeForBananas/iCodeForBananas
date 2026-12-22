@@ -66,7 +66,7 @@ function makesOtherWord(word: string, start: number, letter: string): boolean {
   return candidate !== word && ALL_WORDS.has(candidate);
 }
 
-export function pickOptions(word: string, start: number, rng: () => number): string[] {
+function pickOptions(word: string, start: number, rng: () => number): string[] {
   const answer = word[start];
   const ok = (ch: string, taken: string[]) => ch !== answer && !taken.includes(ch) && !makesOtherWord(word, start, ch);
   const shuffled = (s: string) => [...s].sort(() => rng() - 0.5);

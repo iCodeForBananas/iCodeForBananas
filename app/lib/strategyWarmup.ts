@@ -94,7 +94,7 @@ function rng(seed: number) {
 }
 
 /** A random walk of weekday daily bars, with real ranges and gaps, so signals fire both ways. */
-export function syntheticBars(n: number, seed = 7): PricePoint[] {
+function syntheticBars(n: number, seed = 7): PricePoint[] {
   const rand = rng(seed);
   const bars: PricePoint[] = [];
   let close = 100;

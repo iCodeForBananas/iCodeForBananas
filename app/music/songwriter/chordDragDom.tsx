@@ -8,7 +8,6 @@
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { chordSpanAt, dropOffset, moveChord, type ChordSpan } from "./chordDrag";
-export type { ChordSpan };
 import { useSongbookPortal } from "./portal";
 
 const DRAG_PX = 4;
@@ -19,7 +18,7 @@ const HIGHLIGHT_CSS =
 type Point = { x: number; y: number };
 type Marker = { left: number; top: number; height: number };
 
-export interface ChordOutside {
+interface ChordOutside {
   marker: (x: number, y: number) => Marker | null;
   /** True when it was taken: the chord has gone, and the text is the caller's to settle. */
   drop: (x: number, y: number, text: string, span: ChordSpan) => boolean;
@@ -69,7 +68,7 @@ function locate(el: HTMLElement, offset: number): [Node, number] {
   return last ? [last, last.length] : [el, 0];
 }
 
-export function rangeOf(el: HTMLElement, start: number, end: number): Range {
+function rangeOf(el: HTMLElement, start: number, end: number): Range {
   const r = document.createRange();
   r.setStart(...locate(el, start));
   r.setEnd(...locate(el, end));

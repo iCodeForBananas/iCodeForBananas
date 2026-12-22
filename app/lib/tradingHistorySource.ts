@@ -27,7 +27,7 @@ export interface SnapshotRow {
 }
 
 /** The P&L columns of a snapshot. */
-export interface SnapshotPnl {
+interface SnapshotPnl {
   deployment_id: string;
   bar_time: string;
   realized_pnl: number;

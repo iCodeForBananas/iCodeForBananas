@@ -14,7 +14,7 @@ const anon = () => (backendConfigured ? createAmplifyClient(amplifyBackendUrl, a
 const SONG_COLUMNS =
   "id, user_id, title, artist, key, tempo, capo, time_signature, general_notes, sections, chordpro, metadata, visibility, created_at, updated_at, forked_from_id, forked_from_title, forked_from_author";
 
-export type SharedSongRow = SeoSong & Record<string, unknown> & { id: string };
+type SharedSongRow = SeoSong & Record<string, unknown> & { id: string };
 
 /**
  * A song anyone may read (unlisted or public), or null. Deduplicated per
@@ -37,7 +37,7 @@ export const getSharedSong = cache(async (id: string): Promise<SharedSongRow | n
   }
 });
 
-export interface PublicSongSummary {
+interface PublicSongSummary {
   id: string;
   title: string | null;
   artist: string | null;

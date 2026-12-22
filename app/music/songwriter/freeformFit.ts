@@ -9,9 +9,9 @@ export const PHONE_WIDTH = 640;
  */
 export const PHONE_FONT = 16;
 /** A column is never narrower than this many ems: room for a lyric line. */
-export const MIN_COLUMN_EM = 18;
+const MIN_COLUMN_EM = 18;
 /** The gap between columns, in px (2.5rem). */
-export const COLUMN_GAP = 40;
+const COLUMN_GAP = 40;
 
 export interface ColumnFit {
   cols: number;

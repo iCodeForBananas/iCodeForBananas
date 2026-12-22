@@ -19,7 +19,7 @@ const DAY = 24 * 60 * 60 * 1000;
 // York date year round; DST only moves it an hour, never across midnight.
 const NY_OFFSET = 5 * 60 * 60 * 1000;
 
-export interface MonthCalendar {
+interface MonthCalendar {
   /** 1-based trading day of the month the bar's date is. */
   dayOfMonth: number[];
   /** Trading days left in the month after the bar's date. */

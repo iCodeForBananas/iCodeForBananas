@@ -103,7 +103,7 @@ function valueAt(points: EquityPoint[], t: number): number | null {
   return v;
 }
 
-export interface ReferenceInput {
+interface ReferenceInput {
   strategyId: string;
   values: Record<string, ParamValue>;
   shorts: boolean;

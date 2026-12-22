@@ -70,10 +70,6 @@ const SHADES = {
 
 export type Shade = keyof typeof SHADES;
 
-/** The basic feeling for an id, including a shade saved before they were folded together. */
-export const basicFeeling = (id: string): FeelingId | null =>
-  FEELINGS.some((f) => f.id === id) ? (id as FeelingId) : id in SHADES ? SHADES[id as Shade] : null;
-
 export type Feeling = (typeof FEELINGS)[number];
 export type FeelingId = Feeling["id"];
 
@@ -577,7 +573,7 @@ export const matchesProgression = (p: FeelingProgression, f: ProgressionFilter):
 export const filterProgressions = (list: FeelingProgression[], f: ProgressionFilter): FeelingProgression[] =>
   list.filter((p) => matchesProgression(p, f));
 
-export interface FeelingGroup {
+interface FeelingGroup {
   feeling: Feeling;
   items: FeelingProgression[];
 }

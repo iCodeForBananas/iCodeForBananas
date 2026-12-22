@@ -29,25 +29,18 @@ export {
   CELL_OFF,
   CELL_HIT,
   CELL_SOFT,
-  SOFT_GAIN,
   CUSTOM_PATTERN,
   emptyGrid,
-  normalizeGrid,
   gridFromPattern,
   gridsEqual,
   effectiveGrid,
-  MAX_SWING,
   DEFAULT_DRUM_SETTINGS,
   laneLevel,
   normalizeDrumSettings,
-  patternIndex,
-  isDefaultDrumSettings,
   formatDrumSettings,
-  parseDrumSettingsLine,
-  stripDrumSettings,
-  hasDrumSettingsLine
+  parseDrumSettingsLine
 } from "./drumSettings";
-export type { GridLane, DrumGrid, KickStyle, DrumSettings } from "./drumSettings";
+export type { GridLane, DrumGrid, DrumSettings } from "./drumSettings";
 
 // ── Synthesis ────────────────────────────────────────────────────────────────
 
@@ -299,12 +292,12 @@ const KIT_TRACKS = ["kick", "snare", "hihat", "ohat", "rim", "tom", "shaker"] as
  * hit, both at the track's own level. A voice plays into whichever matches its
  * cell, so neither the voices nor the step timing need to know about levels.
  */
-export interface TrackBuses {
+interface TrackBuses {
   hit: Record<GridLane, GainNode>;
   soft: Record<GridLane, GainNode>;
 }
 
-export function makeTrackBuses(
+function makeTrackBuses(
   ctx: BaseAudioContext,
   dst: AudioNode,
   levels: Partial<Record<GridLane, number>>,
@@ -323,7 +316,7 @@ export function makeTrackBuses(
   return { hit, soft };
 }
 
-export function setTrackLevels(buses: TrackBuses, levels: Partial<Record<GridLane, number>>): void {
+function setTrackLevels(buses: TrackBuses, levels: Partial<Record<GridLane, number>>): void {
   for (const lane of GRID_LANES) {
     const level = levels[lane] ?? 1;
     buses.hit[lane].gain.value = level;
@@ -331,7 +324,7 @@ export function setTrackLevels(buses: TrackBuses, levels: Partial<Record<GridLan
   }
 }
 
-export interface PlayOptions {
+interface PlayOptions {
   drums: boolean;
   claps: boolean;
   shimmer: boolean;
@@ -345,7 +338,7 @@ export interface PlayOptions {
  * the offline render both call this, so what plays and what gets rendered to
  * a file cannot disagree about a voice, a level or where the swing falls.
  */
-export function playDrumStep(
+function playDrumStep(
   ctx: BaseAudioContext,
   buses: TrackBuses,
   dst: AudioNode,
@@ -447,7 +440,7 @@ export function drumTail(bpm: number): number {
  * place in the loop less `origin` — so a span rendered on its own can be
  * dropped back into the right part of a longer timeline afterwards.
  */
-export interface DrumSpan {
+interface DrumSpan {
   origin: number;
   from: number;
   to: number;

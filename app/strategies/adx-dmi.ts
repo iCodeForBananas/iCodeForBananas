@@ -10,7 +10,7 @@
 
 import { StrategyDefinition, StrategyHandler, StrategyParameter, OHLCBar } from './types';
 
-export interface DmiArrays {
+interface DmiArrays {
   plusDi: number[];
   minusDi: number[];
   adx: number[];

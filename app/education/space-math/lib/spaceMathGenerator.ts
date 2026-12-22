@@ -78,7 +78,7 @@ const ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "ei
 const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
 
 // Number name for 0-999, the way a second grader writes it ("three hundred forty-five")
-export function numberName(n: number): string {
+function numberName(n: number): string {
   const h = Math.floor(n / 100);
   const rest = n % 100;
   const parts: string[] = [];

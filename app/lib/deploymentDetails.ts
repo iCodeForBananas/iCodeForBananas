@@ -11,14 +11,14 @@
 import { AVAILABLE_STRATEGIES } from "@/app/strategies";
 import type { StrategyParameter } from "@/app/strategies/types";
 
-export interface DeploymentParam {
+interface DeploymentParam {
   name: string;
   value: string;
 }
 
 export type ParamValue = string | number | boolean;
 
-export interface DeploymentDetails {
+interface DeploymentDetails {
   description: string | null;
   sides: "Long and short" | "Long only" | null;
   params: DeploymentParam[];
@@ -44,7 +44,7 @@ export interface DeploymentConfig {
   tearingDown: boolean;
 }
 
-export interface DeploymentIdentity {
+interface DeploymentIdentity {
   id: string;
   strategyId: string;
   symbol: string;

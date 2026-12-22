@@ -7,7 +7,7 @@ export interface SearchableSong {
   sections: { label?: string; content?: string }[];
 }
 
-export interface LyricMatch {
+interface LyricMatch {
   /** The line as it reads, chords taken out. */
   line: string;
   /** Where the query sits in `line`, for highlighting. */
@@ -17,7 +17,7 @@ export interface LyricMatch {
   section: string;
 }
 
-export interface SongMatches {
+interface SongMatches {
   id: string;
   title: string;
   matches: LyricMatch[];

@@ -18,7 +18,7 @@ export interface BacktestJobResult {
   cache: { hits: number; total: number; enabled: boolean };
 }
 
-export interface BacktestDetail {
+interface BacktestDetail {
   result: ParameterizedResult;
   indicatorData: IndicatorData[];
 }

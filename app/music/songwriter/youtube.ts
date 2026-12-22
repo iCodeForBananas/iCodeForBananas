@@ -22,7 +22,7 @@ export interface YouTubeLink {
   startSeconds: number;
 }
 
-export function parseYouTubeUrl(raw: string): YouTubeLink | null {
+function parseYouTubeUrl(raw: string): YouTubeLink | null {
   // Markdown and prose put punctuation right up against a URL; none of it is
   // part of the link.
   const trimmed = raw.replace(/[.,;:!?)\]}'"]+$/, "");
@@ -61,7 +61,7 @@ function parseStart(url: URL): number {
 }
 
 /** The first YouTube link in a block of song text, or null if there isn't one. */
-export function findYouTubeLinkInText(text: string): YouTubeLink | null {
+function findYouTubeLinkInText(text: string): YouTubeLink | null {
   for (const match of text.match(URL_RE) ?? []) {
     const link = parseYouTubeUrl(match);
     if (link) return link;

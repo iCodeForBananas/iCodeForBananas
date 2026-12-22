@@ -145,7 +145,7 @@ export interface PageCursor {
   seq: number;
 }
 
-export interface PageQuery extends RowFilter {
+interface PageQuery extends RowFilter {
   runId: string;
   field: SortField;
   direction: "asc" | "desc";

@@ -46,7 +46,7 @@ export function goLiveFor(row: EquityCurveRow, ledger: LedgerRow | undefined, ba
   return { live, sample, divergence };
 }
 
-export const chip = "inline-flex h-5 items-center rounded-full px-2 text-12 font-medium";
+const chip = "inline-flex h-5 items-center rounded-full px-2 text-12 font-medium";
 
 /** In a table cell the thin-sample chip says how far along it is, which is the threshold itself. */
 export function sampleText(sample: Sample, trades: number, tradingDays: number, short: boolean): string {
@@ -54,7 +54,7 @@ export function sampleText(sample: Sample, trades: number, tradingDays: number, 
   return trades < SAMPLE.minTrades ? `${trades}/${SAMPLE.minTrades} trades` : `${tradingDays}/${SAMPLE.minDays} days`;
 }
 
-export const SHORT_DIVERGENCE: Record<Divergence["status"], string> = {
+const SHORT_DIVERGENCE: Record<Divergence["status"], string> = {
   worse: "Worse",
   "in-line": "In line",
   better: "Better",

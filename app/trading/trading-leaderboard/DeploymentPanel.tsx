@@ -108,7 +108,7 @@ function Facts({ items }: { items: [label: string, value: React.ReactNode][] }) 
   );
 }
 
-export interface DeploymentPanelProps {
+interface DeploymentPanelProps {
   row: EquityCurveRow;
   go: GoLive | undefined;
   /** undefined while loading, null when there's none. */

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import { Checkbox, Flex, Select, Slider, Text } from "@radix-ui/themes";
 import { Button } from "@/app/components/ui/button";
 
@@ -201,7 +201,7 @@ interface CellInfo {
 const FretCell = React.memo(function FretCell({ info }: { info: CellInfo }) {
   const {
     note, isRoot, isScale, inRange, cagedShape, is3NPS, isVoicing,
-    viewLayer, root, scaleIntervals, overlay, showCAGED, show3NPS,
+    viewLayer, root, showCAGED, show3NPS,
   } = info;
 
   const iv = interval(note, root);
@@ -278,7 +278,6 @@ export default function FretboardArchitect() {
   const [showVoicingPanel, setShowVoicingPanel] = useState(false);
   const [voicingRoot, setVoicingRoot] = useState("C");
   const [voicingQuality, setVoicingQuality] = useState<"major"|"minor"|"dom7"|"maj7"|"m7">("major");
-  const [voicingInversion, setVoicingInversion] = useState(0);
 
   // NNS
   const [showNNS, setShowNNS] = useState(false);
@@ -329,8 +328,6 @@ export default function FretboardArchitect() {
 
   // Build fret display — reversed tuning (high e first = top of board)
   const reversedTuning = [...tuning].reverse();
-
-  const enharmonicRoot = ENHARMONIC[root] ?? null;
 
   return (
     <div style={{ display:"flex", flexDirection:"column", height:"100%", background:"var(--ds-color-surface-base)", color:"var(--ds-color-text-primary)", fontFamily:"monospace", minHeight:"100vh" }}>
@@ -531,7 +528,6 @@ export default function FretboardArchitect() {
               {/* String rows */}
               {reversedTuning.map((openNote, sIdx) => {
                 const realStringIdx = tuning.length - 1 - sIdx;
-                const stringLabel = `e${tuning.length - sIdx}`;
                 return (
                   <div key={sIdx} style={{ display:"flex", alignItems:"center", gap:1 }}>
                     {/* String label */}

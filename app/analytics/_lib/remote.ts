@@ -18,14 +18,14 @@ const backend = async () => {
 };
 
 /** How many rows the view reads at most, newest kept. */
-export const MAX_REMOTE_EVENTS = 50_000;
+const MAX_REMOTE_EVENTS = 50_000;
 const PAGE = 1000;
 
 /** How a section view is stored, since the table only takes click and view. */
-export const SECTION_PREFIX = "section:";
+const SECTION_PREFIX = "section:";
 
 /** A row as the table takes it: the recorded fields, nothing the server sets. */
-export interface UiEventRow {
+interface UiEventRow {
   t: number;
   session: string;
   kind: "click" | "view";

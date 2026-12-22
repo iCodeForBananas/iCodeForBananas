@@ -3,7 +3,7 @@
 // while waiting, wide open and chomping on a right answer, a wobbly frown on
 // a miss. Colors come from the game's own palette (space-math.module.css).
 
-export type MonsterMood = "waiting" | "yum" | "oops";
+type MonsterMood = "waiting" | "yum" | "oops";
 
 export default function Monster({ size = 96, mood = "waiting", className = "" }: { size?: number; mood?: MonsterMood; className?: string }) {
   const body = "var(--ds-color-track-5)";

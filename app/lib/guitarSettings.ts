@@ -12,7 +12,7 @@ import { STANDARD_TUNING, tuningById } from "./tunings";
  * source of truth once loaded and IndexedDB only mirrors it, so a browser with
  * storage blocked still gets working settings for the visit.
  */
-export interface GuitarSettings {
+interface GuitarSettings {
   rootNote: string;
   chordType: ChordType;
   useFlats: boolean;

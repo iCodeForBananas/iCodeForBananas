@@ -69,7 +69,7 @@ export function storedDropOffset(line: string, shownLyric: string, lyricBefore: 
 }
 
 /** One line of the song, by section and line index. */
-export interface ChordLinePos {
+interface ChordLinePos {
   sectionIndex: number;
   lineIndex: number;
 }

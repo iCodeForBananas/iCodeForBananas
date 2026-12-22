@@ -53,7 +53,7 @@ export interface PracticeChord {
 
 export const fretsKey = (shape: ChordShape) => shape.frets.join(",");
 
-export const highestFret = (shape: ChordShape) => Math.max(0, ...shape.frets);
+const highestFret = (shape: ChordShape) => Math.max(0, ...shape.frets);
 
 /**
  * Every grip of the chosen roots and types whose fingers all stay at or below
@@ -92,7 +92,7 @@ export interface Question {
   answer: number;
 }
 
-export type Rng = () => number;
+type Rng = () => number;
 
 const shuffle = <T>(items: T[], rng: Rng): T[] => {
   const out = [...items];
@@ -116,7 +116,7 @@ const pickDistractors = (target: PracticeChord, candidates: PracticeChord[], cou
   return [...close, ...rest];
 };
 
-export const OPTION_COUNT = 4;
+const OPTION_COUNT = 4;
 
 /**
  * `pool` is what wrong answers may be drawn from: every chord in the range, so

@@ -8,12 +8,12 @@ import { STANDARD_TUNING, type GuitarTuning } from "./tunings";
 // grip and the open tunings fall out of the same arithmetic.
 
 /** The strings a power chord's root sits on: 6th (lowest) and 5th. */
-export const POWER_CHORD_ROOT_STRINGS = [0, 1] as const;
+const POWER_CHORD_ROOT_STRINGS = [0, 1] as const;
 
 /** Past this, the root an octave up is dropped rather than stretched for. */
 const MAX_REACH = 3;
 
-export interface PowerChordShape {
+interface PowerChordShape {
   /** Stable per root string, so a chord pinned to it survives a type change. */
   id: string;
   /** Index into the tuning, lowest string first (0 is the 6th string). */

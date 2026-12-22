@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ChevronDown, LogIn, LogOut, Menu, UserPlus, X } from "lucide-react";
+import { LogIn, LogOut, Menu, UserPlus, X } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { useAuth } from "@/app/hooks/useAuth";
 import { cn } from "@/app/lib/utils";
@@ -16,23 +16,15 @@ import { workspaceOf, type WorkspaceId } from "@/app/lib/workspaces";
 import { APP_PARAM, toolApp } from "@/app/lib/toolApps";
 import { TOOL_PAGES } from "@/app/lib/seo";
 
-type HeaderMenuModule = typeof import("./HeaderMenu");
-/** The dropdown loads on first use; hovering a trigger starts it early. */
-const loadHeaderMenu = (): Promise<HeaderMenuModule> => import("./HeaderMenu");
-
 type ToolWindowsModule = typeof import("./toolWindow/ToolWindows");
-/** Likewise the tool windows (see WINDOW_TOOLS). */
+/** The tool windows load on first use (see WINDOW_TOOLS). */
 const loadToolWindows = (): Promise<ToolWindowsModule> => import("./toolWindow/ToolWindows");
-
-export type Category = "Music" | "Guitar" | "Trading" | "Tools" | "Education" | "Experiments";
-
-const CATEGORIES: Category[] = ["Music", "Guitar", "Trading", "Tools", "Education", "Experiments"];
 
 /**
  * The header shows one mode's tools at a time; the picker in the top-left
  * corner swaps the menu between them.
  */
-export type Mode = "Music" | "Trading" | "Workout" | "Education" | "Analytics";
+type Mode = "Music" | "Trading" | "Workout" | "Education" | "Analytics";
 
 const MODES: Mode[] = ["Music", "Trading", "Workout", "Education", "Analytics"];
 /** Analytics is for signed-in people only; its one page is behind sign-in too. */
@@ -79,37 +71,33 @@ const useInstalledTool = () => useSyncExternalStore(noSubscription, installedToo
 export const LINKS: {
   href: string;
   text: string;
-  category: Category;
   mode: Mode;
   auth?: boolean;
-  /** Its own link in the header bar rather than an item in its category's menu. */
-  topLevel?: boolean;
 }[] = [
   // Songwriter and Recorder lead. The guitar tools follow in the order a song
   // takes shape: pick a progression, place it in a key, voice the chords,
   // find the melody's scale.
-  { href: "/music/songwriter", mode: "Music", text: "Songwriter", category: "Music", topLevel: true },
-  { href: "/music/recorder", mode: "Music", text: "Recorder", category: "Music", topLevel: true },
-  { href: "/music/progressions", mode: "Music", text: "Progressions", category: "Guitar", topLevel: true },
-  { href: "/music/circle-of-fifths", mode: "Music", text: "Circle of Fifths", category: "Guitar", topLevel: true },
-  { href: "/music/chord-chart", mode: "Music", text: "Chord Chart", category: "Guitar", topLevel: true },
-  { href: "/music/chord-finder", mode: "Music", text: "Chord Finder", category: "Guitar", topLevel: true },
-  { href: "/music/chord-practice", mode: "Music", text: "Chord Practice", category: "Guitar", topLevel: true },
-  { href: "/music/scale-tool", mode: "Music", text: "Scales", category: "Guitar", topLevel: true },
-  { href: "/music/tuner", mode: "Music", text: "Tuner", category: "Guitar", topLevel: true },
-  { href: "/music/voice-range", mode: "Music", text: "Voice Range", category: "Guitar", topLevel: true },
+  { href: "/music/songwriter", mode: "Music", text: "Songwriter" },
+  { href: "/music/recorder", mode: "Music", text: "Recorder" },
+  { href: "/music/progressions", mode: "Music", text: "Progressions" },
+  { href: "/music/circle-of-fifths", mode: "Music", text: "Circle of Fifths" },
+  { href: "/music/chord-chart", mode: "Music", text: "Chord Chart" },
+  { href: "/music/chord-finder", mode: "Music", text: "Chord Finder" },
+  { href: "/music/chord-practice", mode: "Music", text: "Chord Practice" },
+  { href: "/music/scale-tool", mode: "Music", text: "Scales" },
+  { href: "/music/tuner", mode: "Music", text: "Tuner" },
+  { href: "/music/voice-range", mode: "Music", text: "Voice Range" },
   // Tools
-  { href: "/trading/algo-backtest", mode: "Trading", text: "Backtester", category: "Tools", topLevel: true },
-  { href: "/trading/trading-leaderboard", mode: "Trading", text: "Leaderboard", category: "Tools", topLevel: true },
-  { href: "/trading/strategy-deployments", mode: "Trading", text: "Deployments", category: "Tools", topLevel: true },
-  { href: "/workout/workout-tracker", mode: "Workout", text: "Workout", category: "Tools", topLevel: true },
-  { href: "/workout/timer", mode: "Workout", text: "Timer", category: "Tools", topLevel: true },
-  { href: "/education/tools", mode: "Education", text: "All tools", category: "Education", topLevel: true },
-  { href: "/education/space-math", mode: "Education", text: "Space Math", category: "Education", topLevel: true },
-  { href: "/education/letter-monster", mode: "Education", text: "Letter Monster", category: "Education", topLevel: true },
-  { href: "/education/learning-progress", mode: "Education", text: "Learning Progress", category: "Education", topLevel: true },
-  ...ANALYTICS_TABS.map(({ href, text }) => ({ href, text, mode: "Analytics" as const, category: "Tools" as const, topLevel: true, auth: true })),
-  // Experiments
+  { href: "/trading/algo-backtest", mode: "Trading", text: "Backtester" },
+  { href: "/trading/trading-leaderboard", mode: "Trading", text: "Leaderboard" },
+  { href: "/trading/strategy-deployments", mode: "Trading", text: "Deployments" },
+  { href: "/workout/workout-tracker", mode: "Workout", text: "Workout" },
+  { href: "/workout/timer", mode: "Workout", text: "Timer" },
+  { href: "/education/tools", mode: "Education", text: "All tools" },
+  { href: "/education/space-math", mode: "Education", text: "Space Math" },
+  { href: "/education/letter-monster", mode: "Education", text: "Letter Monster" },
+  { href: "/education/learning-progress", mode: "Education", text: "Learning Progress" },
+  ...ANALYTICS_TABS.map(({ href, text }) => ({ href, text, mode: "Analytics" as const, auth: true })),
 ];
 
 /**
@@ -118,7 +106,7 @@ export const LINKS: {
  * no longer repeats it as a title.
  */
 const PAGE_NAMES = [...TOOL_PAGES.map((t) => ({ href: t.path, name: t.name })), ...LINKS.map((l) => ({ href: l.href, name: l.text }))];
-export function pageNameOf(path: string): string | undefined {
+function pageNameOf(path: string): string | undefined {
   let best: { href: string; name: string } | undefined;
   for (const p of PAGE_NAMES) {
     if ((path === p.href || path.startsWith(`${p.href}/`)) && (!best || p.href.length > best.href.length)) best = p;
@@ -134,8 +122,8 @@ const focusRing =
 
 /**
  * The site's navigation, across the top of every page. It replaced a 16rem
- * sidebar that cost every tool that much width. On desktop each category is a
- * menu; below lg the whole list folds into one panel under the bar.
+ * sidebar that cost every tool that much width. On desktop the mode's tools
+ * are links in the bar; below lg they fold into one panel under it.
  */
 export default function Header() {
   const pathname = usePathname();
@@ -144,8 +132,6 @@ export default function Header() {
   const here = pathname === "/login" || pathname === "/register" ? returnTo : pathname;
   const { user, loading: authLoading, signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [MenuComponent, setMenuComponent] = useState<HeaderMenuModule["default"] | null>(null);
-  const [firstOpen, setFirstOpen] = useState<Category | null>(null);
   /** The tool windows open, in stacking order: the last is in front. */
   const [windows, setWindows] = useState<string[]>([]);
   const [ToolWindows, setToolWindows] = useState<ToolWindowsModule["default"] | null>(null);
@@ -252,11 +238,7 @@ export default function Header() {
   // Signed out (or signed out since), Analytics isn't offered: fall back to Music.
   const shownMode: Mode = !user && mode === "Analytics" ? "Music" : mode;
   const visible = LINKS.filter((link) => link.mode === shownMode && (!link.auth || !!user));
-  const topLinks = visible.filter((link) => link.topLevel);
-  const groups = CATEGORIES.map((category) => ({
-    category,
-    items: visible.filter((link) => link.category === category && !link.topLevel),
-  })).filter((g) => g.items.length > 0);
+  const topLinks = visible;
 
   // A top-level tool stays lit on its sub-pages too (a song open in the
   // songwriter is still the songwriter).
@@ -340,45 +322,6 @@ export default function Header() {
               {text}
             </Link>
           ))}
-          {groups.map(({ category, items }) => {
-            const active = items.some((i) => i.href === pathname);
-            const triggerClassName = cn(
-              "flex h-8 items-center gap-1 whitespace-nowrap rounded-md px-2.5 text-13 font-medium",
-              "transition-colors duration-120 ease-ui motion-reduce:transition-none",
-              focusRing,
-              active ? "bg-surface-overlay text-ink-primary" : "text-ink-muted hover:bg-surface-overlay hover:text-ink-primary"
-            );
-            if (MenuComponent) {
-              return (
-                <MenuComponent
-                  key={category}
-                  category={category}
-                  items={items}
-                  pathname={pathname}
-                  triggerClassName={triggerClassName}
-                  defaultOpen={firstOpen === category}
-                />
-              );
-            }
-            return (
-              <button
-                data-track='header.first-open'
-                key={category}
-                type='button'
-                aria-haspopup='menu'
-                aria-expanded={false}
-                className={triggerClassName}
-                onPointerEnter={() => void loadHeaderMenu()}
-                onClick={() => {
-                  setFirstOpen(category);
-                  void loadHeaderMenu().then((m) => setMenuComponent(() => m.default));
-                }}
-              >
-                {category}
-                <ChevronDown className='h-3.5 w-3.5' aria-hidden />
-              </button>
-            );
-          })}
           </div>
         </nav>
 
@@ -450,33 +393,6 @@ export default function Header() {
                 ))}
               </div>
             )}
-            <div className='grid grid-cols-2 gap-x-4 gap-y-5'>
-              {groups.map(({ category, items }) => (
-                <div key={category} className='flex flex-col'>
-                  <p className='px-3 mb-1 text-10 font-semibold uppercase tracking-wider text-ink-muted'>
-                    {category}
-                  </p>
-                  {items.map(({ href, text }) => (
-                    <Link
-                      data-track='header.menu-open-4'
-                      key={href}
-                      href={href}
-                      onClick={() => setMenuOpen(false)}
-                      aria-current={pathname === href ? "page" : undefined}
-                      className={cn(
-                        "rounded-md px-3 py-2 text-13 font-medium",
-                        focusRing,
-                        pathname === href
-                          ? "bg-primary-solid text-ink-on-primary"
-                          : "text-ink-muted hover:bg-surface-overlay hover:text-ink-primary"
-                      )}
-                    >
-                      {text}
-                    </Link>
-                  ))}
-                </div>
-              ))}
-            </div>
             <div className='mt-4 border-t border-line-subtle pt-4 lg:hidden'>{authButton}</div>
           </nav>
         </>

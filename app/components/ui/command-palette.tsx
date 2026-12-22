@@ -32,7 +32,7 @@ interface CommandPaletteContext {
 
 const Ctx = createContext<CommandPaletteContext | null>(null);
 
-export function useCommandPalette(): CommandPaletteContext {
+function useCommandPalette(): CommandPaletteContext {
   const ctx = useContext(Ctx);
   if (!ctx) throw new Error("useCommandPalette must be used inside CommandPaletteProvider");
   return ctx;

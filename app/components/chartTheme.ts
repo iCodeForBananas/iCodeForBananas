@@ -43,7 +43,7 @@ function resolveColor(css: string, alpha = 1): string {
   return `rgba(${r}, ${g}, ${b}, ${Math.round((a / 255) * alpha * 1000) / 1000})`;
 }
 
-export function readChartTheme(): ChartTheme {
+function readChartTheme(): ChartTheme {
   const cs = getComputedStyle(document.documentElement);
   const token = (name: string) => cs.getPropertyValue(name).trim();
   return {

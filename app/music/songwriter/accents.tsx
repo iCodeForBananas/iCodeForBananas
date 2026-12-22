@@ -437,7 +437,7 @@ const ORGANIC = "Organic & acoustic";
 const ELECTRONIC = "Electronic";
 const BRIGHT = "Uplifting & bright";
 
-export const ACCENT_VARIATIONS: AccentVariation[] = [
+const ACCENT_VARIATIONS: AccentVariation[] = [
   // ── Organic ────────────────────────────────────────────────────────────────
   {
     name: "Egg Shaker",

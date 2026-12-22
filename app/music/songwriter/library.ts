@@ -10,7 +10,7 @@ export type Density = "comfortable" | "compact";
  */
 export type SortOrder = "alphabetical" | "recent";
 
-export interface LibraryEntry {
+interface LibraryEntry {
   id: string;
   title?: string | null;
   artist?: string | null;
@@ -37,7 +37,7 @@ export const searchLibrary = <T extends LibraryEntry>(entries: T[], query: strin
  * A song as the sort sees it. Favorites are a property of the song rather than
  * of the ordering, which is why they are read here and not passed in.
  */
-export interface SortableEntry {
+interface SortableEntry {
   title?: string | null;
   updated_at?: string | null;
   metadata?: { favorite?: boolean } | null;
