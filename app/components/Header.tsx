@@ -105,7 +105,12 @@ export const LINKS: {
  * the Songwriter), for the header's top-left corner: the page itself
  * no longer repeats it as a title.
  */
-const PAGE_NAMES = [...TOOL_PAGES.map((t) => ({ href: t.path, name: t.name })), ...LINKS.map((l) => ({ href: l.href, name: l.text }))];
+const PAGE_NAMES = [
+  ...TOOL_PAGES.map((t) => ({ href: t.path, name: t.name })),
+  ...LINKS.map((l) => ({ href: l.href, name: l.text })),
+  // Not a tool, but a page of its own: without it the corner repeats the workspace.
+  { href: "/music/songs", name: "Songs" },
+];
 function pageNameOf(path: string): string | undefined {
   let best: { href: string; name: string } | undefined;
   for (const p of PAGE_NAMES) {
@@ -251,13 +256,13 @@ export default function Header() {
       <Button data-track='header.sign-out' variant='ghost' onClick={signOut} aria-label='Sign out' title='Sign out'>
         <LogOut className='h-4 w-4' />
         {/* Icon only on narrower desktops, so Music's links fit beside it. */}
-        <span className='lg:max-[1439px]:hidden'>Sign out</span>
+        <span className='lg:max-[1535px]:hidden'>Sign out</span>
       </Button>
     ) : (
       <Button asChild variant='ghost'>
         <Link data-track='header.sign-in' href={authHref("/login", here)} aria-label='Sign in' title='Sign in'>
           <LogIn className='h-4 w-4' />
-          <span className='lg:max-[1439px]:hidden'>Sign in</span>
+          <span className='lg:max-[1535px]:hidden'>Sign in</span>
         </Link>
       </Button>
     );
@@ -275,7 +280,8 @@ export default function Header() {
           data-track='header.logo'
           href={tool ? tool.tool.path : inApp && workspace ? `/${workspace.id}` : "/"}
           className={cn(
-            "min-w-0 truncate font-display text-14 font-semibold uppercase tracking-[0.18em] text-primary-text lg:shrink-0",
+            // On desktop a long tool name is cut short before it pushes the tool links into the menu.
+            "min-w-0 truncate font-display text-14 font-semibold uppercase tracking-[0.18em] text-primary-text lg:max-w-[13rem] xl:max-w-[18rem]",
             focusRing
           )}
         >
@@ -302,15 +308,17 @@ export default function Header() {
           aria-label='Main'
           aria-hidden={collapsed || undefined}
         >
-          <div ref={navInnerRef} className='flex w-max shrink-0 items-center gap-1'>
+          <div ref={navInnerRef} className='flex w-max shrink-0 items-center gap-0.5'>
           {topLinks.map(({ href, text }) => (
             <Link
               data-track='header.nav-link'
               key={href}
               href={href}
               aria-current={isCurrent(href) ? "page" : undefined}
+              // A dozen links in view would otherwise download a dozen tools up front.
+              prefetch={false}
               className={cn(
-                "flex h-8 items-center whitespace-nowrap rounded-md px-2.5 text-13 font-medium",
+                "flex h-8 items-center whitespace-nowrap rounded-md px-2 text-13 font-medium",
                 "transition-colors duration-120 ease-ui motion-reduce:transition-none",
                 focusRing,
                 isCurrent(href)
@@ -380,7 +388,7 @@ export default function Header() {
                     onClick={() => setMenuOpen(false)}
                     aria-current={isCurrent(href) ? "page" : undefined}
                     className={cn(
-                      "rounded-md px-3 py-2 text-14 font-semibold",
+                      "flex min-h-11 items-center rounded-md px-3 py-2 text-14 font-semibold",
                       focusRing,
                       isCurrent(href)
                         ? "bg-primary-solid text-ink-on-primary"

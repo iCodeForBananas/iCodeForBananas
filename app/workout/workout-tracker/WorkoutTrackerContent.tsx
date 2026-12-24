@@ -10,10 +10,10 @@ import { Bento } from "@/app/components/ui/bento";
 import { Flex, Select, Text, TextField } from "@radix-ui/themes";
 import { Button } from "@/app/components/ui/button";
 import { X } from "lucide-react";
-import Link from "next/link";
 import { PERCENTILE_LIFTS, latestWeights, percentileBand, populationPercentile } from "./percentile";
 import { liftCoverage } from "./coverage";
 import { loadCachedLogs, saveCachedLogs } from "./logCache";
+import SignInPrompt from "@/app/components/SignInPrompt";
 
 // Recharts is most of this page's JavaScript and the chart only shows once
 // there are logs, so it loads then.
@@ -378,18 +378,9 @@ export default function WorkoutTrackerContent() {
   if (!authLoading && !user) {
     return (
       <BentoPageLayout title="Workout Tracker">
-        <Bento className='max-w-md mx-auto text-center'>
-          <p className='text-15 font-semibold text-ink-primary'>Sign in to track your workouts</p>
-          <p className='mt-2 text-13 text-ink-muted'>Your log is private to your account.</p>
-          <div className='mt-4 flex justify-center gap-2'>
-            <Button asChild variant='primary'>
-              <Link data-track='workout-tracker.sign-in' href='/login?returnTo=/workout/workout-tracker'>Sign in</Link>
-            </Button>
-            <Button asChild variant='secondary'>
-              <Link data-track='workout-tracker.create-account' href='/register?returnTo=/workout/workout-tracker'>Create account</Link>
-            </Button>
-          </div>
-        </Bento>
+        <SignInPrompt track='workout-tracker' returnTo='/workout/workout-tracker' title='Sign in to track your workouts'>
+          Your log is private to your account.
+        </SignInPrompt>
       </BentoPageLayout>
     );
   }

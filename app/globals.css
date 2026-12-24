@@ -129,6 +129,18 @@
   :where(.rt-BaseButton.rt-variant-ghost.rt-r-size-4) {
     height: var(--space-8);
   }
+
+  /* On a touch screen nothing is smaller than a fingertip: the two compact
+     sizes (24 and 32px) grow to 40px, and an icon button stays square. */
+  @media (pointer: coarse) {
+    :where(.rt-BaseButton.rt-r-size-1, .rt-BaseButton.rt-r-size-2) {
+      min-height: 40px;
+    }
+
+    :where(.rt-IconButton.rt-r-size-1, .rt-IconButton.rt-r-size-2) {
+      min-width: 40px;
+    }
+  }
 }
 
 /* Radix portals its menus, selects, popovers, tooltips and dialogs to the end

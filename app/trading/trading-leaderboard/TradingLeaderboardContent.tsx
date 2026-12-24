@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import dynamic from "next/dynamic";
 import { Skeleton } from "@radix-ui/themes";
-import Link from "next/link";
 import { ArrowDown, ArrowUp, Check, LineChart as LineChartIcon, MessageSquareText, RotateCw } from "lucide-react";
 import ClientOnly from "@/app/lib/ClientOnly";
 import BentoPageLayout from "@/app/components/BentoPageLayout";
@@ -22,6 +21,7 @@ import { DEFAULT_SORT, nextSort, sortCurves, type Sort, type SortKey } from "./l
 import { loadDeploymentConfigs, loadEquityCurves, loadSnapshotPnl, loadTradeLedgers } from "@/app/lib/tradingHistorySource";
 import { useAuth } from "@/app/hooks/useAuth";
 import PageLoading from "@/app/components/PageLoading";
+import SignInPrompt from "@/app/components/SignInPrompt";
 import { colorAt, dashAt } from "./series";
 
 // Recharts is most of this page's JavaScript; it loads while the curves are fetched.
@@ -792,16 +792,9 @@ function Leaderboard({ deploymentConfigs = [], signedIn }: { deploymentConfigs?:
   if (!signedIn) {
     return (
       <BentoPageLayout title="Trading Leaderboard">
-        <PageMessage
-          title="Sign in to see your leaderboard"
-          action={
-            <Button asChild variant="secondary">
-              <Link data-track='trading-leaderboard.sign-in' href="/login?returnTo=/trading/trading-leaderboard">Sign in</Link>
-            </Button>
-          }
-        >
+        <SignInPrompt track='trading-leaderboard' returnTo='/trading/trading-leaderboard' title='Sign in to see your leaderboard'>
           The leaderboard ranks the strategies you&apos;ve deployed. Each account sees only its own.
-        </PageMessage>
+        </SignInPrompt>
       </BentoPageLayout>
     );
   }

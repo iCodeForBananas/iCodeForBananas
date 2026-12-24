@@ -2,7 +2,6 @@
 
 import { useState, useMemo, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import {
   Plus,
   Trash2,
@@ -37,6 +36,7 @@ import { useSongbookPortal } from "./portal";
 import { track } from "@/app/lib/analytics";
 import { labelsOf } from "./labels";
 import LabelsDialog, { LabelChip } from "./LabelsDialog";
+import SignInPrompt from "@/app/components/SignInPrompt";
 
 /**
  * The full-page library, reached from the header link and from "Back to
@@ -151,16 +151,9 @@ export default function LeadSheetList() {
   if (!user) {
     return (
       <div className='flex flex-col flex-1 min-h-0'>
-        <div className='flex-1 flex flex-col items-center justify-center text-center'>
-          <p className='text-ink-muted mb-6'>Sign in to create and manage your lead sheets.</p>
-          <Link
-            data-track='songwriter.sign-in'
-            href='/login?returnTo=%2Fsongwriter'
-            className='inline-block rounded-md bg-surface-base px-6 py-2 text-sm font-medium text-primary-text'
-          >
-            Sign In
-          </Link>
-        </div>
+        <SignInPrompt track='songwriter' returnTo='/music/songwriter' title='Sign in to write songs'>
+          Your lead sheets are saved to your account, and you choose which ones to share.
+        </SignInPrompt>
       </div>
     );
   }
