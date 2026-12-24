@@ -219,7 +219,8 @@ never needs the CDK packages).
 A scheduled Claude task runs every weekday after the close and keeps the
 paper portfolio evolving on its own: it cuts what isn't working, backtests
 variants and new candidates, deploys the ones that pass, and reports in its
-project thread (one line on quiet days). Its rules are in
+project thread with a full report every run (each strategy reviewed, plus
+the backtests and search it ran). Its rules are in
 [`AGENT.md`](AGENT.md). It needs no AWS access; everything goes through the
 site:
 

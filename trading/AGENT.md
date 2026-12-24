@@ -60,6 +60,7 @@ mcp get_trading_review_data '{"fill_days":30}'
   gh api <archive_download_url> > search.zip && unzip -o search.zip
   ```
   Use it when the local search finds nothing, or once a week to sweep wide.
+  Its artifact's numbers go in the report like a local search's.
 - **Multi-timeframe strategies:** `mtf-trend-pullback` and `mtf-breakout` take
   their trend from the last finished day (intraday bars) or week (daily bars)
   of the same series (`app/strategies/higher-timeframe.ts`), so they run live
@@ -104,13 +105,17 @@ trades or 15 trading days live, whichever comes first.
 3. **Change.** When cutting, sweep the same strategy and symbol (and the
    neighbouring intervals), e.g. `find-strategy.ts --strategies <id> --symbols <SYM>`. If a variant passes the bar below and differs in a
    way that addresses why it failed, deploy it in the same run.
-4. **Explore.** If fewer than 20 are enabled and the agent deployed fewer than
-   2 in the last 5 trading days (see `agentLog`), run `find-strategy.ts` and
-   keep searching (widen `--minutes`, try another `--seed`) until it finds a
-   deployable candidate or 30 minutes of searching turn up nothing. Of the
-   finds, prefer liquid symbols and strategy types the portfolio lacks (it is
-   mostly IBS and EMA today), then deploy it with its backtest attached. A
-   day with no find is fine: say so in the report.
+4. **Search, every run.** Always run `find-strategy.ts` (at least
+   `--minutes 10`), even when nothing will be deployed today, so every report
+   shows what was tested. Whether a find may be *deployed* is separate: only if
+   fewer than 20 are enabled and the agent deployed fewer than 2 in the last 5
+   trading days (see `agentLog`). When deploying is allowed, keep searching
+   (widen `--minutes`, try another `--seed`) until a deployable candidate turns
+   up or 30 minutes of searching find nothing. Of the finds, prefer liquid
+   symbols and strategy types the portfolio lacks (it is mostly IBS and EMA
+   today), then deploy it with its backtest attached. When deploying is not
+   allowed, report the finds as candidates for a later run. A day with no find
+   is fine: say so in the report.
 5. **The bar for any deployment:** at least 30 backtest trades, in-sample and
    out-of-sample return both positive, out-of-sample return better than
    out-of-sample buy and hold for long-only, profit factor at least 1.2, max
@@ -125,12 +130,31 @@ trades or 15 trading days live, whichever comes first.
 
 ## Report
 
-The run's final message is the report, in its thread in the project:
+Every run writes the same full report, quiet day or not. It is the run's final
+message in its thread in the project, and also a file:
+`/mnt/project-files/trading-reports/<YYYY-MM-DD>.md` (attach it to the final
+message). No em dashes. Sections, in order:
 
-- Nothing changed and nothing is near a rule: one line, `No changes today.`
-  plus the portfolio's return today and overall.
-- Otherwise: one summary sentence, then **Did** (each action, the deployment
-  id and the numbers behind it, and any strategy written and shipped),
-  **Searched** (how much: candidates, backtests, local or Actions),
-  **Watching** (at most 3), and **Next** (what would make it act tomorrow). Under 300 words, no em dashes.
-- If a tool fails, report the exact error and what was and wasn't done.
+1. **Summary.** One or two sentences: what changed today, the portfolio's
+   return today and overall, enabled count out of 20.
+2. **Strategy review.** A table with one row per deployment, enabled or
+   paused: id, strategy, symbol and interval, age (trades and trading days,
+   `young` as defined above), live return, daily Sharpe, current
+   drawdown, closed trades, its backtest out-of-sample return, and the
+   **decision** (keep, watch, cut, change, pause) with the rule that drove
+   it, e.g. `keep (young)` or `cut (rule 2: -7.1%, Sharpe -0.4)`. Note any
+   `reportingWithoutSettings` rows and last errors under the table.
+3. **Backtests and search.** What ran: the command and seed, local or
+   Actions, strategies, symbols and intervals covered, number of backtests,
+   minutes. Then a table of the finds (strategy, symbol, interval, shorts,
+   params, trades, in-sample %, out-of-sample %, buy and hold %, profit
+   factor, max drawdown, neighbour pass rate, `deployableNow`), and the best
+   3 near misses with the bar they failed. Include any sweeps run for rule 3
+   and any strategy written today and how its search went.
+4. **Did.** Each action with the deployment id and the numbers behind it, or
+   `No changes`, and why: for each find not deployed, the reason (rule 4 or 6
+   limit, not in the Lambda yet, symbol already live).
+5. **Next.** What would make it act on the next run, and the up to 3
+   deployments closest to a rule.
+
+If a tool fails, report the exact error and what was and wasn't done.
