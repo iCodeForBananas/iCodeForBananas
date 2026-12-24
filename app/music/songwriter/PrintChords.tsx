@@ -40,7 +40,7 @@ export function PrintChords({ sheet, transposeSteps = 0 }: { sheet: LeadSheet; t
     >
       {chords.map((c) => (
         <div key={c.symbol} style={{ zoom: 0.8, breakInside: "avoid" }}>
-          <ChordDiagram shape={c.shape!} label={c.symbol} useFlats={c.symbol.includes("b")} tuning={tuning} dotColor='#111' />
+          <ChordDiagram shape={c.shape!} label={c.symbol} useFlats={c.symbol.includes("b")} tuning={tuning} dotColor='#111' fixedSize />
         </div>
       ))}
     </div>

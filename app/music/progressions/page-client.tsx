@@ -264,7 +264,7 @@ function FilterSelect({
   const active = value !== ANY && value !== "feeling";
   return (
     <label className="flex min-w-0 flex-col gap-0.5">
-      <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">{label}</span>
+      <span className="text-12 font-semibold uppercase tracking-wider text-ink-muted">{label}</span>
       <Select.Root size="2" value={value} onValueChange={onChange}>
         <Select.Trigger
           aria-label={label}
@@ -494,7 +494,7 @@ export default function ProgressionsTool() {
         aria-label="Filter progressions"
       >
         <label className="col-span-2 flex min-w-0 flex-col gap-0.5 sm:col-span-3 lg:min-w-56 lg:flex-1">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">Search</span>
+          <span className="text-12 font-semibold uppercase tracking-wider text-ink-muted">Search</span>
           <input
             data-track='progressions.search-progressions'
             type="search"
@@ -646,7 +646,7 @@ export default function ProgressionsTool() {
             className="[content-visibility:auto] [contain-intrinsic-size:auto_480px]"
           >
             <p
-              className="sticky top-0 z-10 border-b border-line-subtle bg-surface-sunken px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted"
+              className="sticky top-0 z-10 border-b border-line-subtle bg-surface-sunken px-3 py-2 text-12 font-semibold uppercase tracking-wider text-ink-muted"
               title={group.blurb}
             >
               {group.label}
@@ -671,7 +671,7 @@ export default function ProgressionsTool() {
                       scanned for, so it gets the fixed column and the left
                       edge. Long ones wrap inside it rather than truncating —
                       half a progression is worse than a taller row. */}
-                  <span className="w-24 shrink-0 pt-px font-mono text-[11px] leading-snug text-ink-muted">
+                  <span className="w-24 shrink-0 pt-px font-mono text-12 leading-snug text-ink-muted">
                     {p.pattern}
                   </span>
                   <span className="min-w-0 flex-1">
@@ -679,12 +679,12 @@ export default function ProgressionsTool() {
                       <span className="text-sm font-medium text-ink-primary">{p.name}</span>
                       <EnergyMeter energy={p.energy} />
                     </span>
-                    <span className="block text-[11px] leading-snug text-ink-muted">{p.style}</span>
+                    <span className="block text-12 leading-snug text-ink-muted">{p.style}</span>
                     {/* Short-form songwriting themes this progression suits —
                         craft judgment, not research; see THEME_TAGS. Only the
                         "Most Popular" shortlist carries these. */}
                     {p.themes && p.themes.length > 0 && (
-                      <span className="block text-[10px] leading-snug text-ink-muted">
+                      <span className="block text-12 leading-snug text-ink-muted">
                         {p.themes.join(" · ")}
                       </span>
                     )}
@@ -821,11 +821,11 @@ export default function ProgressionsTool() {
                       <span className="w-10 shrink-0 font-mono text-xs text-ink-muted">{n.roman}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm font-medium text-ink-primary">{label}</span>
-                        <span className="block text-[11px] text-ink-muted">{n.role}</span>
+                        <span className="block text-12 text-ink-muted">{n.role}</span>
                       </span>
                       {pct && (
                         <span className="flex w-14 shrink-0 flex-col items-end gap-0.5">
-                          <span className="text-[11px] tabular-nums text-ink-muted">{pct}</span>
+                          <span className="text-12 tabular-nums text-ink-muted">{pct}</span>
                           <span className="h-1 w-full overflow-hidden rounded-full bg-line-subtle">
                             <span className="block h-full bg-primary-solid" style={{ width: `${Math.max(4, n.share * 100)}%` }} />
                           </span>

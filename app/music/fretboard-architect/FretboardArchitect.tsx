@@ -245,7 +245,7 @@ const FretCell = React.memo(function FretCell({ info }: { info: CellInfo }) {
     <div
       style={{
         width: 32, height: 26, display: "flex", alignItems: "center",
-        justifyContent: "center", fontSize: 9, fontWeight,
+        justifyContent: "center", fontSize: 12, fontWeight,
         background: bg, color: textColor, border,
         borderRadius: 3, cursor: "default", opacity,
         transition: "background 0.15s",
@@ -330,20 +330,19 @@ export default function FretboardArchitect() {
   const reversedTuning = [...tuning].reverse();
 
   return (
-    <div style={{ display:"flex", flexDirection:"column", height:"100%", background:"var(--ds-color-surface-base)", color:"var(--ds-color-text-primary)", fontFamily:"monospace", minHeight:"100vh" }}>
-      {/* Top Bar */}
-      <div style={{ padding:"8px 16px", borderBottom:"1px solid var(--ds-color-border-subtle)", display:"flex", alignItems:"center", gap:16 }}>
-        <h1 style={{ margin:0, fontSize:16, fontWeight:"bold", color:"var(--ds-color-primary-text)", letterSpacing:1 }}>
-          FRETBOARD ARCHITECT
-        </h1>
-        <span style={{ fontSize:11, color:"var(--ds-color-text-muted)" }}>
+    <div className="flex min-h-screen flex-col md:h-full" style={{ background:"var(--ds-color-surface-base)", color:"var(--ds-color-text-primary)", fontFamily:"monospace" }}>
+      {/* Top Bar. The site header already names the tool, so the page title is for screen readers only. */}
+      <div className="flex items-center gap-4 px-4 py-2" style={{ borderBottom:"1px solid var(--ds-color-border-subtle)" }}>
+        <h1 className="sr-only">Fretboard Architect</h1>
+        <span style={{ fontSize:12, color:"var(--ds-color-text-muted)" }}>
           {root} {scaleName} · {TOTAL_FRETS} frets · {TUNING_PRESETS[tuningKey].label}
         </span>
       </div>
 
-      <div style={{ display:"flex", flex:1, overflow:"hidden" }}>
+      {/* Below md the controls stack above the fretboard; from md up they are a sidebar. */}
+      <div className="flex flex-1 flex-col md:flex-row md:overflow-hidden">
         {/* ── Left Control Panel ── */}
-        <div style={{ width:220, background:"var(--ds-color-surface-sunken)", borderRight:"1px solid var(--ds-color-border-subtle)", overflowY:"auto", padding:12, flexShrink:0, display:"flex", flexDirection:"column", gap:14 }}>
+        <div className="flex w-full flex-col gap-3.5 border-b border-line-subtle p-3 md:w-[220px] md:shrink-0 md:overflow-y-auto md:border-b-0 md:border-r" style={{ background:"var(--ds-color-surface-sunken)" }}>
 
           {/* Tuning */}
           <Section title="TUNING">
@@ -352,16 +351,16 @@ export default function FretboardArchitect() {
                 {TUNING_PRESETS[k].label.split(" ")[0]}
               </RadioBtn>
             ))}
-            <div style={{ fontSize:10, color:"var(--ds-color-text-muted)", marginTop:4 }}>
+            <div style={{ width:"100%", fontSize: 12, color:"var(--ds-color-text-muted)", marginTop:4 }}>
               {reversedTuning.slice().reverse().join(" – ")}
             </div>
           </Section>
 
           {/* Key & Scale */}
           <Section title="KEY">
-            <div style={{ display:"flex", flexWrap:"wrap", gap:4 }}>
+            <div style={{ width:"100%", display:"flex", flexWrap:"wrap", gap:4 }}>
               {ALL_ROOTS.map(r => (
-                <Button data-track='fretboard-architect.root' key={r} size="sm" onClick={() => setRoot(r)} aria-pressed={root === r}
+                <Button data-track='fretboard-architect.root' key={r} size="sm" className="pointer-coarse:h-10" onClick={() => setRoot(r)} aria-pressed={root === r}
                   variant={root === r ? "primary" : "secondary"}>
                   {r}{ENHARMONIC[r] ? `/${ENHARMONIC[r]}` : ""}
                 </Button>
@@ -371,14 +370,14 @@ export default function FretboardArchitect() {
 
           <Section title="SCALE">
             <Select.Root size="1" value={scaleName} onValueChange={setScaleName}>
-              <Select.Trigger aria-label="Scale" className="w-full" />
+              <Select.Trigger aria-label="Scale" className="w-full pointer-coarse:h-10" style={{ width:"100%" }} />
               <Select.Content position="popper">
                 {Object.keys(SCALE_DEFS).map(s => (
                   <Select.Item key={s} value={s}>{s}</Select.Item>
                 ))}
               </Select.Content>
             </Select.Root>
-            <div style={{ fontSize:10, color:"var(--ds-color-text-muted)", marginTop:4 }}>
+            <div style={{ width:"100%", fontSize: 12, color:"var(--ds-color-text-muted)", marginTop:4 }}>
               Intervals: [{scaleIntervals.join(",")}]
             </div>
           </Section>
@@ -400,9 +399,9 @@ export default function FretboardArchitect() {
               </RadioBtn>
             ))}
             {overlay === "caged" && (
-              <div style={{ marginTop:6, display:"flex", flexWrap:"wrap", gap:4 }}>
+              <div style={{ width:"100%", marginTop:6, display:"flex", flexWrap:"wrap", gap:4 }}>
                 {Object.entries(CAGED_COLORS).map(([shape, c]) => (
-                  <div key={shape} style={{ background:c.bg, color:c.text, padding:"1px 6px", borderRadius:3, fontSize:10, fontWeight:"bold" }}>
+                  <div key={shape} style={{ background:c.bg, color:c.text, padding:"1px 6px", borderRadius:3, fontSize: 12, fontWeight:"bold" }}>
                     {shape}
                   </div>
                 ))}
@@ -415,18 +414,18 @@ export default function FretboardArchitect() {
             <CheckRow checked={rangeFocus} onCheckedChange={setRangeFocus}>Enable fret masking</CheckRow>
             {rangeFocus && (
               <>
-                <div style={{ fontSize:10, color:"var(--ds-color-text-muted)", marginTop:6 }}>
+                <div style={{ width:"100%", fontSize: 12, color:"var(--ds-color-text-muted)", marginTop:6 }}>
                   Frets {rangeStart}–{rangeEnd} (span: {rangeEnd-rangeStart})
                 </div>
-                <div style={{ display:"flex", alignItems:"center", gap:4, marginTop:4 }}>
-                  <span style={{ fontSize:9, color:"var(--ds-color-text-muted)", width:20 }}>Lo</span>
-                  <Slider size="1" min={0} max={TOTAL_FRETS-1} value={[rangeStart]} aria-label="Lowest fret"
+                <div style={{ width:"100%", display:"flex", alignItems:"center", gap:4, marginTop:4 }}>
+                  <span style={{ fontSize: 12, color:"var(--ds-color-text-muted)", width:20 }}>Lo</span>
+                  <Slider size="1" className="pointer-coarse:h-10" min={0} max={TOTAL_FRETS-1} value={[rangeStart]} aria-label="Lowest fret"
                     onValueChange={([v]) => { setRangeStart(v); if(rangeEnd < v+2) setRangeEnd(v+2); }}
                     style={{ flex:1 }} />
                 </div>
-                <div style={{ display:"flex", alignItems:"center", gap:4 }}>
-                  <span style={{ fontSize:9, color:"var(--ds-color-text-muted)", width:20 }}>Hi</span>
-                  <Slider size="1" min={rangeStart+2} max={TOTAL_FRETS} value={[rangeEnd]} aria-label="Highest fret"
+                <div style={{ width:"100%", display:"flex", alignItems:"center", gap:4 }}>
+                  <span style={{ fontSize: 12, color:"var(--ds-color-text-muted)", width:20 }}>Hi</span>
+                  <Slider size="1" className="pointer-coarse:h-10" min={rangeStart+2} max={TOTAL_FRETS} value={[rangeEnd]} aria-label="Highest fret"
                     onValueChange={([v]) => setRangeEnd(v)}
                     style={{ flex:1 }} />
                 </div>
@@ -438,36 +437,36 @@ export default function FretboardArchitect() {
           <Section title="VOICING PANEL">
             <CheckRow checked={showVoicingPanel} onCheckedChange={setShowVoicingPanel}>Show voicings</CheckRow>
             {showVoicingPanel && (
-              <div style={{ marginTop:8, display:"flex", flexDirection:"column", gap:6 }}>
-                <div style={{ fontSize:10, color:"var(--ds-color-text-muted)" }}>Root</div>
+              <div style={{ width:"100%", marginTop:8, display:"flex", flexDirection:"column", gap:6 }}>
+                <div style={{ fontSize: 12, color:"var(--ds-color-text-muted)" }}>Root</div>
                 <div style={{ display:"flex", flexWrap:"wrap", gap:3 }}>
                   {ALL_ROOTS.map(r => (
-                    <Button data-track='fretboard-architect.voicing-root' key={r} size="sm" onClick={() => setVoicingRoot(r)} aria-pressed={voicingRoot === r}
+                    <Button data-track='fretboard-architect.voicing-root' key={r} size="sm" className="pointer-coarse:h-10 pointer-coarse:min-w-10" onClick={() => setVoicingRoot(r)} aria-pressed={voicingRoot === r}
                       variant={voicingRoot === r ? "primary" : "secondary"}>
                       {r}
                     </Button>
                   ))}
                 </div>
-                <div style={{ fontSize:10, color:"var(--ds-color-text-muted)" }}>Quality</div>
+                <div style={{ fontSize: 12, color:"var(--ds-color-text-muted)" }}>Quality</div>
                 {(["major","minor","dom7","maj7","m7"] as const).map(q => (
                   <RadioBtn data-track='fretboard-architect.voicing-quality' key={q} selected={voicingQuality === q} onClick={() => setVoicingQuality(q)}>
                     {q === "dom7" ? "Dominant 7" : q === "maj7" ? "Major 7" : q === "m7" ? "Minor 7" : q.charAt(0).toUpperCase()+q.slice(1)}
                   </RadioBtn>
                 ))}
-                <div style={{ fontSize:10, color:"var(--ds-color-text-muted)", marginTop:4 }}>
+                <div style={{ fontSize: 12, color:"var(--ds-color-text-muted)", marginTop:4 }}>
                   Notes: {Array.from(voicingNotes).join(" – ")}
                 </div>
                 <CheckRow checked={compareMode} onCheckedChange={setCompareMode}>Compare mode</CheckRow>
                 {compareMode && (
                   <>
-                    <div style={{ fontSize:10, color:"var(--ds-color-text-muted)" }}>Compare to</div>
+                    <div style={{ fontSize: 12, color:"var(--ds-color-text-muted)" }}>Compare to</div>
                     {(["major","minor","dom7","maj7","m7"] as const).map(q => (
                       <RadioBtn data-track='fretboard-architect.compare-quality' key={q} selected={compareQuality === q} onClick={() => setCompareQuality(q)}>
                         {q === "dom7" ? "Dominant 7" : q === "maj7" ? "Major 7" : q === "m7" ? "Minor 7" : q.charAt(0).toUpperCase()+q.slice(1)}
                       </RadioBtn>
                     ))}
                     {diffNotes.size > 0 && (
-                      <div style={{ fontSize:10, color:"var(--ds-color-track-3)", marginTop:4 }}>
+                      <div style={{ fontSize: 12, color:"var(--ds-color-track-3)", marginTop:4 }}>
                         Difference: {Array.from(diffNotes).join(" vs ")}
                       </div>
                     )}
@@ -485,17 +484,17 @@ export default function FretboardArchitect() {
         </div>
 
         {/* ── Main Area ── */}
-        <div style={{ flex:1, overflowY:"auto", padding:16, display:"flex", flexDirection:"column", gap:16 }}>
+        <div className="flex min-w-0 flex-1 flex-col gap-4 p-4 md:overflow-y-auto">
 
-          {/* Fretboard */}
-          <div style={{ overflowX:"auto" }}>
+          {/* Fretboard: scrolls sideways inside its own box when 24 frets don't fit */}
+          <div className="overflow-x-auto pb-1">
             <div style={{ display:"inline-flex", flexDirection:"column", gap:1 }}>
 
               {/* Fret numbers + markers */}
               <div style={{ display:"flex", gap:1, paddingLeft:32 }}>
                 {fretNumbers.map(({ fret, marker }) => (
                   <div key={fret} style={{
-                    width:32, textAlign:"center", fontSize:9,
+                    width:32, textAlign:"center", fontSize: 12,
                     color: marker ? "var(--ds-color-primary-text)" : "var(--ds-color-text-muted)",
                     fontWeight: marker ? "bold" : "normal",
                   }}>
@@ -513,7 +512,7 @@ export default function FretboardArchitect() {
                     const c = shape ? CAGED_COLORS[shape] : null;
                     return (
                       <div key={fret} style={{
-                        width:32, height:12, textAlign:"center", fontSize:8,
+                        width:32, height:16, lineHeight:"16px", textAlign:"center", fontSize:12,
                         background: c ? c.bg + "55" : "transparent",
                         color: c ? c.bg : "transparent",
                         borderRadius:2, fontWeight:"bold",
@@ -531,7 +530,7 @@ export default function FretboardArchitect() {
                 return (
                   <div key={sIdx} style={{ display:"flex", alignItems:"center", gap:1 }}>
                     {/* String label */}
-                    <div style={{ width:28, textAlign:"right", fontSize:9, color:"var(--ds-color-text-muted)", paddingRight:4, flexShrink:0 }}>
+                    <div style={{ width:28, textAlign:"right", fontSize: 12, color:"var(--ds-color-text-muted)", paddingRight:4, flexShrink:0 }}>
                       {openNote}
                     </div>
                     {/* Cells */}
@@ -601,7 +600,7 @@ export default function FretboardArchitect() {
           </div>
 
           {/* Legend */}
-          <div style={{ display:"flex", gap:12, flexWrap:"wrap", fontSize:10, color:"var(--ds-color-text-muted)" }}>
+          <div style={{ display:"flex", gap:12, flexWrap:"wrap", fontSize: 12, color:"var(--ds-color-text-muted)" }}>
             <LegendDot color="var(--ds-color-primary-solid)" textColor="var(--ds-color-text-on-primary)" label="Root" />
             <LegendDot color={SCALE_TONE} textColor="var(--ds-color-text-primary)" label="Scale tone" />
             <LegendDot color="var(--ds-color-surface-raised)" textColor="var(--ds-color-text-muted)" label="Non-scale" />
@@ -615,7 +614,7 @@ export default function FretboardArchitect() {
           {/* NNS Panel */}
           {showNNS && nnsChords.length > 0 && (
             <div>
-              <div style={{ fontSize:11, color:"var(--ds-color-text-muted)", marginBottom:8, textTransform:"uppercase", letterSpacing:1 }}>
+              <div style={{ fontSize: 12, color:"var(--ds-color-text-muted)", marginBottom:8, textTransform:"uppercase", letterSpacing:1 }}>
                 Nashville Number System — {root} {scaleName}
               </div>
               <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
@@ -627,14 +626,14 @@ export default function FretboardArchitect() {
                     <div style={{ fontSize:18, fontWeight:600, color:"var(--ds-color-text-primary)" }}>
                       {chord.roman}{chord.symbol}
                     </div>
-                    <div style={{ fontSize:11, color:"var(--ds-color-text-muted)" }}>{chord.chordRoot}{chord.symbol}</div>
-                    <div style={{ fontSize:9, marginTop:4, color: NNS_TENSION_COLORS[chord.tension], textTransform:"uppercase" }}>
+                    <div style={{ fontSize: 12, color:"var(--ds-color-text-muted)" }}>{chord.chordRoot}{chord.symbol}</div>
+                    <div style={{ fontSize: 12, marginTop:4, color: NNS_TENSION_COLORS[chord.tension], textTransform:"uppercase" }}>
                       {chord.tension}
                     </div>
                   </div>
                 ))}
               </div>
-              <div style={{ display:"flex", gap:16, marginTop:8, fontSize:10 }}>
+              <div style={{ display:"flex", gap:16, marginTop:8, fontSize: 12 }}>
                 <span style={{ color: NNS_TENSION_COLORS.tonic }}>■ Tonic (home)</span>
                 <span style={{ color: NNS_TENSION_COLORS.subdominant }}>■ Subdominant (transitional)</span>
                 <span style={{ color: NNS_TENSION_COLORS.dominant }}>■ Dominant (tension)</span>
@@ -656,7 +655,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       <Text as="div" size="1" weight="bold" color="gray" className="mb-2 border-b border-line-subtle pb-1 uppercase tracking-widest">
         {title}
       </Text>
-      <Flex direction="column" gap="1">
+      {/* Options wrap into a row on phones (Radix "sm" is 768px, Tailwind's md) and stack in the sidebar. */}
+      <Flex direction={{ initial: "row", sm: "column" }} wrap={{ initial: "wrap", sm: "nowrap" }} gap="1">
         {children}
       </Flex>
     </div>
@@ -665,7 +665,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 function RadioBtn({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <Button data-track='fretboard-architect.option' size="sm" onClick={onClick} aria-pressed={selected} variant={selected ? "primary" : "secondary"} className="justify-start font-mono">
+    <Button data-track='fretboard-architect.option' size="sm" onClick={onClick} aria-pressed={selected} variant={selected ? "primary" : "secondary"} className="justify-start font-mono pointer-coarse:h-10">
       {children}
     </Button>
   );
@@ -673,7 +673,7 @@ function RadioBtn({ selected, onClick, children }: { selected: boolean; onClick:
 
 function CheckRow({ checked, onCheckedChange, children }: { checked: boolean; onCheckedChange: (checked: boolean) => void; children: React.ReactNode }) {
   return (
-    <Text as="label" size="1">
+    <Text as="label" size="1" className="pointer-coarse:min-h-10 pointer-coarse:flex pointer-coarse:items-center">
       <Flex gap="2" align="center">
         <Checkbox size="1" checked={checked} onCheckedChange={(c) => onCheckedChange(c === true)} />
         {children}

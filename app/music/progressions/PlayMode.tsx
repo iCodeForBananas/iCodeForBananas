@@ -168,6 +168,7 @@ export default function PlayMode({
                     useFlats={useFlats}
                     tuning={tuning}
                     onPlay={() => c.shape && strum(shapeMidi(c.shape.frets, tuning.midi))}
+                    fixedSize
                   />
                 ) : (
                   <p className='px-4 py-8 text-center text-17 font-semibold'>{c.label}</p>

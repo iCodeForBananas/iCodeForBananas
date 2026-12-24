@@ -4834,6 +4834,17 @@
 .rt-r-fw-wrap-reverse {
     flex-wrap: wrap-reverse;
 }
+@media (min-width: 768px) {
+    .sm\:rt-r-fw-nowrap {
+        flex-wrap: nowrap;
+    }
+    .sm\:rt-r-fw-wrap {
+        flex-wrap: wrap;
+    }
+    .sm\:rt-r-fw-wrap-reverse {
+        flex-wrap: wrap-reverse;
+    }
+}
 .rt-r-gap {
     gap: var(--gap)
 }
@@ -6148,6 +6159,22 @@
 .rt-r-tw-balance {
     white-space: normal;
     text-wrap: balance;
+}
+@media (min-width: 768px) {
+    .sm\:rt-r-tw-wrap {
+        white-space: normal;
+    }
+    .sm\:rt-r-tw-nowrap {
+        white-space: nowrap;
+    }
+    .sm\:rt-r-tw-pretty {
+        white-space: normal;
+        text-wrap: pretty;
+    }
+    .sm\:rt-r-tw-balance {
+        white-space: normal;
+        text-wrap: balance;
+    }
 }
 .rt-truncate {
     overflow: hidden;

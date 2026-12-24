@@ -30,6 +30,10 @@ const HH = 30; // header height (fret numbers)
 const PR = 16; // right padding
 const PB = 12; // bottom padding
 const DR = 12; // dot radius
+/** The smallest label on the neck (note dots, "Open"), in viewBox units... */
+const LABEL = 10;
+/** ...and the neck never draws narrower than this multiple of its natural width, so no label lands under 11px on screen. */
+const MIN_SCALE = 11 / LABEL;
 
 interface ChordMatch {
   name: string;
@@ -220,7 +224,7 @@ export default function ChordFinder({
 
       {/* Fretboard: the same neck the Scales tool draws */}
       <div className='overflow-x-auto rounded-lg' style={{ background: BOARD_BG }}>
-        <svg width='100%' viewBox={`0 0 ${W} ${H}`} style={{ display: "block", minWidth: 800 }} data-testid='chord-neck'>
+        <svg width='100%' viewBox={`0 0 ${W} ${H}`} style={{ display: "block", minWidth: Math.ceil(W * MIN_SCALE) }} data-testid='chord-neck'>
           <rect width={W} height={H} fill={BOARD_BG} />
           <rect x={LW} y={HH} width={(totalFrets + 1) * FW + PR} height={rows * SH} fill={BOARD_FACE} />
           <rect x={LW} y={HH} width={FW} height={rows * SH} fill={BOARD_BG} />
@@ -299,7 +303,7 @@ export default function ChordFinder({
                     stroke={isHighlighted ? undefined : fret === 0 ? BOARD_BG : BOARD_FACE}
                     strokeWidth={isHighlighted ? undefined : 4}
                     paintOrder='stroke'
-                    fontSize={note.length > 1 ? 8 : 9}
+                    fontSize={LABEL}
                     fontWeight='bold'
                     fontFamily='system-ui, -apple-system, sans-serif'
                   >
@@ -328,7 +332,7 @@ export default function ChordFinder({
           ))}
 
           {/* Fret numbers */}
-          <text x={cx(0)} y={HH / 2} textAnchor='middle' dominantBaseline='central' fill={MUTED_TEXT} fontSize={9} fontFamily='var(--ds-font-sans)'>
+          <text x={cx(0)} y={HH / 2} textAnchor='middle' dominantBaseline='central' fill={MUTED_TEXT} fontSize={LABEL} fontFamily='var(--ds-font-sans)'>
             Open
           </text>
           {Array.from({ length: totalFrets }, (_, i) => i + 1).map((fret) => (
