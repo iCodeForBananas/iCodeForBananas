@@ -326,7 +326,7 @@ export default function Tuner({ embedded = false }: { embedded?: boolean }) {
               data-testid='tuner-string'
             >
               {letter}
-              <span className='ml-0.5 text-10 font-medium opacity-70'>{octave}</span>
+              <span className='ml-0.5 text-12 font-medium opacity-70'>{octave}</span>
             </button>
           );
         })}

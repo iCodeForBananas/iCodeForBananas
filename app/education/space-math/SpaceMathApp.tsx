@@ -13,6 +13,7 @@ import {
   SessionProgressBar,
   SpaceBackground,
   StarBank,
+  ClearStarsButton,
   newSessionId,
   playSound,
 } from "./GameChrome";
@@ -599,18 +600,15 @@ export default function SpaceMathApp() {
   return (
     <div data-track-view='space-math.space-math' className={`${styles.root} h-full bg-surface-sunken text-ink-primary relative flex flex-col overflow-hidden`}>
       <SpaceBackground />
-      <StarBank score={score} onClear={clearStars} />
       <main data-track-view='space-math.space-math-2' className='relative z-10 w-full pt-[26px] sm:pt-[34px] px-[26px] sm:px-[34px] pb-[90px] sm:pb-[106px] flex flex-col items-center flex-1 min-h-0 overflow-hidden'>
-        <div className='w-full flex justify-between items-center mb-3 sm:mb-4 shrink-0'>
-          <div className='flex items-center gap-3'>
-            <div className='p-2 bg-primary-solid rounded-md'>
-              <Rocket className='w-5 h-5 sm:w-6 sm:h-6 text-ink-on-primary' />
-            </div>
-            <div>
-              <h1 className='text-lg sm:text-xl font-bold tracking-tight'>Space Math</h1>
-            </div>
+        <div className='w-full flex flex-wrap items-center gap-3 mb-3 sm:mb-4 shrink-0'>
+          <div className='p-2 bg-primary-solid rounded-md shrink-0'>
+            <Rocket className='w-5 h-5 sm:w-6 sm:h-6 text-ink-on-primary' />
           </div>
-          <div className='flex items-center gap-2'>
+          <h1 className='sr-only'>Space Math</h1>
+          <StarBank score={score} />
+          <div className='flex items-center gap-2 shrink-0 ml-auto'>
+            <ClearStarsButton onClear={clearStars} />
             <Button data-track='space-math.progress' size='sm' variant='secondary' onClick={() => setShowProgress(true)} className='uppercase'>
               <BarChart3 className='w-4 h-4' /> Progress
             </Button>

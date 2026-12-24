@@ -46,6 +46,10 @@ import ResultsBrowser from "./ResultsBrowser";
 
 const DEFAULT_VISIBLE_CANDLES = 300;
 
+// Phones and tablets get 40px rows and fields; a mouse keeps the dense layout.
+const COARSE_ROW = "[@media(pointer:coarse)]:min-h-10";
+const COARSE_FIELD = "[@media(pointer:coarse)]:h-10";
+
 // localStorage keys
 const STORAGE_KEY_GLOBAL = "algo-backtest-global";
 const STORAGE_KEY_STRATEGY_PREFIX = "algo-backtest-strategy-";
@@ -833,6 +837,7 @@ export default function AlgoBacktestPage() {
               <Flex direction='column' gap='2'>
                 <TextField.Root
                   size='1'
+                  className={COARSE_FIELD}
                   value={datasetSearch}
                   onChange={(e) => setDatasetSearch(e.target.value)}
                   placeholder='Search ticker…'
@@ -859,10 +864,10 @@ export default function AlgoBacktestPage() {
                     })}
                   </Flex>
                 )}
-                <div className='overflow-y-auto overscroll-contain' style={{ maxHeight: 176 }}>
-                  <CheckboxGroup.Root size='1' value={selectedFiles} onValueChange={setSelectedFiles} className='gap-1 pr-3'>
+                <div className='overflow-y-auto overscroll-contain max-h-44 [@media(pointer:coarse)]:max-h-80'>
+                  <CheckboxGroup.Root size='1' value={selectedFiles} onValueChange={setSelectedFiles} className='gap-1 pr-3 [@media(pointer:coarse)]:gap-0'>
                     {filteredDatasets.map((ds) => (
-                      <CheckboxGroup.Item key={ds.file} value={ds.file}>
+                      <CheckboxGroup.Item key={ds.file} value={ds.file} className={cn("w-full", COARSE_ROW, "[@media(pointer:coarse)]:items-center")}>
                         {ds.label}
                       </CheckboxGroup.Item>
                     ))}
@@ -885,7 +890,7 @@ export default function AlgoBacktestPage() {
                           variant='ghost'
                           aria-label={`Remove ${availableDatasets.find((ds) => ds.file === file)?.label ?? file}`}
                           onClick={() => setSelectedFiles((prev) => prev.filter((f) => f !== file))}
-                          className='m-0 h-4 w-4 min-w-0'
+                          className='m-0 h-4 w-4 min-w-0 [@media(pointer:coarse)]:-my-3 [@media(pointer:coarse)]:-mr-2 [@media(pointer:coarse)]:size-10'
                         >
                           <X className='h-3 w-3' />
                         </Button>
@@ -941,32 +946,36 @@ export default function AlgoBacktestPage() {
                           gap='2'
                           px='2'
                           py='1'
-                          className={cn("rounded-md", isChecked && "bg-[var(--accent-a3)]")}
+                          className={cn("rounded-md", COARSE_ROW, "[@media(pointer:coarse)]:py-0", isChecked && "bg-[var(--accent-a3)]")}
                         >
-                          <Checkbox
-                            size='1'
-                            checked={isChecked}
-                            aria-label={`Include ${s.name}`}
-                            onCheckedChange={(checked) => {
-                              if (checked === true) {
-                                if (!isChecked) setSelectedStrategyIds([...selectedStrategyIds, s.id]);
-                                // Ticking one while the editor shows an unticked strategy
-                                // moves the editor to what was just picked.
-                                if (!selectedStrategyIds.includes(selectedStrategyId)) setSelectedStrategyId(s.id);
-                              } else {
-                                const next = selectedStrategyIds.filter((id) => id !== s.id);
-                                setSelectedStrategyIds(next);
-                                if (s.id === selectedStrategyId && next.length > 0) setSelectedStrategyId(next[0]);
-                              }
-                            }}
-                          />
+                          {/* On touch the label stretches the tick's target to the row's
+                              full 40px height and 40px from its left edge. */}
+                          <label className='flex items-center [@media(pointer:coarse)]:-ml-2 [@media(pointer:coarse)]:-mr-2.5 [@media(pointer:coarse)]:self-stretch [@media(pointer:coarse)]:pl-2 [@media(pointer:coarse)]:pr-[18px]'>
+                            <Checkbox
+                              size='1'
+                              checked={isChecked}
+                              aria-label={`Include ${s.name}`}
+                              onCheckedChange={(checked) => {
+                                if (checked === true) {
+                                  if (!isChecked) setSelectedStrategyIds([...selectedStrategyIds, s.id]);
+                                  // Ticking one while the editor shows an unticked strategy
+                                  // moves the editor to what was just picked.
+                                  if (!selectedStrategyIds.includes(selectedStrategyId)) setSelectedStrategyId(s.id);
+                                } else {
+                                  const next = selectedStrategyIds.filter((id) => id !== s.id);
+                                  setSelectedStrategyIds(next);
+                                  if (s.id === selectedStrategyId && next.length > 0) setSelectedStrategyId(next[0]);
+                                }
+                              }}
+                            />
+                          </label>
                           <Text
                             data-track='algo-backtest.toggle-strategy-params'
                             size='2'
                             weight={emphasized ? "medium" : "regular"}
                             color={emphasized ? undefined : "gray"}
                             highContrast={!emphasized}
-                            className={cn("flex-1", hasParams && "cursor-pointer")}
+                            className={cn("flex-1 [@media(pointer:coarse)]:flex [@media(pointer:coarse)]:min-h-10 [@media(pointer:coarse)]:items-center", hasParams && "cursor-pointer")}
                             onClick={() => {
                               if (hasParams) toggleExpand();
                             }}
@@ -1084,7 +1093,7 @@ export default function AlgoBacktestPage() {
                     strategy's own signals are the only exits. See
                     SizingSettings.useStopLoss in backtest-engine. */}
                 <Text as='label' size='2'>
-                  <Flex gap='2' align='center'>
+                  <Flex gap='2' align='center' className={COARSE_ROW}>
                     <Switch
                       size='1'
                       checked={sizing.useStopLoss}
@@ -1139,7 +1148,7 @@ export default function AlgoBacktestPage() {
                   </Text>
                 )}
                 <Text as='label' size='2'>
-                  <Flex gap='2' align='center'>
+                  <Flex gap='2' align='center' className={COARSE_ROW}>
                     <Switch
                       size='1'
                       checked={sizing.useTakeProfit}
@@ -1181,6 +1190,7 @@ export default function AlgoBacktestPage() {
                     size from and goes all in. */}
                 <SegmentedControl.Root
                   size='1'
+                  className={COARSE_FIELD}
                   aria-label='Position sizing'
                   value={sizing.mode}
                   onValueChange={(v) => updateSizing({ mode: v as SizingSettings['mode'] })}
@@ -1327,7 +1337,7 @@ export default function AlgoBacktestPage() {
                   />
                 </Flex>
                 <Text as='label' size='2'>
-                  <Flex gap='2' align='center'>
+                  <Flex gap='2' align='center' className={COARSE_ROW}>
                     <Switch
                       size='1'
                       checked={enableShorts}
@@ -1343,7 +1353,7 @@ export default function AlgoBacktestPage() {
                 {/* Off, an exit only closes: the chart never shows one trade
                     ending and the next starting on the same candle. */}
                 <Text as='label' size='2'>
-                  <Flex gap='2' align='center'>
+                  <Flex gap='2' align='center' className={COARSE_ROW}>
                     <Switch
                       size='1'
                       checked={sizing.allowReversal ?? false}
@@ -1479,7 +1489,7 @@ export default function AlgoBacktestPage() {
                     </Flex>
                     <Flex wrap='wrap' align='center' gap='3'>
                       <Text as='label' size='2'>
-                        <Flex gap='2' align='center'>
+                        <Flex gap='2' align='center' className={COARSE_ROW}>
                           <Switch size='1' checked={showEquityCurve} onCheckedChange={setShowEquityCurve} />
                           Equity curve
                         </Flex>
@@ -1697,7 +1707,7 @@ function RiskRangeFields({
   return (
     <Flex direction='column' gap='2'>
       <Text as='label' size='1'>
-        <Flex gap='2' align='center'>
+        <Flex gap='2' align='center' className={COARSE_ROW}>
           <Switch size='1' checked={!!range} onCheckedChange={(on) => onChange(on ? fallback : null)} />
           {label}
         </Flex>
@@ -1746,6 +1756,7 @@ function NumberField({
         <TextField.Root
           type='number'
           size='1'
+          className={COARSE_FIELD}
           mt='1'
           value={value}
           min={min}

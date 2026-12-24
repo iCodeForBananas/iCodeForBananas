@@ -9,7 +9,7 @@ const VARIANTS = {
 } as const;
 
 const SIZES = {
-  sm: "h-8 px-3 text-sm rounded-md",
+  sm: "h-8 [@media(pointer:coarse)]:h-10 px-3 text-sm rounded-md",
   md: "h-10 px-4 text-base rounded-md",
   xl: "h-16 px-8 text-xl rounded-lg",
 } as const;

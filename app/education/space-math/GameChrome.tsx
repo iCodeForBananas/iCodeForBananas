@@ -73,28 +73,37 @@ export const playSound = (type: "correct" | "incorrect" | "badge") => {
 
 // ─── StarBank ─────────────────────────────────────────────────────────────────
 
-export const StarBank = ({ score, onClear }: { score: number; onClear: () => void }) => (
-  <div className='w-full p-3 pl-3 flex items-start sm:items-center gap-4 z-50 relative min-h-[60px]'>
-    <Button data-track='space-math.game-chrome.clear' size='sm' variant='danger' onClick={onClear} className='shrink-0 uppercase bg-surface-base'>
-      Clear
-    </Button>
-    <div className='flex flex-wrap gap-2 flex-1 content-start'>
-      <AnimatePresence>
-        {Array.from({ length: Math.floor(score / 10) }).map((_, i) => (
-          <motion.div
-            key={i}
-            initial={{ scale: 0, rotate: -180, opacity: 0 }}
-            animate={{ scale: 1, rotate: 0, opacity: 1 }}
-            exit={{ scale: 0, opacity: 0 }}
-            transition={{ type: "spring", stiffness: 260, damping: 20 }}
-            className='w-5 h-5'
-          >
-            <Star className='w-5 h-5 text-primary-text fill-primary-text drop-shadow-sm' />
-          </motion.div>
-        ))}
-      </AnimatePresence>
-    </div>
+// The earned stars, one per ten points. Sits in the game's header row, in
+// the space the tool name would take (the site header already shows that);
+// on a phone it drops to its own line under the controls.
+export const StarBank = ({ score }: { score: number }) => (
+  <div
+    role='img'
+    aria-label={`${Math.floor(score / 10)} stars`}
+    className='order-last basis-full sm:order-none sm:basis-0 sm:flex-1 min-w-0 flex flex-wrap gap-2 content-start empty:hidden'
+  >
+    <AnimatePresence>
+      {Array.from({ length: Math.floor(score / 10) }).map((_, i) => (
+        <motion.div
+          key={i}
+          initial={{ scale: 0, rotate: -180, opacity: 0 }}
+          animate={{ scale: 1, rotate: 0, opacity: 1 }}
+          exit={{ scale: 0, opacity: 0 }}
+          transition={{ type: "spring", stiffness: 260, damping: 20 }}
+          className='w-5 h-5'
+        >
+          <Star className='w-5 h-5 text-primary-text fill-primary-text drop-shadow-sm' />
+        </motion.div>
+      ))}
+    </AnimatePresence>
   </div>
+);
+
+// Empties the star bank. Lives with the game's other secondary controls.
+export const ClearStarsButton = ({ onClear }: { onClear: () => void }) => (
+  <Button data-track='space-math.game-chrome.clear' size='sm' variant='secondary' onClick={onClear} className='uppercase'>
+    Clear
+  </Button>
 );
 
 // ─── SessionProgressBar ───────────────────────────────────────────────────────

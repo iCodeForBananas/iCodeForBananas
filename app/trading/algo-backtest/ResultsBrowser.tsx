@@ -269,7 +269,7 @@ export default function ResultsBrowser({
               setDirection(METRICS[key].better);
             }}
           >
-            <Select.Trigger className='min-w-0 flex-1' aria-label='Sort by' />
+            <Select.Trigger className='min-w-0 flex-1 [@media(pointer:coarse)]:h-10' aria-label='Sort by' />
             <Select.Content position='popper'>
               <Select.Group>
                 <Select.Label>Sort by</Select.Label>
@@ -296,7 +296,7 @@ export default function ResultsBrowser({
           <Flex gap='2'>
             {showStrategy && (
               <Select.Root size='1' value={strategy} onValueChange={setStrategy}>
-                <Select.Trigger className='min-w-0 flex-1' aria-label='Strategy' />
+                <Select.Trigger className='min-w-0 flex-1 [@media(pointer:coarse)]:h-10' aria-label='Strategy' />
                 <Select.Content position='popper'>
                   <Select.Item value={ALL}>All strategies</Select.Item>
                   {strategies.map(([id, name]) => (
@@ -309,7 +309,7 @@ export default function ResultsBrowser({
             )}
             {showDataset && (
               <Select.Root size='1' value={dataset} onValueChange={setDataset}>
-                <Select.Trigger className='min-w-0 flex-1' aria-label='Dataset' />
+                <Select.Trigger className='min-w-0 flex-1 [@media(pointer:coarse)]:h-10' aria-label='Dataset' />
                 <Select.Content position='popper'>
                   <Select.Item value={ALL}>All datasets</Select.Item>
                   {datasets.map((file) => (
@@ -323,7 +323,7 @@ export default function ResultsBrowser({
           </Flex>
         )}
         <Text as='label' size='1' color='gray'>
-          <Flex gap='2' align='center'>
+          <Flex gap='2' align='center' className='[@media(pointer:coarse)]:min-h-10'>
             <Switch size='1' checked={beatsBuyHold} onCheckedChange={changeBeatsBuyHold} />
             Only results that beat buy &amp; hold
           </Flex>
@@ -333,7 +333,7 @@ export default function ResultsBrowser({
           type='button'
           onClick={() => setMoreOpen((o) => !o)}
           aria-expanded={moreOpen}
-          className='flex min-h-6 items-center gap-1 self-start text-xs text-ink-muted hover:text-ink-primary'
+          className='flex min-h-6 [@media(pointer:coarse)]:min-h-10 items-center gap-1 self-start text-xs text-ink-muted hover:text-ink-primary'
         >
           More filters{extraActive > 0 && ` (${extraActive} on)`}
           <ChevronDown aria-hidden className={cn("size-3.5 transition-transform", moreOpen && "rotate-180")} />
@@ -342,7 +342,7 @@ export default function ResultsBrowser({
           <Flex direction='column' gap='2'>
             <Flex gap='2'>
               <Select.Root size='1' value={String(minTrades)} onValueChange={(v) => setMinTrades(Number(v))}>
-                <Select.Trigger className='min-w-0 flex-1' aria-label='Minimum trades' />
+                <Select.Trigger className='min-w-0 flex-1 [@media(pointer:coarse)]:h-10' aria-label='Minimum trades' />
                 <Select.Content position='popper'>
                   {MIN_TRADES.map((n) => (
                     <Select.Item key={n} value={String(n)}>
@@ -352,7 +352,7 @@ export default function ResultsBrowser({
                 </Select.Content>
               </Select.Root>
               <Select.Root size='1' value={maxDrawdown} onValueChange={setMaxDrawdown}>
-                <Select.Trigger className='min-w-0 flex-1' aria-label='Maximum drawdown' />
+                <Select.Trigger className='min-w-0 flex-1 [@media(pointer:coarse)]:h-10' aria-label='Maximum drawdown' />
                 <Select.Content position='popper'>
                   <Select.Item value={ALL}>Any drawdown</Select.Item>
                   {MAX_DRAWDOWNS.map((d) => (
