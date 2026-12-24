@@ -108,9 +108,10 @@ export default function TimerContent() {
   const finalStretch = remaining <= 5;
 
   return (
-    <main data-track-view='timer.rest-timer' className='mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col p-3'>
+    <main data-track-view='timer.rest-timer' className='mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col p-3 sm:p-6'>
       <h1 className='sr-only'>Rest timer</h1>
-      <div className='grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-3 sm:flex-none'>
+      {/* Four big targets that fill the screen at any size, phone or desktop. */}
+      <div className='grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-3 sm:gap-6'>
         {PRESETS.map((s) => (
           <button
             data-track='timer.start'
@@ -118,13 +119,14 @@ export default function TimerContent() {
             type='button'
             onClick={() => start(s)}
             className={cn(
-              "flex min-h-0 items-center justify-center rounded-xl border border-line-subtle bg-surface-raised",
-              "text-[2.5rem] font-black tabular-nums text-ink-primary",
+              "flex min-h-0 items-center justify-center rounded-xl border border-line-subtle bg-surface-raised [container-type:size]",
+              "font-black tabular-nums text-ink-primary",
               "transition-colors duration-120 ease-ui motion-reduce:transition-none hover:bg-surface-overlay active:bg-surface-overlay",
               focusRing
             )}
           >
-            {`${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`}
+            {/* The digits scale with the button: as large as fits either way. */}
+            <span className='text-[min(40cqh,28cqw)] leading-none'>{`${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`}</span>
           </button>
         ))}
       </div>
