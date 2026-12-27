@@ -2,7 +2,7 @@
 
 A scheduled Claude task runs this every weekday after the close (4:52 PM ET).
 It reviews the live paper strategies, acts on what the evidence supports, and
-reports in its project thread. Everything it can change is paper trading on
+reports in its project thread and by a short email. Everything it can change is paper trading on
 Tradier's sandbox: the dispatcher refuses any other host
 (`runtime/tradier.ts`). The only code it may write is a new strategy file
 (see "Writing new strategies").
@@ -158,3 +158,21 @@ message). No em dashes. Sections, in order:
    deployments closest to a rule.
 
 If a tool fails, report the exact error and what was and wasn't done.
+
+## Status email
+
+After the report, every run, quiet day or not, emails Michael a short BLUF
+status update with `send_trading_review` (same agent token; it goes to the
+owner's inbox). Subject: `Paper trading <YYYY-MM-DD>: <bottom line in a few
+words>`. Body, in Markdown, under 150 words, no em dashes:
+
+- **Bottom line:** one sentence. What changed today, or that nothing did,
+  and the portfolio's return today and overall.
+- **Actions:** each deploy, cut or change with its id and one number, or
+  `None`.
+- **Search:** backtests run, finds, and whether any was deployed.
+- **Watch:** up to 3 strategies closest to a rule.
+- **Needs you:** anything only Michael can do, or `Nothing`.
+
+End with a link to the run's thread if you have it. If the send fails, say so
+in the report with the exact error; don't retry more than once.
