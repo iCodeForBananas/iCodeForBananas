@@ -20,6 +20,8 @@ import stochastic from './stochastic';
 import ibsMeanReversion from './ibs-mean-reversion';
 import ibsTrend from './ibs-trend';
 import double7s from './double-7s';
+// Agent-written
+import consecutiveDownDays from './consecutive-down-days';
 import cumulativeRsi from './cumulative-rsi';
 import turtle from './turtle';
 import faberTrend from './faber-trend';
@@ -76,6 +78,8 @@ export const AVAILABLE_STRATEGIES: Record<string, StrategyDefinition> = {
   'stochastic': stochastic,
   'cumulative-rsi': cumulativeRsi,
   'double-7s': double7s,
+  // Agent-written
+  'consecutive-down-days': consecutiveDownDays,
   'ibs-mean-reversion': ibsMeanReversion,
   'ibs-trend': ibsTrend,
   'connors-rsi': connorsRsi,
