@@ -200,3 +200,8 @@ words>`. Body, in Markdown, under 150 words, no em dashes:
 
 End with a link to the run's thread if you have it. If the send fails, say so
 in the report with the exact error; don't retry more than once.
+
+If the task's prompt names another address, also send the same subject and
+body there with the Gmail connector's send_message (the only other email a run
+sends). Report each send's result separately; one failing doesn't stop the
+other.
