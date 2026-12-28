@@ -186,7 +186,7 @@ export default function InstallPrompt() {
   if (!workspace || snoozed(workspace.id) || (ios ? false : !visible || !deferred)) return null;
 
   return (
-    <div className='fixed bottom-[calc(1rem+var(--mode-bar-h,0px))] left-4 right-4 z-[70] sm:left-auto sm:w-80 print:hidden'>
+    <div className='fixed bottom-4 left-4 right-4 z-[70] sm:left-auto sm:w-80 print:hidden'>
       {/* An overlay, so it takes the overlay surface and the overlay shadow —
           the one place a shadow is allowed to be noticeable, because this has
           to read as detached from whatever page is behind it. */}
