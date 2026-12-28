@@ -216,7 +216,7 @@ never needs the CDK packages).
 
 ## Daily trading agent
 
-A scheduled Claude task runs every weekday after the close and keeps the
+A scheduled Claude task runs six times a day (every 4 hours) and keeps the
 paper portfolio evolving on its own: it cuts what isn't working, backtests
 variants and new candidates, deploys the ones that pass, and reports in its
 project thread with a full report every run (each strategy reviewed, plus
