@@ -61,3 +61,12 @@ export function reviewEmailContent(subject: unknown, body: unknown) {
     "</body></html>";
   return { subject: finalSubject, text: body, html };
 }
+
+/** Recipients from TRADING_REVIEW_EMAIL_TO, a comma-separated list; the owner when unset or empty. */
+export function reviewRecipients(list: string | undefined, fallback: string): string[] {
+  const to = (list ?? "")
+    .split(",")
+    .map((a) => a.trim())
+    .filter(Boolean);
+  return to.length ? [...new Set(to)] : [fallback];
+}

@@ -3,13 +3,14 @@
 // Claude routine that writes the review needs no AWS access of its own.
 //
 // The MCP server has no login, so this tool is locked two ways: it only ever
-// sends to the owner (TRADING_REVIEW_EMAIL_TO, else OWNER_EMAIL), and it
+// sends to the owner (TRADING_REVIEW_EMAIL_TO, a comma-separated list, else
+// OWNER_EMAIL), and it
 // needs the agent token (requireAgentToken in tradingAgent.ts), set in the
 // Amplify environment and given to the routine. Unset, the tool refuses.
 //
 // Setup: verify the sender (TRADING_REVIEW_EMAIL_FROM, else the recipient) in
-// SES in SES_REGION (default us-east-1). In the SES sandbox the recipient must
-// be verified too, which it is when it is the sender.
+// SES in SES_REGION (default us-east-1). In the SES sandbox every recipient must
+// be verified too.
 //
 // Production runs in Amplify's SCOPED permissions mode, where each
 // deployment's session policy leaves SES out, so the compute role can't send.
@@ -20,7 +21,7 @@
 import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { OWNER_EMAIL } from "./ownerBackend";
 import { requireAgentToken } from "./tradingAgent";
-import { reviewEmailContent } from "./tradingReviewEmailContent";
+import { reviewEmailContent, reviewRecipients } from "./tradingReviewEmailContent";
 
 let client: SESv2Client | null = null;
 
@@ -28,8 +29,8 @@ export async function sendTradingReview(args: Record<string, unknown>) {
   requireAgentToken(args.token);
 
   const { subject, text, html } = reviewEmailContent(args.subject, args.body);
-  const to = process.env.TRADING_REVIEW_EMAIL_TO || OWNER_EMAIL;
-  const from = process.env.TRADING_REVIEW_EMAIL_FROM || to;
+  const to = reviewRecipients(process.env.TRADING_REVIEW_EMAIL_TO, OWNER_EMAIL);
+  const from = process.env.TRADING_REVIEW_EMAIL_FROM || to[0];
 
   const accessKeyId = process.env.SES_ACCESS_KEY_ID;
   const secretAccessKey = process.env.SES_SECRET_ACCESS_KEY;
@@ -40,7 +41,7 @@ export async function sendTradingReview(args: Record<string, unknown>) {
   const res = await client.send(
     new SendEmailCommand({
       FromEmailAddress: `iCodeForBananas trading <${from}>`,
-      Destination: { ToAddresses: [to] },
+      Destination: { ToAddresses: to },
       Content: {
         Simple: {
           Subject: { Data: subject, Charset: "UTF-8" },
@@ -49,5 +50,5 @@ export async function sendTradingReview(args: Record<string, unknown>) {
       },
     })
   );
-  return { sent: true, messageId: res.MessageId ?? null, subject };
+  return { sent: true, messageId: res.MessageId ?? null, subject, to: to.length };
 }

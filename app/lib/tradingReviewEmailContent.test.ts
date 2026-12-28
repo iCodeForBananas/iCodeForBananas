@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { markdownToHtml, reviewEmailContent, REVIEW_BODY_MAX } from "./tradingReviewEmailContent";
+import { markdownToHtml, reviewEmailContent, reviewRecipients, REVIEW_BODY_MAX } from "./tradingReviewEmailContent";
 
 describe("markdownToHtml", () => {
   it("renders headings, bullets, paragraphs and inline marks", () => {
@@ -32,5 +32,16 @@ describe("reviewEmailContent", () => {
     const c = reviewEmailContent("s", "# T\n- a");
     expect(c.text).toBe("# T\n- a");
     expect(c.html).toContain("<h2>T</h2>");
+  });
+});
+
+describe("reviewRecipients", () => {
+  it("falls back to the owner when unset or blank", () => {
+    expect(reviewRecipients(undefined, "owner@x.com")).toEqual(["owner@x.com"]);
+    expect(reviewRecipients(" , ", "owner@x.com")).toEqual(["owner@x.com"]);
+  });
+
+  it("splits a comma-separated list, trimming and dropping repeats", () => {
+    expect(reviewRecipients("a@x.com, b@x.com,a@x.com", "owner@x.com")).toEqual(["a@x.com", "b@x.com"]);
   });
 });
