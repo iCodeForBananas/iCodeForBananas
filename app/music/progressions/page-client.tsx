@@ -163,13 +163,17 @@ function ProgressionChordCard({
         {roman}
       </span>
       {shape ? (
-        <ChordDiagram
-          shape={shape}
-          label={label}
-          useFlats={useFlats}
-          tuning={tuning}
-          onPlay={() => strum(shapeMidi(shape.frets, tuning.midi))}
-        />
+        // The diagram sizes itself to the card's width, so it's never cut off.
+        <div className="flex w-full justify-center [container-type:inline-size]">
+          <ChordDiagram
+            shape={shape}
+            label={label}
+            useFlats={useFlats}
+            tuning={tuning}
+            fit
+            onPlay={() => strum(shapeMidi(shape.frets, tuning.midi))}
+          />
+        </div>
       ) : (
         <div className="flex flex-col items-center gap-1 py-4">
           <span className="text-sm font-semibold text-ink-primary">{label}</span>
@@ -765,10 +769,10 @@ export default function ProgressionsTool() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+        <div className="flex flex-col gap-4 2xl:flex-row 2xl:items-start">
           <div
             className="grid min-w-0 flex-1 gap-4"
-            style={{ gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))" }}
+            style={{ gridTemplateColumns: "repeat(auto-fit, minmax(176px, 1fr))" }}
           >
             {chords.map((c, i) => (
               <ProgressionChordCard
@@ -794,7 +798,7 @@ export default function ProgressionsTool() {
               what follows this chord across the catalog (see nextChords.ts). */}
           <aside
             data-track-view='progressions.chords-that-could-come-next'
-            className="flex shrink-0 flex-col gap-2 rounded-lg border border-line-subtle p-3 lg:w-64"
+            className="flex shrink-0 flex-col gap-2 rounded-lg border border-line-subtle p-3 2xl:w-64"
             aria-label="Chords that could come next"
           >
             <div>

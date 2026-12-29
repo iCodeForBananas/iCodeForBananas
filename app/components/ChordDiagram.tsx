@@ -24,6 +24,12 @@ interface ChordDiagramProps {
    * turn it on.
    */
   fixedSize?: boolean;
+  /**
+   * Size the diagram to the width of its container (the nearest element with
+   * `container-type: inline-size`) instead of to the screen, so it always
+   * fits whole in a card, from 1px up to 1.75px a unit.
+   */
+  fit?: boolean;
 }
 
 /** Native geometry is in diagram units; one unit is 1px on phones, more on wider screens. */
@@ -49,6 +55,7 @@ export default function ChordDiagram({
   tuning = STANDARD_TUNING,
   onPlay,
   fixedSize = false,
+  fit = false,
 }: ChordDiagramProps) {
   const { toggle, isFavorite } = useFavoriteChords();
   const noteNames = useFlats ? flatNotes : sharpNotes;
@@ -93,7 +100,7 @@ export default function ChordDiagram({
   return (
     <div
       data-track='chord-diagram.fr'
-      className={`flex flex-col items-center cursor-pointer group ${fixedSize ? "[--cd-u:1px]" : "[--cd-u:1px] md:[--cd-u:1.25px] xl:[--cd-u:1.5px]"}${onPlay ? " select-none transition-transform active:scale-[0.97] motion-reduce:transition-none" : ""}`}
+      className={`flex flex-col items-center cursor-pointer group ${fit ? "[--cd-u:clamp(1px,calc(100cqw/160),1.75px)]" : fixedSize ? "[--cd-u:1px]" : "[--cd-u:1px] md:[--cd-u:1.25px] xl:[--cd-u:1.5px]"}${onPlay ? " select-none transition-transform active:scale-[0.97] motion-reduce:transition-none" : ""}`}
       onClick={onPlay ?? handleClick}
       title={onPlay ? `Tap to hear ${label ?? "this chord"}` : diagramTitle}
       role={onPlay ? "button" : undefined}
