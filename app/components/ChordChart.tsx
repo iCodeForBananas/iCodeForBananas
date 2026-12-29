@@ -106,10 +106,11 @@ function Chart({ settings }: { settings: ReturnType<typeof useGuitarSettings> })
         </span>
       </div>
 
-      <ul className='grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-3 gap-y-5' aria-label={`Voicings of ${label}`}>
+      <ul className='grid grid-cols-[repeat(auto-fill,minmax(176px,1fr))] gap-x-3 gap-y-5' aria-label={`Voicings of ${label}`}>
         {voicings.map((v) => (
-          <li key={v.shape.frets.join(",")} className='flex flex-col items-center gap-1' data-testid='chord-chart-voicing'>
+          <li key={v.shape.frets.join(",")} className='flex min-w-0 flex-col items-center gap-1 [container-type:inline-size]' data-testid='chord-chart-voicing'>
             <ChordDiagram
+              fit
               shape={v.shape}
               label={label}
               useFlats={useFlats}
