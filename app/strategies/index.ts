@@ -23,6 +23,7 @@ import double7s from './double-7s';
 // Agent-written
 import consecutiveDownDays from './consecutive-down-days';
 import nr7Breakout from './nr7-breakout';
+import gapDown from './gap-down';
 import cumulativeRsi from './cumulative-rsi';
 import turtle from './turtle';
 import faberTrend from './faber-trend';
@@ -82,6 +83,7 @@ export const AVAILABLE_STRATEGIES: Record<string, StrategyDefinition> = {
   // Agent-written
   'consecutive-down-days': consecutiveDownDays,
   'nr7-breakout': nr7Breakout,
+  'gap-down': gapDown,
   'ibs-mean-reversion': ibsMeanReversion,
   'ibs-trend': ibsTrend,
   'connors-rsi': connorsRsi,
