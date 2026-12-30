@@ -9,7 +9,7 @@ export default function ChordChartTool() {
       title='Chord Chart'
       tooltip='Every common way to play a chord on the guitar, from the open shape up the neck. Pick a root and a type, or type the chord.'
     >
-      <div className='mx-auto w-full max-w-3xl'>
+      <div className='w-full'>
         <ChordChart />
       </div>
     </GuitarToolView>

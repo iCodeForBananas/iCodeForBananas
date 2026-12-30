@@ -73,7 +73,9 @@ interface LabeledShape {
 }
 
 /** Highest fret a finger is asked to reach — past this the shape is off the neck. */
-const MAX_FRET = 17;
+/** The highest fret a shape may reach; the Chord Chart's fret limit tops out here. */
+export const NECK_FRETS = 17;
+const MAX_FRET = NECK_FRETS;
 
 /** The notes a shape actually sounds, in MIDI numbers, lowest string first. */
 const shapePitches = (shape: ChordShape, midi: number[]): number[] =>
