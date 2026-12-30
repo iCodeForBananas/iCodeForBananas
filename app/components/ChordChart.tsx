@@ -18,7 +18,8 @@ const fromC = (notes: string[]) => [...notes.slice(3), ...notes.slice(0, 3)];
 /**
  * Every common way to play a chord on the guitar, lowest on the neck first:
  * the open shape where there is one, then the barre shapes up the neck. Pick
- * a root and a type, or type the chord ("Cmaj7"). Tap a diagram to hear it.
+ * a root and one or more types, or type the chord ("Cmaj7"). Tap a diagram
+ * to hear it.
  */
 export default function ChordChart() {
   const settings = useGuitarSettings();
@@ -30,13 +31,15 @@ function Chart({ settings }: { settings: ReturnType<typeof useGuitarSettings> })
   const { tuning, useFlats } = settings;
   const notes = fromC(useFlats ? flatNotes : sharpNotes);
   const [root, setRoot] = useState<string>(settings.rootNote);
-  const [type, setType] = useState<ChordType>(settings.chordType);
+  const [types, setTypes] = useState<ChordType[]>([settings.chordType]);
   const [query, setQuery] = useState("");
 
   const same = (a: string, b: string) => (flatToSharp[a] ?? a) === (flatToSharp[b] ?? b);
   const shownRoot = notes.find((n) => same(n, root)) ?? root;
-  const voicings = getNeckVoicings(shownRoot, type, tuning);
-  const label = formatChordLabel(shownRoot, type);
+  // Every picked type, in the order the buttons list them.
+  const shown = TYPE_GROUPS.flatMap((g) => g.types).filter((t) => types.includes(t));
+  const toggle = (t: ChordType) =>
+    setTypes((prev) => (prev.includes(t) ? (prev.length > 1 ? prev.filter((x) => x !== t) : prev) : [...prev, t]));
   const typed = query.trim() ? parseChartChord(query) : null;
 
   const search = (value: string) => {
@@ -44,7 +47,7 @@ function Chart({ settings }: { settings: ReturnType<typeof useGuitarSettings> })
     const chord = parseChartChord(value);
     if (!chord) return;
     setRoot(chord.note);
-    setType(chord.type);
+    setTypes([chord.type]);
   };
 
   return (
@@ -86,9 +89,9 @@ function Chart({ settings }: { settings: ReturnType<typeof useGuitarSettings> })
                 data-track='chord-chart.type'
                 key={t}
                 size='sm'
-                pressed={t === type}
+                pressed={types.includes(t)}
                 title={CHORD_TYPE_TOOLTIPS[t]}
-                onClick={() => setType(t)}
+                onClick={() => toggle(t)}
               >
                 {t}
               </ToggleButton>
@@ -97,33 +100,41 @@ function Chart({ settings }: { settings: ReturnType<typeof useGuitarSettings> })
         ))}
       </div>
 
-      <div className='flex items-baseline justify-between border-t border-line-subtle pt-3'>
-        <h3 className='text-18 font-semibold text-ink-primary' data-testid='chord-chart-name'>
-          {label}
-        </h3>
-        <span className='text-12 text-ink-muted'>
-          {voicings.length} {voicings.length === 1 ? "way" : "ways"} to play it
-        </span>
-      </div>
+      {shown.map((type) => {
+        const voicings = getNeckVoicings(shownRoot, type, tuning);
+        const label = formatChordLabel(shownRoot, type);
+        return (
+          <section key={type} className='flex flex-col gap-4' aria-label={label} data-track-view='chord-chart.type-section'>
+            <div className='flex items-baseline justify-between border-t border-line-subtle pt-3'>
+              <h3 className='text-18 font-semibold text-ink-primary' data-testid='chord-chart-name'>
+                {label}
+              </h3>
+              <span className='text-12 text-ink-muted'>
+                {voicings.length} {voicings.length === 1 ? "way" : "ways"} to play it
+              </span>
+            </div>
 
-      <ul className='grid grid-cols-[repeat(auto-fill,minmax(176px,1fr))] gap-x-3 gap-y-5' aria-label={`Voicings of ${label}`}>
-        {voicings.map((v) => (
-          <li key={v.shape.frets.join(",")} className='flex min-w-0 flex-col items-center gap-1 [container-type:inline-size]' data-testid='chord-chart-voicing'>
-            <ChordDiagram
-              fit
-              shape={v.shape}
-              label={label}
-              useFlats={useFlats}
-              tuning={tuning}
-              onPlay={() => strum(shapeMidi(v.shape.frets, tuning.midi))}
-            />
-            <span className='text-center text-12 text-ink-muted'>
-              {v.label}
-              {v.position && v.position !== "Open" ? ` · ${v.position}` : ""}
-            </span>
-          </li>
-        ))}
-      </ul>
+            <ul className='grid grid-cols-[repeat(auto-fill,minmax(176px,1fr))] gap-x-3 gap-y-5' aria-label={`Voicings of ${label}`}>
+              {voicings.map((v) => (
+                <li key={v.shape.frets.join(",")} className='flex min-w-0 flex-col items-center gap-1 [container-type:inline-size]' data-testid='chord-chart-voicing'>
+                  <ChordDiagram
+                    fit
+                    shape={v.shape}
+                    label={label}
+                    useFlats={useFlats}
+                    tuning={tuning}
+                    onPlay={() => strum(shapeMidi(v.shape.frets, tuning.midi))}
+                  />
+                  <span className='text-center text-12 text-ink-muted'>
+                    {v.label}
+                    {v.position && v.position !== "Open" ? ` · ${v.position}` : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
     </div>
   );
 }
