@@ -265,7 +265,7 @@ function FilterSelect({
   onChange: (value: string) => void;
   options: { value: string; label: string; count?: number; disabled?: boolean; title?: string }[];
 }) {
-  const active = value !== ANY && value !== "feeling";
+  const active = value !== ANY && value !== "roman";
   return (
     <label className="flex min-w-0 flex-col gap-0.5">
       <span className="text-12 font-semibold uppercase tracking-wider text-ink-muted">{label}</span>
@@ -307,7 +307,7 @@ export default function ProgressionsTool() {
   const [energy, setEnergy] = useState<Energy | null>(null);
   const [genre, setGenre] = useState<GenreId | null>(null);
   const [length, setLength] = useState<number | null>(null);
-  const [sort, setSort] = useState<SortOrder>("feeling");
+  const [sort, setSort] = useState<SortOrder>("roman");
   const [query, setQuery] = useState("");
   // A voice type doesn't hide progressions (Roman numerals have no pitch); it
   // puts them in a key that voice can sing over.
@@ -572,6 +572,7 @@ export default function ProgressionsTool() {
           value={sort}
           onChange={(v) => setSort(v as SortOrder)}
           options={[
+            { value: "roman", label: "By Roman numerals" },
             { value: "feeling", label: "By feeling" },
             { value: "popular", label: "Most popular first" },
             { value: "rare", label: "Rarely used first" },

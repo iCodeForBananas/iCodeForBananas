@@ -1,5 +1,5 @@
 import { groupByFeeling, matchesProgression, type FeelingId, type FeelingProgression, type ProgressionFilter } from "./progressionCatalog";
-import { progressionKeyMode } from "./chordProgressions";
+import { parseRomanPattern, progressionKeyMode } from "./chordProgressions";
 
 // ── Browsing the catalog: genre, length and popularity ──────────────────────
 //
@@ -171,7 +171,7 @@ export const countBy = <K extends string | number>(
   return counts;
 };
 
-export type SortOrder = "feeling" | "popular" | "rare";
+export type SortOrder = "roman" | "feeling" | "popular" | "rare";
 
 interface ListGroup {
   id: string;
@@ -181,8 +181,9 @@ interface ListGroup {
 }
 
 /**
- * The list as it shows: by feeling (each running low energy to high), or by
- * popularity in tiers, most familiar first or last.
+ * The list as it shows: by Roman numerals (grouped by the chord it starts
+ * on), by feeling (each running low energy to high), or by popularity in
+ * tiers, most familiar first or last.
  */
 export const groupProgressions = (
   list: FeelingProgression[],
@@ -190,6 +191,7 @@ export const groupProgressions = (
   catalog: FeelingProgression[],
   focus?: FeelingId | null
 ): ListGroup[] => {
+  if (sort === "roman") return groupByNumerals(list);
   if (sort === "feeling") {
     return groupByFeeling(list, focus).map((g) => ({ id: g.feeling.id, label: g.feeling.label, blurb: g.feeling.blurb, items: g.items }));
   }
@@ -201,4 +203,62 @@ export const groupProgressions = (
   return tiers
     .map((t) => ({ id: t.id, label: t.label, blurb: t.blurb, items: sorted.filter((p) => popularityOf(p, catalog).tier === t.id) }))
     .filter((g) => g.items.length > 0);
+};
+
+// ── Roman numerals ──
+
+/** What the chord a progression starts on does in the key, by semitones above the tonic. */
+const DEGREE_ROLE: Record<number, string> = {
+  0: "the tonic: starts at home",
+  1: "the flat two, a half step above home",
+  2: "the two, a step above home",
+  3: "the flat three",
+  4: "the three",
+  5: "the four, the subdominant",
+  6: "the sharp four",
+  7: "the five, the dominant",
+  8: "the flat six",
+  9: "the six",
+  10: "the flat seven",
+  11: "the seven, the leading tone",
+};
+
+const QUALITY_ORDER = { Major: 0, Minor: 1, Diminished: 2 } as const;
+
+/**
+ * Each chord as a sortable pair: degree, then major before minor before
+ * diminished. A chord held for several bars counts once, so a twelve-bar
+ * blues (I–I–I–I–IV…) files with I–IV rather than ahead of every other loop.
+ */
+const numeralKey = (pattern: string): number[] =>
+  parseRomanPattern(pattern)
+    .filter((c, i, all) => i === 0 || c.roman !== all[i - 1].roman)
+    .flatMap((c) => [c.degree, QUALITY_ORDER[c.quality]]);
+
+const compareKeys = (a: number[], b: number[]): number => {
+  for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) return a[i] - b[i];
+  return a.length - b.length;
+};
+
+/**
+ * One group per first chord, labelled by its numeral ("Starts on vi"), in
+ * scale order from the tonic up. Inside a group the patterns read in the same
+ * order chord by chord, so I–IV sits just before I–IV–V.
+ */
+export const groupByNumerals = (list: FeelingProgression[]): ListGroup[] => {
+  const sorted = [...list].sort(
+    (a, b) => compareKeys(numeralKey(a.pattern), numeralKey(b.pattern)) || chordCount(a) - chordCount(b)
+  );
+  const groups = new Map<string, ListGroup>();
+  for (const p of sorted) {
+    const first = parseRomanPattern(p.pattern)[0];
+    let g = groups.get(first.roman);
+    if (!g) {
+      const kind = first.quality === "Major" ? "major" : first.quality === "Minor" ? "minor" : "diminished";
+      g = { id: `roman-${first.roman}`, label: `Starts on ${first.roman}`, blurb: `Opens on ${DEGREE_ROLE[first.degree]}, as a ${kind} chord.`, items: [] };
+      groups.set(first.roman, g);
+    }
+    g.items.push(p);
+  }
+  return [...groups.values()];
 };

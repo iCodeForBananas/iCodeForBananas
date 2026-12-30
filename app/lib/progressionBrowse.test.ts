@@ -63,7 +63,24 @@ describe("popularity", () => {
     expect(rare.flatMap((g) => g.items)).toHaveLength(PROGRESSIONS.length);
   });
 
-  it("groups by feeling by default", () => {
+  it("groups by starting numeral, labelled, in scale order chord by chord", () => {
+    const groups = groupProgressions(PROGRESSIONS, "roman", PROGRESSIONS);
+    expect(groups.flatMap((g) => g.items)).toHaveLength(PROGRESSIONS.length);
+    expect(groups[0].label).toBe("Starts on I");
+    for (const g of groups) {
+      expect(g.items.every((p) => `Starts on ${p.pattern.split("–")[0]}` === g.label), g.label).toBe(true);
+    }
+    const onI = groups[0].items.map((p) => p.pattern);
+    expect(onI.indexOf("I–IV")).toBeLessThan(onI.indexOf("I–IV–V"));
+    expect(groups.map((g) => g.label)).toContain("Starts on vi");
+  });
+
+  it("brings in the standards: vamps, cadences and long forms", () => {
+    const patterns = PROGRESSIONS.map((p) => p.pattern);
+    for (const p of ["V–I", "ii–V", "I–bVII", "i–bII–III", "I–I–I–I–I–I–I–I–IV–IV–I–I–V–IV–I–I"]) expect(patterns).toContain(p);
+  });
+
+  it("groups by feeling", () => {
     const groups = groupProgressions(PROGRESSIONS, "feeling", PROGRESSIONS);
     expect(groups.flatMap((g) => g.items)).toHaveLength(PROGRESSIONS.length);
   });

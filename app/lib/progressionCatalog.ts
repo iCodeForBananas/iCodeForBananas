@@ -1,5 +1,6 @@
 import { progressionKeyMode, type KeyMode, type ProgressionDef, type ProgressionGroup } from "./chordProgressions";
 import { MORE_PROGRESSIONS } from "./progressionCatalogMore";
+import { STANDARD_PROGRESSIONS } from "./progressionCatalogStandards";
 
 // ── Progressions by feeling ─────────────────────────────────────────────────
 //
@@ -483,7 +484,8 @@ const CATALOG: { feeling: Shade; items: Entry[] }[] = [
 
 /**
  * Every progression, once per chord pattern, in feeling order: this file's
- * entries, then the longer list in progressionCatalogMore.ts.
+ * entries, then the longer list in progressionCatalogMore.ts, then the
+ * standards (vamps, cadences, blues and jazz forms) in progressionCatalogStandards.ts.
  *
  * The lists file the same pattern under several feelings and names (I–V–vi–IV
  * is happy, hopeful and romantic). Those are one progression, so the
@@ -495,7 +497,7 @@ const CATALOG: { feeling: Shade; items: Entry[] }[] = [
  */
 export const PROGRESSIONS: FeelingProgression[] = (() => {
   const filed = CATALOG.flatMap((g) =>
-    [...g.items, ...MORE_PROGRESSIONS[g.feeling]].map((p) => ({ ...p, feeling: SHADES[g.feeling] as FeelingId }))
+    [...g.items, ...MORE_PROGRESSIONS[g.feeling], ...(STANDARD_PROGRESSIONS[g.feeling] ?? [])].map((p) => ({ ...p, feeling: SHADES[g.feeling] as FeelingId }))
   );
   const byPattern = new Map<string, (typeof filed)[number][]>();
   for (const p of filed) byPattern.set(p.pattern, [...(byPattern.get(p.pattern) ?? []), p]);
