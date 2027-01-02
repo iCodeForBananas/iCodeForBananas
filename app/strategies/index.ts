@@ -26,6 +26,7 @@ import nr7Breakout from './nr7-breakout';
 import gapDown from './gap-down';
 import williamsR from './williams-r';
 import tsiReversal from './tsi-reversal';
+import smashDay from './smash-day';
 import cumulativeRsi from './cumulative-rsi';
 import turtle from './turtle';
 import faberTrend from './faber-trend';
@@ -88,6 +89,7 @@ export const AVAILABLE_STRATEGIES: Record<string, StrategyDefinition> = {
   'gap-down': gapDown,
   'williams-r': williamsR,
   'tsi-reversal': tsiReversal,
+  'smash-day': smashDay,
   'ibs-mean-reversion': ibsMeanReversion,
   'ibs-trend': ibsTrend,
   'connors-rsi': connorsRsi,
